@@ -11,7 +11,10 @@ servem como ponte para o Qt Linguist:
 
 ```bash
 # Extrair os pares TR() do código para .ts
-python3 scripts/extract_tr.py src
+python3 scripts/extract_tr.py
+
+# Verificar no CI (ou antes de um commit) que os .ts estão em dia:
+python3 scripts/extract_tr.py --check   # sai com erro se desatualizado
 
 # Editar no Qt Linguist (opcional)
 linguist translations/aletheia_pt_BR.ts translations/aletheia_en.ts

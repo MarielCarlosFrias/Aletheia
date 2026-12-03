@@ -62,6 +62,12 @@ To verify the integrity of any downloaded asset against the official release che
 sha256sum --check SHA256SUMS
 ```
 
+Releases that ship a detached signature (`SHA256SUMS.asc`) can additionally be verified with the maintainer's GPG key:
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --check SHA256SUMS
+```
+
 ---
 
 ## 🛠️ Modes of Operation

@@ -62,6 +62,12 @@ Para verificar a integridade de qualquer download usando as somas SHA256 oficiai
 sha256sum --check SHA256SUMS
 ```
 
+Releases que incluam a assinatura destacada (`SHA256SUMS.asc`) podem ser verificadas adicionalmente com a chave GPG do mantenedor:
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum --check SHA256SUMS
+```
+
 ---
 
 ## 🛠️ Modos de Operação

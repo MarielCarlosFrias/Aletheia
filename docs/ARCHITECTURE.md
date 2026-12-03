@@ -52,3 +52,23 @@ base guardada, sem re-executar a inferência.
 - PT/EN: inline via `TR("pt", "en")` no código
 - Outros idiomas (ES): dicionário JSON embutido (`translations/aletheia_<lang>.json`)
 - Selección: `ALETHEIA_LANG` env → QSettings → locale do sistema
+
+## Módulos do core (testados unitariamente)
+
+Lógica que vive em `aletheia_core` e tem testes próprios:
+
+| Módulo | Responsabilidade |
+|---|---|
+| `savepath.h` | Extensão do ficheiro coerente com o formato pedido |
+| `exportformat.h` | Índice do combo ⇄ formato/filtro/alfa; fallback JPEG→branco |
+| `batchplan.h` | Plano de lote: filtro de imagens e nomes sem colisões |
+| `recentfiles.h` | Ficheiros recentes: dedupe, limite, persistência |
+| `presets.h` | Tabela declarativa de predefinições de efeitos |
+| `modelvalidator.*` | Verificação de integridade (tamanho + SHA256) dos modelos |
+| `modelpathresolver.*` | Resolução de caminhos dos modelos nativos |
+| `imagepostprocessor.*` | Pós-processamento (efeitos, geometria, chroma key, I/O) |
+| `backgroundremover.*` | Sessão ONNX: inferência e construção da máscara |
+| `i18n.*` | Idiomas PT/EN/ES (inline + JSON embutido) |
+
+A GUI (`aletheia_gui`) compõe estes módulos; a regra é: **lógica
+testável vive no core**, a GUI fica com wiring e apresentação.

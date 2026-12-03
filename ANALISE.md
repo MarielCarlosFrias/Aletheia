@@ -3,6 +3,23 @@
 > **Nota**: documento histórico da auditoria feita na v1.2.3 (2026-11-10).
 > O projeto já vai na v1.4.3 — para o histórico atual de versões ver
 > [CHANGELOG.md](CHANGELOG.md).
+>
+> **Estado em 2026-12-02 (v1.4.3+)**: os números de linhas citados abaixo
+> estão desatualizados. O que mudou desde a auditoria: suíte de testes em
+> 16/16 no Linux; `scripts/extract_tr.py` emite caminhos relativos e é
+> determinístico (antes gravava caminhos absolutos da máquina); as releases
+> passaram a poder assinar o `SHA256SUMS` via GPG opcional
+> (ver `.github/workflows/release.yml`). O refactor do `MainWindow` extraiu a
+> lógica testável de `mainwindow.cpp` para o core: `core/exportformat.h`
+> (formato ⇄ índice do combo, alfa/JPEG, fallback de fundo branco),
+> `core/recentfiles.{h,cpp}` (ficheiros recentes com persistência),
+> `core/presets.h` (tabela declarativa de predefinições) —
+> `core/emptystatecard` vive em `gui/`. O construtor do `MainWindow` foi
+> decomposto em métodos (`configureWidgets`, `createHeaderBar`,
+> `createWorkspace`, `createInspectorSplitter`, `createTabs`,
+> `connectSignals`, `createMenus`). Ficou por extrair a lógica de negócio de
+> open/save/lote, que está acoplada ao estado da janela e exige testes de
+> caracterização dedicados.
 
 Versao 1.2.3. Aplicacao desktop (Qt6) + CLI para remocao de fundo de imagens localmente, usando ONNX Runtime com modelos U2-Net/ISNet.
 
