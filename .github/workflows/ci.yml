@@ -20,6 +20,11 @@ jobs:
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build qt6-base-dev qt6-image-formats-plugins
 
+      - name: Check translations are in sync
+        # Falha se os .ts estiverem desatualizados face aos TR() do
+        # código (corre: python3 scripts/extract_tr.py).
+        run: python3 scripts/extract_tr.py --check
+
       - name: Fetch model for the inference test (best effort)
         # Sem u2netp.onnx o CMake desativa o inference_test, e o nucleo
         # do programa ficava sem cobertura no CI. Melhor esforco: se a

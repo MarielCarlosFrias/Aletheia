@@ -316,6 +316,28 @@ jobs:
         run: |
           sha256sum aletheia_* > SHA256SUMS
           cat SHA256SUMS
+      - name: Sign checksums with GPG (optional)
+        # Assinatura desacoplada do SHA256SUMS (SHA256SUMS.asc). So corre
+        # quando o secret GPG_PRIVATE_KEY esta configurado; caso contrario
+        # o passo e ignorado e a release segue apenas com SHA256SUMS.
+        # Para ativar: defina GPG_PRIVATE_KEY (chave privada ASCII-armored)
+        # e opcionalmente GPG_PASSPHRASE. Publique a chave publica no
+        # perfil do GitHub/Keyserver para permitir a verificacao.
+        working-directory: dist
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "GPG_PRIVATE_KEY nao configurado; a saltar assinatura."
+            exit 0
+          fi
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --yes --pinentry-mode loopback \
+            ${GPG_PASSPHRASE:+--passphrase "$GPG_PASSPHRASE"} \
+            --armor --detach-sign SHA256SUMS
+          gpg --list-keys --keyid-format LONG
+          ls -la SHA256SUMS*
       - uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
         with:
           files: dist/*
