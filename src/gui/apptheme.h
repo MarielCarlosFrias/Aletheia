@@ -25,6 +25,10 @@ struct Palette {
     QColor scrollHandle;
     QColor scrollHandleHover;
     QColor logBg;
+    // --- Tokens semanticos adicionados (design) ---
+    QColor success;        // verde para accoes/positivo
+    QColor danger;         // vermelho de erro/destrutivo
+    QColor hoverBody;      // hover de linhas/corpo (menos intenso)
 };
 
 Palette palette(bool dark);

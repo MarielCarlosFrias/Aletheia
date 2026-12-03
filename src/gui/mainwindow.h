@@ -11,6 +11,7 @@
 #include "backgroundremover.h"
 #include "processingoptions.h"
 #include "inferenceworker.h"
+#include "recentfiles.h"
 
 class QLabel;
 class QScrollArea;
@@ -27,6 +28,7 @@ class QMenu;
 class QResizeEvent;
 class QCloseEvent;
 class QDragEnterEvent;
+class QDragLeaveEvent;
 class QDropEvent;
 class QEvent;
 class QTimer;
@@ -65,6 +67,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragLeaveEvent(QDragLeaveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -110,6 +113,8 @@ private:
     void setResult(const QImage& img);
     void updateResultDisplay();
     void setUiBusy(bool busy);
+    // Realça (ou não) o cartão de arrastar e soltar durante um drag.
+    void setDropZoneActive(bool active);
     // Fecha a janela depois de a inferencia/lote em curso terminar.
     void maybeCloseAfterJobs();
     void resetModel();
@@ -117,12 +122,18 @@ private:
     void restoreSettings();
     void saveSettings();
     QWidget* createEmptyStateWidget();
+    // Blocos extraidos do construtor para leitura e manutencao.
+    void configureWidgets();
+    QWidget* createHeaderBar();
+    QWidget* createWorkspace();
+    QWidget* createInspectorSplitter(QWidget* workspace);
+    void createTabs(QWidget* editorContent);
+    void connectSignals();
+    void createMenus();
     void updateWorkspaceStack();
     QVBoxLayout* workspaceLayout();
+    static constexpr float kAlphaThreshold = 30.0f;
     QVBoxLayout* mainLayout_ = nullptr;
-    QString saveFormatFilter() const;
-    QString saveFormatExtension() const;
-    bool saveFormatIsAlphaCapable() const;
     ProcessingOptions currentProcessingOptions() const;
     QColor currentBackgroundColor() const;
 
@@ -130,6 +141,7 @@ private:
     QWidget* dropZoneWidget_ = nullptr;
     QWidget* previewContainer_ = nullptr;
     QLabel* imageStatusLabel_ = nullptr;
+    QLabel* statusMessageLabel_ = nullptr;
     QLabel* originalLabel_;
     QLabel* imageNameLabel_;
     QLabel* zoomLabel_;
@@ -144,7 +156,6 @@ private:
     QPushButton* btnSave_;
     QPushButton* btnCopy_;
     QPushButton* btnCopyTransparent_;
-    QAction* actCopyTransparent_;
     QPushButton* btnLoadModel_;
     QPushButton* btnUndo_;
     QPushButton* btnRedo_;
@@ -206,7 +217,7 @@ private:
     QAction *actionShowMaskPreview_ = nullptr;
 
     QString currentImagePath_;
-    QStringList recentFiles_;
+    RecentFiles recentFiles_;
     QMenu* recentMenu_ = nullptr;
     // Muda sempre que uma imagem nova e carregada; resultados de
     // inferencias antigas sao descartados em onRemoveFinished().

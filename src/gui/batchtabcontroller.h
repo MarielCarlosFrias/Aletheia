@@ -12,6 +12,7 @@
 #include "processingoptions.h"
 
 class QLineEdit;
+class QLabel;
 class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
@@ -80,6 +81,7 @@ private:
     QPushButton* btnSelectFolder_ = nullptr;
     QPushButton* btnSelectOutput_ = nullptr;
     QPushButton* btnProcessBatch_ = nullptr;
+    QLabel* summaryLabel_ = nullptr;
 
     QString batchFolder_;
     QString batchOutputDir_;

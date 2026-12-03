@@ -1,4 +1,5 @@
 #include "maskeditcanvas.h"
+#include "apptheme.h"
 #include "i18n.h"
 #include <QPainter>
 #include <QMouseEvent>
@@ -49,6 +50,8 @@ void MaskEditCanvas::setBackgroundColor(const QColor& bgColor)
 void MaskEditCanvas::setMode(Mode mode)
 {
     mode_ = mode;
+    // Cursor de precisão no modo de pincel (o divisor usa outro cursor).
+    if (!compareEnabled_) setCursor(Qt::CrossCursor);
     update();
 }
 
@@ -341,10 +344,11 @@ QImage MaskEditCanvas::renderWithBackground(
 
 void MaskEditCanvas::paintEvent(QPaintEvent*)
 {
+    const AppTheme::Palette theme = AppTheme::palette(AppTheme::isDark());
     if (editBuffer_.isNull()) {
         QPainter painter(this);
-        painter.fillRect(rect(), QColor(40, 40, 40));
-        painter.setPen(Qt::white);
+        painter.fillRect(rect(), theme.inputBg);
+        painter.setPen(theme.textMuted);
         painter.drawText(
             rect(), Qt::AlignCenter,
             TR("Clique em 'Remover fundo' para gerar\n"
@@ -383,10 +387,10 @@ void MaskEditCanvas::paintEvent(QPaintEvent*)
             painter.drawImage(leftRect, compareScaled_, srcRect);
         }
         // Linha do divisor + pega central.
-        painter.setPen(QPen(QColor(0x36, 0xc6, 0x6a), 2, Qt::SolidLine));
+        painter.setPen(QPen(theme.accent, 2, Qt::SolidLine));
         painter.drawLine(x, destRect.top(), x, destRect.bottom());
         const int cy = destRect.center().y();
-        painter.setBrush(QColor(0x36, 0xc6, 0x6a));
+        painter.setBrush(theme.accent);
         painter.setPen(QPen(Qt::white, 1));
         painter.drawEllipse(QPoint(x, cy), 7, 7);
         // Setas indicativas.
@@ -400,7 +404,8 @@ void MaskEditCanvas::paintEvent(QPaintEvent*)
     }
 
     if (!compareEnabled_ && cursorPos_.x() >= 0 && cursorPos_.y() >= 0) {
-        painter.setPen(QPen(Qt::red, 1, Qt::SolidLine));
+        painter.setPen(QPen(mode_ == Restore ? theme.accent : theme.danger,
+                            1, Qt::SolidLine));
         painter.setBrush(Qt::NoBrush);
         const int cursorRadius = qMax(1, static_cast<int>(
             brushRadius_ * scaleFactor()));

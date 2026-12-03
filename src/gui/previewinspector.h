@@ -10,6 +10,7 @@
 class QLabel;
 class QScrollArea;
 class QStackedWidget;
+class QWidget;
 class MaskEditCanvas;
 
 // Pre-visualizacao e zoom do editor.
@@ -48,6 +49,10 @@ public:
     int previewZoomPercent() const { return m_previewZoomPercent; }
     const QImage& originalImage() const { return m_originalImage; }
     const QImage& resultImage() const { return m_resultImage; }
+
+private:
+    // Fade sutil de 0.0 (invisível) a 1.0 (normal) na troca de páginas.
+    void fadeTo(QWidget* widget, double opacity);
 
 private:
     QLabel* m_originalLabel = nullptr;

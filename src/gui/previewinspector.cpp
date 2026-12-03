@@ -8,6 +8,9 @@
 #include <QStackedWidget>
 #include <QTimer>
 #include <QPixmap>
+#include <QGraphicsOpacityEffect>
+#include <QPropertyAnimation>
+#include <QPointer>
 
 PreviewInspector::PreviewInspector(QObject* parent)
     : QObject(parent)
@@ -141,11 +144,42 @@ void PreviewInspector::updatePreviewZoom()
     m_maskEditCanvas->setDisplaySize(resultDisplay);
 }
 
+void PreviewInspector::fadeTo(QWidget* widget, double opacity)
+{
+    if (!widget) return;
+    QGraphicsOpacityEffect* effect =
+        qobject_cast<QGraphicsOpacityEffect*>(widget->graphicsEffect());
+    if (!effect) {
+        effect = new QGraphicsOpacityEffect(widget);
+        widget->setGraphicsEffect(effect);
+        effect->setOpacity(opacity);
+    }
+    QPropertyAnimation* anim = new QPropertyAnimation(effect, "opacity");
+    anim->setDuration(220);
+    anim->setStartValue(effect->opacity());
+    anim->setEndValue(opacity);
+    // Remove o efeito no fim: composição permanente em páginas com
+    // scroll areas grandes é dispendiosa e não é necessária.
+    QPointer<QGraphicsOpacityEffect> guard(effect);
+    QObject::connect(anim, &QAbstractAnimation::finished, widget,
+                     [widget, guard]() {
+        if (widget->graphicsEffect() == guard.data()) {
+            // setGraphicsEffect(nullptr) liberta o efeito (o widget é o seu pai).
+            widget->setGraphicsEffect(nullptr);
+        }
+    });
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
 void PreviewInspector::updateWorkspaceStack()
 {
     if (!m_workspaceStack) return;
     const bool hasImage = !m_originalImage.isNull();
-    m_workspaceStack->setCurrentIndex(hasImage ? 1 : 0);
+    const int target = hasImage ? 1 : 0;
+    // Só anima quando a página muda (o zoom também chama esta função).
+    const bool pageChanged = m_workspaceStack->currentIndex() != target;
+    m_workspaceStack->setCurrentIndex(target);
+    if (pageChanged) fadeTo(m_workspaceStack->widget(target), 1.0);
     if (!m_imageStatusLabel) return;
     if (hasImage) {
         m_imageStatusLabel->setText(

@@ -98,10 +98,19 @@ QWidget* BatchTabController::createTab()
     auto* actionRow = new QHBoxLayout;
     btnProcessBatch_ = new QPushButton(TR("Processar lote", "Process batch"));
     btnProcessBatch_->setObjectName("processBatchButton");
+    btnProcessBatch_->setAccessibleName(
+        TR("Processar lote", "Process batch"));
     btnProcessBatch_->setMinimumHeight(38);
     actionRow->addWidget(btnProcessBatch_, 0);
     actionRow->addStretch();
     actionLayout->addLayout(actionRow);
+
+    summaryLabel_ = new QLabel(
+        TR("Nenhum lote processado.", "No batch processed yet."));
+    summaryLabel_->setObjectName("batchSummary");
+    summaryLabel_->setAccessibleName(TR("Resumo do lote", "Batch summary"));
+    summaryLabel_->setWordWrap(true);
+    actionLayout->addWidget(summaryLabel_);
 
     layout->addWidget(actionCard);
 
@@ -109,6 +118,9 @@ QWidget* BatchTabController::createTab()
     auto* btnToggleBatchLog = new QPushButton(TR("Mostrar log de processamento \u25be",
                                                  "Show processing log \u25be"));
     btnToggleBatchLog->setObjectName("batchLogToggle");
+    btnToggleBatchLog->setCheckable(true);
+    btnToggleBatchLog->setAccessibleName(
+        TR("Mostrar log de processamento", "Show processing log"));
     logHeaderRow->addWidget(btnToggleBatchLog);
     logHeaderRow->addStretch();
     layout->addLayout(logHeaderRow);
@@ -118,12 +130,11 @@ QWidget* BatchTabController::createTab()
         layout->addWidget(config_.log, 1);
     }
 
-    connect(btnToggleBatchLog, &QPushButton::clicked, this,
-            [this, btnToggleBatchLog]() {
+    connect(btnToggleBatchLog, &QPushButton::toggled, this,
+            [this, btnToggleBatchLog](bool checked) {
         if (!config_.log) return;
-        bool nowVisible = !config_.log->isVisible();
-        config_.log->setVisible(nowVisible);
-        btnToggleBatchLog->setText(nowVisible
+        config_.log->setVisible(checked);
+        btnToggleBatchLog->setText(checked
             ? TR("Esconder log de processamento \u25b4", "Hide processing log \u25b4")
             : TR("Mostrar log de processamento \u25be", "Show processing log \u25be"));
     });
@@ -250,6 +261,8 @@ void BatchTabController::processBatch()
     if (btnProcessBatch_) {
         btnProcessBatch_->setEnabled(true);
         btnProcessBatch_->setText(TR("Cancelar lote", "Cancel batch"));
+        btnProcessBatch_->setAccessibleName(
+            TR("Cancelar lote", "Cancel batch"));
     }
     if (config_.progress) {
         config_.progress->setRange(0, batchPlan_.size());
@@ -398,8 +411,16 @@ void BatchTabController::finishBatch()
                          : TR("Concluido", "Completed"))
                 .arg(batchOk_).arg(batchErrors_));
     }
-    if (btnProcessBatch_)
+    if (btnProcessBatch_) {
         btnProcessBatch_->setText(TR("Processar lote", "Process batch"));
+        btnProcessBatch_->setAccessibleName(
+            TR("Processar lote", "Process batch"));
+    }
+    if (summaryLabel_) {
+        summaryLabel_->setText(
+            TR("%1 OK, %2 com erro(s)", "%1 OK, %2 failed")
+                .arg(batchOk_).arg(batchErrors_));
+    }
     batchCancelRequested_ = false;
     emit busyChanged(false);
     emit finished(batchOk_, batchErrors_);

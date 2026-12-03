@@ -35,6 +35,7 @@ private:
     QWidget* content_;
     QVBoxLayout* contentLayout_;
     bool expanded_;
+    QString title_;
 };
 
 #endif

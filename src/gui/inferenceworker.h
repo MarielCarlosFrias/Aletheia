@@ -10,7 +10,6 @@
 #include <memory>
 
 class BackgroundRemover;
-struct ProcessingOptions;
 
 // Resultado de uma inferencia: a imagem processada ou a mensagem de
 // erro, mais a geracao a que pertence (para descartar resultados de
@@ -49,7 +48,6 @@ public:
     // Carrega (se necessario) e aplica o modelo a imagem. O resultado
     // chega pelo sinal finished().
     void start(const QImage& image,
-               const ProcessingOptions& options,
                const QString& modelPath,
                quint64 generation);
 

@@ -86,7 +86,6 @@ std::shared_ptr<BackgroundRemover> InferenceWorker::obtainRemover(
 }
 
 void InferenceWorker::start(const QImage& image,
-                            const ProcessingOptions& options,
                             const QString& modelPath,
                             quint64 generation)
 {

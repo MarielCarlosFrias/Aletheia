@@ -63,7 +63,6 @@ private:
     static QImage renderWithBackground(const QImage& img,
                                         const QColor& bgColor);
     int dividerX() const;
-    void invalidateScaledCaches();
     void pushUndoImage(const QImage& image);
     void pushRedoImage(const QImage& image);
     static QImage popImage(QStack<QImage>& stack, qint64& bytes);

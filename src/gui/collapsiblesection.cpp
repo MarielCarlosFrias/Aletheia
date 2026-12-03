@@ -10,7 +10,8 @@ CollapsibleSection::CollapsibleSection(const QString& title,
                                        QWidget* parent)
     : QWidget(parent),
       content_(new QWidget(this)),
-      expanded_(expanded)
+      expanded_(expanded),
+      title_(title)
 {
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
@@ -21,7 +22,11 @@ CollapsibleSection::CollapsibleSection(const QString& title,
     header_->setObjectName("collapsibleHeader");
     header_->setCheckable(true);
     header_->setChecked(expanded);
-    header_->setText(QString::fromUtf8("\u25be ") + title);
+    // O nome acessivel e o tooltip nao incluem a seta (que e lida
+    // em voz alta e nao acrescenta informacao).
+    header_->setAccessibleName(title);
+    header_->setToolTip(title);
+    updateToggleStyle();
     outer->addWidget(header_);
 
     contentLayout_ = new QVBoxLayout(content_);
@@ -35,10 +40,6 @@ CollapsibleSection::CollapsibleSection(const QString& title,
             [this](bool checked) {
         setExpanded(checked);
     });
-
-    if (!expanded) {
-        header_->setText(QString::fromUtf8("\u25b8 ") + title);
-    }
 }
 
 void CollapsibleSection::setExpanded(bool expanded)
@@ -46,15 +47,16 @@ void CollapsibleSection::setExpanded(bool expanded)
     if (expanded_ == expanded) return;
     expanded_ = expanded;
     content_->setVisible(expanded);
-    header_->setChecked(expanded);
+    // Bloqueia os sinais para nao reentrar no slot ligado a clicked().
     header_->blockSignals(true);
     header_->setChecked(expanded);
     header_->blockSignals(false);
-
-    // O titulo guarda a seta; reescrever sem ela para poder trocar.
-    const QString base = header_->text().mid(2);
-    header_->setText((expanded ? QString::fromUtf8("\u25be ")
-                                : QString::fromUtf8("\u25b8 ")) + base);
-
+    updateToggleStyle();
     emit expandedChanged(expanded);
+}
+
+void CollapsibleSection::updateToggleStyle()
+{
+    header_->setText(QString::fromUtf8(expanded_ ? "\u25be " : "\u25b8 ")
+                     + title_);
 }

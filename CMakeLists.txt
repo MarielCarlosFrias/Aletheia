@@ -198,7 +198,11 @@ add_library(aletheia_core STATIC
     src/core/modelpathresolver.h
     src/core/modelvalidator.cpp
     src/core/modelvalidator.h
+    src/core/exportformat.h
+    src/core/presets.h
     src/core/processingoptions.h
+    src/core/recentfiles.cpp
+    src/core/recentfiles.h
     src/core/savepath.h)
 target_include_directories(aletheia_core PUBLIC
     "${CMAKE_SOURCE_DIR}/src/core"
@@ -215,7 +219,10 @@ endif()
 # Parte grafica: janela principal, canvas de mascara, ajuda, tema.
 add_library(aletheia_gui STATIC
     src/gui/mainwindow.cpp
+    src/gui/mainwindowsettings.cpp
     src/gui/mainwindow.h
+    src/gui/emptystatecard.cpp
+    src/gui/emptystatecard.h
     src/gui/previewinspector.cpp
     src/gui/previewinspector.h
     src/gui/inferenceworker.cpp
@@ -362,6 +369,24 @@ add_executable(test_savepath
 target_link_libraries(test_savepath PRIVATE aletheia_core)
 aletheia_set_onnx_rpath(test_savepath)
 add_test(NAME savepath_test COMMAND test_savepath)
+
+add_executable(test_exportformat
+    tests/test_exportformat.cpp)
+target_link_libraries(test_exportformat PRIVATE aletheia_core)
+aletheia_set_onnx_rpath(test_exportformat)
+add_test(NAME exportformat_test COMMAND test_exportformat)
+
+add_executable(test_recentfiles
+    tests/test_recentfiles.cpp)
+target_link_libraries(test_recentfiles PRIVATE aletheia_core)
+aletheia_set_onnx_rpath(test_recentfiles)
+add_test(NAME recentfiles_test COMMAND test_recentfiles)
+
+add_executable(test_presets
+    tests/test_presets.cpp)
+target_link_libraries(test_presets PRIVATE aletheia_core)
+aletheia_set_onnx_rpath(test_presets)
+add_test(NAME presets_test COMMAND test_presets)
 
 add_executable(test_imageformats
     tests/test_imageformats.cpp)

@@ -156,6 +156,8 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     edgeRow->setContentsMargins(22, 0, 0, 0);
     edgeRow->addWidget(new QLabel(TR("Intensidade", "Intensity")));
     edgeRow->addWidget(w.edgeRefinementSpin, 1);
+    w.edgeRefinementSpin->setAccessibleName(
+        TR("Intensidade do refinamento", "Refinement intensity"));
     settingsBlockLayout->addLayout(edgeRow);
 
     settingsBlockLayout->addWidget(w.noiseCheckBox);
@@ -169,6 +171,8 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
            "Alpha below this value becomes fully transparent"));
     noiseRow->addWidget(new QLabel(TR("Limiar", "Threshold")));
     noiseRow->addWidget(w.noiseThresholdSpin, 1);
+    w.noiseThresholdSpin->setAccessibleName(
+        TR("Limiar de ruído", "Noise threshold"));
     settingsBlockLayout->addLayout(noiseRow);
 
     settingsBlockLayout->addWidget(w.stickerCheckBox);
@@ -176,11 +180,15 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     stickerWidthRow->setContentsMargins(22, 0, 0, 0);
     stickerWidthRow->addWidget(new QLabel(TR("Espessura", "Width")));
     stickerWidthRow->addWidget(w.stickerWidthSpin, 1);
+    w.stickerWidthSpin->setAccessibleName(
+        TR("Espessura do contorno", "Outline width"));
     settingsBlockLayout->addLayout(stickerWidthRow);
     auto* stickerColorRow = new QHBoxLayout;
     stickerColorRow->setContentsMargins(22, 0, 0, 0);
     stickerColorRow->addWidget(new QLabel(TR("Cor", "Color")));
     stickerColorRow->addWidget(w.stickerColorButton, 1);
+    w.stickerColorButton->setAccessibleName(
+        TR("Cor do contorno do sticker", "Sticker outline color"));
     settingsBlockLayout->addLayout(stickerColorRow);
 
     settingsBlockLayout->addWidget(w.shadowCheckBox);
@@ -188,6 +196,8 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     shadowBlurRow->setContentsMargins(22, 0, 0, 0);
     shadowBlurRow->addWidget(new QLabel(TR("Desfoque", "Blur")));
     shadowBlurRow->addWidget(w.shadowBlurSpin, 1);
+    w.shadowBlurSpin->setAccessibleName(
+        TR("Desfoque da sombra", "Shadow blur"));
     settingsBlockLayout->addLayout(shadowBlurRow);
     auto* shadowOffsetRow = new QHBoxLayout;
     shadowOffsetRow->setContentsMargins(22, 0, 0, 0);
@@ -200,6 +210,8 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     shadowOpacityRow->setContentsMargins(22, 0, 0, 0);
     shadowOpacityRow->addWidget(new QLabel(TR("Opacidade", "Opacity")));
     shadowOpacityRow->addWidget(w.shadowOpacitySpin, 1);
+    w.shadowOpacitySpin->setAccessibleName(
+        TR("Opacidade da sombra", "Shadow opacity"));
     settingsBlockLayout->addLayout(shadowOpacityRow);
     secOutputLayout->addWidget(settingsBlock);
 

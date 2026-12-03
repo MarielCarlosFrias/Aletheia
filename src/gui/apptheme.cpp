@@ -25,6 +25,10 @@ Palette palette(bool dark)
         p.scrollHandle       = QColor(0x34, 0x3a, 0x40);
         p.scrollHandleHover  = QColor(0x46, 0x50, 0x58);
         p.logBg              = QColor(0x1b, 0x20, 0x24);
+        // Tokens de design (tema escuro).
+        p.success            = QColor(0x36, 0xa8, 0x5c);
+        p.danger             = QColor(0xc6, 0x28, 0x28);
+        p.hoverBody          = QColor(0x2a, 0x31, 0x37);
     } else {
         p.bg                 = QColor(0xf3, 0xf5, 0xf7);
         p.surface            = QColor(0xff, 0xff, 0xff);
@@ -33,13 +37,17 @@ Palette palette(bool dark)
         p.text               = QColor(0x1f, 0x24, 0x29);
         p.textMuted          = QColor(0x5c, 0x66, 0x70);
         p.inputBg            = QColor(0xff, 0xff, 0xff);
-        p.accent             = QColor(0x2f, 0x9e, 0x52);
-        p.accentHover        = QColor(0x37, 0xb8, 0x62);
-        p.accentPressed      = QColor(0x2a, 0x8a, 0x48);
+        p.accent             = QColor(0x21, 0x7a, 0x3f);
+        p.accentHover        = QColor(0x2a, 0x8f, 0x4c);
+        p.accentPressed      = QColor(0x1b, 0x66, 0x33);
         p.accentText         = QColor(0xff, 0xff, 0xff);
         p.scrollHandle       = QColor(0xc6, 0xcd, 0xd4);
         p.scrollHandleHover  = QColor(0xaa, 0xb2, 0xba);
         p.logBg              = QColor(0xf7, 0xf9, 0xfa);
+        // Tokens de design (tema claro).
+        p.success            = QColor(0x16, 0x8d, 0x3e);
+        p.danger             = QColor(0xd3, 0x2f, 0x2f);
+        p.hoverBody          = QColor(0xe9, 0xed, 0xf1);
     }
     return p;
 }
@@ -58,6 +66,9 @@ QString stylesheet(bool dark)
     const QString accentHov = p.accentHover.name();
     const QString accentTxt = p.accentText.name();
     const QString logBg     = p.logBg.name();
+    // Tokens de design adicionados.
+    const QString success    = p.success.name();
+    const QString hoverBody  = p.hoverBody.name();
 
     QString q;
     q += QString("#studioRoot { background: %1; }\n").arg(bg);
@@ -76,7 +87,7 @@ QString stylesheet(bool dark)
              .arg(surface, border);
     q += QString("QFrame#dropZone { background: %1; border: 2px dashed %2;"
                  " border-radius: 16px; }\n").arg(surface, border);
-    q += QString("QFrame#dropZone:hover { border-color: %1; }\n").arg(accent);
+    q += QString("QFrame#dropZone:hover, QFrame#dropZoneActive { border-color: %1; }\n").arg(accent);
     q += "QLabel#dropZoneIcon { font-size: 36px; margin-bottom: 2px; }\n";
     q += QString("QLabel#dropZoneTitle { font-size: 17px; font-weight: 700;"
                  " color: %1; }\n").arg(text);
@@ -91,8 +102,12 @@ QString stylesheet(bool dark)
              .arg(inputBg, border, text);
     q += QString("QPushButton#dropZonePasteBtn:hover { background: %1; border-color: %2; }\n")
              .arg(hover, accent);
+    q += QString("QPushButton#dropZonePickBtn:disabled,"
+                 " QPushButton#dropZonePasteBtn:disabled"
+                 " { background: %1; color: %2; border-color: %3; }\n")
+             .arg(bg, muted, border);
     q += QString("QLabel#imageStatusLabel { color: %1; font-size: 12px; font-weight: 500; }\n").arg(muted);
-    q += QString("QLabel#batchPageTitle { font-size: 18px; font-weight: 700; color: %1; }\n").arg(text);
+    q += QString("QLabel#batchPageTitle { font-size: 22px; font-weight: 700; color: %1; }\n").arg(text);
     q += QString("QLabel#batchPageSubtitle { font-size: 13px; color: %1; }\n").arg(muted);
     q += QString("QPushButton#batchLogToggle { background: transparent; border: 0;"
                  " color: %1; text-align: left; font-size: 12px; font-weight: 500; }\n").arg(muted);
@@ -102,6 +117,8 @@ QString stylesheet(bool dark)
     q += QString("QFrame#previewPanel { background: %1;"
                  " border: 1px solid %2; border-radius: 10px; }\n")
              .arg(inputBg, border);
+    // Hover suave nos panes (linha/corpo).
+    q += QString("QFrame#previewPanel:hover { background: %1; }\n").arg(hoverBody);
     q += QString("QLabel#brandMark { min-width: 24px; max-width: 24px;"
                  " min-height: 24px; max-height: 24px;"
                  " background: transparent; border: 0; }\n");
@@ -172,6 +189,26 @@ QString stylesheet(bool dark)
                  " color: %2; border-color: %3; }\n").arg(bg, muted, border);
     q += QString("QPushButton#saveButton:disabled { background: %1;"
                  " color: %2; border-color: %3; }\n").arg(bg, muted, border);
+    // O botao do lote tem a mesma hierarquia do botao principal (o id e
+    // usado pelos testes, por isso nao pode ser renomeado).
+    q += QString("QPushButton#processBatchButton { background: %1;"
+                 " border-color: %1; color: %2; font-weight: 700; }\n")
+             .arg(accent, accentTxt);
+    q += QString("QPushButton#processBatchButton:hover { background: %1; }\n")
+             .arg(accentHov);
+    q += QString("QPushButton#processBatchButton:disabled { background: %1;"
+                 " color: %2; border-color: %3; }\n").arg(bg, muted, border);
+    // Estado premido usa o token accentPressed.
+    q += QString("QPushButton#primaryAction:pressed,"
+                 " QPushButton#saveButton:pressed,"
+                 " QPushButton#dropZonePickBtn:pressed"
+                 " { background: %1; }\n").arg(p.accentPressed.name());
+    // Foco visível mesmo nos botões com cor própria (sem mudar o layout).
+    q += QString("QPushButton#primaryAction:focus,"
+                 " QPushButton#saveButton:focus,"
+                 " QPushButton#dropZonePickBtn:focus"
+                 " { outline: 2px solid %1; outline-offset: 2px; }\n")
+             .arg(accent);
     q += QString("QPushButton#logToggle { background: transparent; border: 0;"
                  " color: %1; text-align: left; }\n").arg(muted);
     q += QString("QPushButton#zoomButton:hover { background: %1; }\n")
@@ -218,12 +255,12 @@ QString stylesheet(bool dark)
     q += QString("QPlainTextEdit { background: %1; border: 1px solid %2;"
                  " border-radius: 7px; color: %3; }\n").arg(logBg, border, text);
 
-    // Aviso de nova versao (cores da marca, iguais nos dois temas)
-    q += QString("QLabel#updateBanner { background: #36c66a; color: #102217;"
-                 " border: 1px solid #36c66a; border-radius: 7px;"
-                 " padding: 7px 10px; font-weight: 600; }\n");
-    q += QString("QLabel#updateBanner:hover { background: #2f9e52;"
-                 " color: #ffffff; }\n");
+    // Aviso de nova versao: fundo verde, texto escolhido por contraste.
+    const QString bannerBg = dark ? success : p.accentPressed.name();
+    q += QString("QLabel#updateBanner { background: %1; color: %2;"
+                 " border: 1px solid %1; border-radius: 7px;"
+                 " padding: 7px 10px; font-weight: 600; }\n")
+            .arg(bannerBg, dark ? QString("#102217") : QString("#FFFFFF"));
 
     // Aba de ajuda
     q += QString("QTextBrowser { background: %1; border: 1px solid %2;"
@@ -261,11 +298,24 @@ QString stylesheet(bool dark)
                  " selection-background-color: %3; selection-color: %4;"
                  " border: 1px solid %5; }\n")
              .arg(inputBg, text, accent, accentTxt, border);
+    // Seta do combo e botões dos spins acompanham o tema.
+    q += "QComboBox::drop-down { border: 0; width: 22px; }\n";
+    q += QString("QComboBox::down-arrow { image: none;"
+                 " border-left: 5px solid transparent;"
+                 " border-right: 5px solid transparent;"
+                 " border-top: 6px solid %1;"
+                 " width: 0; height: 0; margin-right: 8px; }\n").arg(muted);
+    q += "QSpinBox::up-button, QDoubleSpinBox::up-button,"
+         " QSpinBox::down-button, QDoubleSpinBox::down-button"
+         " { width: 16px; background: transparent; }\n";
 
     // Menus e checkboxes herdam a paleta
     q += QString("QCheckBox { color: %1; }\n").arg(text);
     q += QString("QMenu { background: %1; color: %2;"
                  " border: 1px solid %3; }\n").arg(surface, text, border);
+    q += "QMenu::item { padding: 6px 24px; }\n";
+    q += QString("QMenu::separator { height: 1px; background: %1;"
+                 " margin: 4px 8px; }\n").arg(border);
     q += QString("QMenu::item:selected { background: %1; color: %2; }\n")
              .arg(accent, accentTxt);
 

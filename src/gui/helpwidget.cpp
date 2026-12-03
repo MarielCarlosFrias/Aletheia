@@ -1,4 +1,5 @@
 #include "helpwidget.h"
+#include "apptheme.h"
 #include "i18n.h"
 #include <QApplication>
 #include <QPalette>
@@ -65,10 +66,14 @@ void HelpWidget::rebuildHtml()
         : blend(base, QColor(0, 0, 0), 0.045f);
     const QString muted = blend(base, text, 0.60f);
     const QString chip = card;
-    const QString accent = dark ? "#5da9e9" : "#1a6fb5";
-    const QString green = "#36c66a";
-    const QString greenDark = "#2f9e52";
-    const QString onGreen = "#102217";
+    // Cores derivadas dos tokens do tema: contraste verificado nos chips
+    // claros e nos links do rodape.
+    const AppTheme::Palette theme = AppTheme::palette(AppTheme::isDark());
+    const QString green   = dark ? theme.success.name()
+                                 : theme.accentPressed.name();
+    const QString onGreen = dark ? QString("#102217") : QString("#FFFFFF");
+    const QString chipText = dark ? QString("#6bdc99") : QString("#1b6b35");
+    const QString greenDark = chipText;
 
     auto cardCell = [&](const QString& emoji, const QString& num,
                         const QString& title, const QString& desc) {
@@ -89,7 +94,7 @@ void HelpWidget::rebuildHtml()
                    "<td bgcolor=\"%1\" style=\"padding:5px 10px; border-radius:4px;\"><b><font color=\"%2\">%6</font></b></td>"
                    "<td style=\"padding:5px 10px;\"><span style=\"color:%4\">%7</span></td>"
                    "</tr>")
-            .arg(chip, green, k1, muted, a1, k2, a2);
+            .arg(chip, chipText, k1, muted, a1, k2, a2);
     };
 
     auto faqItem = [&](const QString& q, const QString& a) {
