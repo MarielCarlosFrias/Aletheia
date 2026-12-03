@@ -46,13 +46,13 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    const QString translated = TR("Guardar imagem", "Save image");
+    const QString translated = TR("Save image");
     if (translated.isEmpty()) {
         std::cerr << "FAIL: TR devolve vazio" << std::endl;
         return 1;
     }
 
-    if (active == I18n::Lang::PtBr && translated != QStringLiteral("Guardar imagem")) {
+    if (active == I18n::Lang::PtBr && translated != QStringLiteral("Salvar imagem")) {
         std::cerr << "FAIL: PT devia devolver o texto PT" << std::endl;
         return 1;
     }
@@ -65,14 +65,13 @@ int main(int argc, char** argv)
             std::cerr << "FAIL: dicionario ES em falta" << std::endl;
             return 1;
         }
-        if (translated == QStringLiteral("Guardar imagem")
-            || translated == QStringLiteral("Save image")) {
-            std::cerr << "FAIL: ES sem traducao para 'Guardar imagem'" << std::endl;
+        if (translated != QStringLiteral("Guardar imagen")) {
+            std::cerr << "FAIL: ES devia devolver o texto ES, veio: "
+                      << translated.toStdString() << std::endl;
             return 1;
         }
-        // Chave inexistente cai para EN, nunca para a chave PT.
-        if (I18n::tr("Chave que nao existe", "Missing key")
-            != QStringLiteral("Missing key")) {
+        // Chave inexistente cai para EN.
+        if (I18n::tr("Missing key") != QStringLiteral("Missing key")) {
             std::cerr << "FAIL: fallback EN em falta" << std::endl;
             return 1;
         }

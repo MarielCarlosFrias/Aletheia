@@ -151,40 +151,38 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       workspaceStack_(new QStackedWidget),
       dropZoneWidget_(nullptr),
       previewContainer_(nullptr),
-      imageStatusLabel_(new QLabel(TR("Nenhuma imagem selecionada",
-                                      "No image selected"))),
+      imageStatusLabel_(new QLabel(TR("No image selected"))),
       statusMessageLabel_(new QLabel),
-      originalLabel_(new QLabel(TR("Nenhuma imagem", "No image"))),
-      imageNameLabel_(new QLabel(TR("Nenhuma imagem selecionada",
-                                    "No image selected"))),
+      originalLabel_(new QLabel(TR("No image"))),
+      imageNameLabel_(new QLabel(TR("No image selected"))),
       zoomLabel_(new QLabel("100%")),
       originalScroll_(new QScrollArea),
       resultScroll_(new QScrollArea),
       modelCombo_(new QComboBox),
       modelPathEdit_(new QLineEdit),
-      btnOpen_(new QPushButton(TR("Abrir imagem", "Open image"))),
+      btnOpen_(new QPushButton(TR("Open image"))),
       btnThemeToggle_(new QPushButton),
-      btnRemove_(new QPushButton(TR("Remover fundo", "Remove background"))),
-      btnSave_(new QPushButton(TR("Salvar imagem", "Save image"))),
+      btnRemove_(new QPushButton(TR("Remove background"))),
+      btnSave_(new QPushButton(TR("Save image"))),
       btnCopy_(new QPushButton),
       btnCopyTransparent_(new QPushButton),
-      btnLoadModel_(new QPushButton(TR("Buscar...", "Browse..."))),
-      btnUndo_(new QPushButton(TR("Desfazer", "Undo"))),
-      btnRedo_(new QPushButton(TR("Refazer", "Redo"))),
-      btnAutoCrop_(new QPushButton(TR("Auto-Recorte", "Auto-Crop"))),
-      btnDragOut_(new QPushButton(TR("Arrastar resultado", "Drag result"))),
+      btnLoadModel_(new QPushButton(TR("Browse..."))),
+      btnUndo_(new QPushButton(TR("Undo"))),
+      btnRedo_(new QPushButton(TR("Redo"))),
+      btnAutoCrop_(new QPushButton(TR("Auto-Crop"))),
+      btnDragOut_(new QPushButton(TR("Drag result"))),
       presetCombo_(new QComboBox),
       bgColorCombo_(new QComboBox),
       brushModeCombo_(new QComboBox),
       brushRadiusSpin_(new QSpinBox),
       noiseThresholdSpin_(new QSpinBox),
-      refineCheckBox_(new QCheckBox(TR("Refinar bordas", "Refine edges"))),
+      refineCheckBox_(new QCheckBox(TR("Refine edges"))),
       edgeRefinementSpin_(new QDoubleSpinBox),
-      noiseCheckBox_(new QCheckBox(TR("Limpar ruído", "Clean noise"))),
-      stickerCheckBox_(new QCheckBox(TR("Contorno (Sticker)", "Sticker outline"))),
+      noiseCheckBox_(new QCheckBox(TR("Clean noise"))),
+      stickerCheckBox_(new QCheckBox(TR("Sticker outline"))),
       stickerWidthSpin_(new QSpinBox),
       stickerColorButton_(new QPushButton),
-      shadowCheckBox_(new QCheckBox(TR("Sombra suave", "Drop shadow"))),
+      shadowCheckBox_(new QCheckBox(TR("Drop shadow"))),
       shadowBlurSpin_(new QSpinBox),
       shadowOffsetXSpin_(new QSpinBox),
       shadowOffsetYSpin_(new QSpinBox),
@@ -193,19 +191,19 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       aiRemovalWidget_(new QWidget),
       colorRemovalWidget_(new QWidget),
       btnKeyColorSample_(new QPushButton),
-      btnAutoDetectKeyColor_(new QPushButton(TR("Detectar fundo", "Detect background"))),
+      btnAutoDetectKeyColor_(new QPushButton(TR("Detect background"))),
       colorToleranceSpin_(new QSpinBox),
-      colorContiguousCheckBox_(new QCheckBox(TR("Apenas conectado (Varinha)", "Connected only (Wand)"))),
-      colorPixelArtCheckBox_(new QCheckBox(TR("Modo Pixel Art (bordas nítidas)", "Pixel Art mode (sharp edges)"))),
+      colorContiguousCheckBox_(new QCheckBox(TR("Connected only (Wand)"))),
+      colorPixelArtCheckBox_(new QCheckBox(TR("Pixel Art mode (sharp edges)"))),
       chromaDespillSpin_(new QDoubleSpinBox),
       chromaFeatherSpin_(new QSpinBox),
-      btnRemoveByColor_(new QPushButton(TR("Remover cor de fundo", "Remove background color"))),
+      btnRemoveByColor_(new QPushButton(TR("Remove background color"))),
       keyColor_(QColor(255, 0, 255)),
       saveFormatCombo_(new QComboBox),
       exportQualitySpin_(new QSpinBox),
       pngCompressionSpin_(new QSpinBox),
       preserveMetadataCheckBox_(new QCheckBox(
-          TR("Preservar metadados (EXIF)", "Preserve metadata (EXIF)"))),
+          TR("Preserve metadata (EXIF)"))),
       outputWidthSpin_(new QSpinBox),
       outputHeightSpin_(new QSpinBox),
       rotationCombo_(new QComboBox),
@@ -380,7 +378,7 @@ void MainWindow::rebuildRecentMenu()
     const QStringList files = recentFiles_.files();
     if (files.isEmpty()) {
         QAction* none = recentMenu_->addAction(
-            TR("(vazio)", "(empty)"));
+            TR("(empty)"));
         none->setEnabled(false);
         return;
     }
@@ -392,7 +390,7 @@ void MainWindow::rebuildRecentMenu()
         connect(act, &QAction::triggered, this, &MainWindow::openRecentFile);
     }
     recentMenu_->addSeparator();
-    QAction* clear = recentMenu_->addAction(TR("Limpar lista", "Clear list"));
+    QAction* clear = recentMenu_->addAction(TR("Clear list"));
     connect(clear, &QAction::triggered, this, [this]() {
         recentFiles_.clear();
         rebuildRecentMenu();
@@ -407,18 +405,17 @@ void MainWindow::openRecentFile()
     if (!path.isEmpty() && QFile::exists(path))
         openPath(path);
     else
-        QMessageBox::warning(this, TR("Erro", "Error"),
-            TR("O ficheiro já não existe:\n", "The file no longer exists:\n") + path);
+        QMessageBox::warning(this, TR("Error"),
+            TR("The file no longer exists:\n") + path);
 }
 
 void MainWindow::openImage() {
     if (isBusy_) return;
     const QString path = QFileDialog::getOpenFileName(
-        this, TR("Abrir imagem", "Open image"),
+        this, TR("Open image"),
         !batch_->folderEdit()->text().isEmpty()
             ? batch_->folderEdit()->text() : QDir::homePath(),
-        TR("Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)",
-           "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)"));
+        TR("Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)"));
     if (path.isEmpty()) return;
     openPath(path);
 }
@@ -429,21 +426,18 @@ void MainWindow::openPath(const QString& path) {
     if (img.isNull()) {
         QString hint;
         ImagePostProcessor::isFormatSupported(path, &hint);
-        QString msg = TR("Nao foi possivel carregar:\n", "Could not load:\n")
+        QString msg = TR("Could not load:\n")
                 + path;
         if (!hint.isEmpty()) {
             const QString suffix = QFileInfo(path).suffix().toLower();
             if (ImagePostProcessor::pluginDependentExtensions().contains(suffix)) {
-                msg += TR("\n\nO formato .%1 precisa do pacote "
-                          "'qt6-image-formats-plugins' (HEIC/AVIF/WebP).",
-                          "\n\nThe .%1 format requires the "
-                          "'qt6-image-formats-plugins' package (HEIC/AVIF/WebP).")
+                msg += TR("\n\nThe .%1 format requires the 'qt6-image-formats-plugins' package (HEIC/AVIF/WebP).")
                           .arg(suffix.toUpper());
             } else {
                 msg += "\n\n" + hint;
             }
         }
-        QMessageBox::warning(this, TR("Erro", "Error"), msg);
+        QMessageBox::warning(this, TR("Error"), msg);
         return;
     }
     // Aviso para imagens muito grandes: o processamento usa memoria
@@ -451,11 +445,8 @@ void MainWindow::openPath(const QString& path) {
     const qint64 megapixels =
         static_cast<qint64>(img.width()) * img.height() / 1000000;
     if (megapixels > 50) {
-        QMessageBox::warning(this, TR("Imagem grande", "Large image"),
-            TR("Esta imagem tem %1 MP. O processamento pode demorar "
-               "e usar muita memória RAM. Considere redimensionar antes.",
-               "This image is %1 MP. Processing may be slow and use "
-               "a lot of RAM. Consider resizing it first.")
+        QMessageBox::warning(this, TR("Large image"),
+            TR("This image is %1 MP. Processing may be slow and use a lot of RAM. Consider resizing it first.")
                 .arg(megapixels));
     }
 
@@ -491,13 +482,13 @@ void MainWindow::openPath(const QString& path) {
     updateKeyColorButton();
     btnAutoDetectKeyColor_->setEnabled(true);
     btnRemoveByColor_->setEnabled(true);
-    logEdit_->appendPlainText("[INFO] " + TR("Carregada: ", "Loaded: ") + path);
+    logEdit_->appendPlainText("[INFO] " + TR("Loaded: ") + path);
 }
 
 void MainWindow::loadModel() {
     if (isBusy_) return;
     QString path = QFileDialog::getOpenFileName(
-        this, TR("Carregar modelo ONNX", "Load ONNX model"),
+        this, TR("Load ONNX model"),
         QDir::homePath(), "ONNX (*.onnx)");
     if (path.isEmpty()) return;
     // Seleciona "Caminho customizado" sem deixar o slot limpar o
@@ -512,7 +503,7 @@ void MainWindow::loadModel() {
     modelPathEdit_->setText(path);
     resetModel();
     logEdit_->appendPlainText(
-        "[INFO] " + TR("Modelo definido: ", "Model set: ") + path);
+        "[INFO] " + TR("Model set: ") + path);
 }
 
 void MainWindow::modelIndexChanged(int index) {
@@ -523,7 +514,7 @@ void MainWindow::modelIndexChanged(int index) {
 
     // Pré-carregar modelo em background para evitar bloqueio na primeira inferência
     if (!path.isEmpty() && QFile::exists(path)) {
-        logEdit_->appendPlainText("[INFO] " + TR("Pré-carregando modelo...", "Preloading model..."));
+        logEdit_->appendPlainText("[INFO] " + TR("Preloading model..."));
         (void)QtConcurrent::run([cache = modelCache_, path]() {
             try {
                 // Aquece a MESMA cache usada pela inferencia. Antes o
@@ -546,7 +537,7 @@ void MainWindow::bgColorChanged(int index) {
     if (index == 3) {
         QColor color = QColorDialog::getColor(
             customBgColor_.isValid() ? customBgColor_ : Qt::white,
-            this, TR("Escolher cor de fundo", "Choose background color"));
+            this, TR("Choose background color"));
         if (color.isValid()) {
             customBgColor_ = color;
             bgColorCombo_->setItemData(3,
@@ -558,10 +549,9 @@ void MainWindow::bgColorChanged(int index) {
         }
     } else if (index == 5) {
         const QString path = QFileDialog::getOpenFileName(
-            this, TR("Escolher imagem de fundo", "Choose background image"),
+            this, TR("Choose background image"),
             QDir::homePath(),
-            TR("Imagens (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)",
-               "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)"));
+            TR("Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)"));
         if (!path.isEmpty()) {
             customBgImagePath_ = path;
             bgColorCombo_->setItemText(5, QFileInfo(path).fileName());
@@ -576,15 +566,15 @@ void MainWindow::bgColorChanged(int index) {
 
 void MainWindow::removeBackground() {
     if (preview_->originalImage().isNull()) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("Abra uma imagem primeiro.", "Open an image first."));
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Open an image first."));
         return;
     }
     if (inference_->isRunning()) {
         // Cancela incondicionalmente: o worker trata do caso de o modelo
         // ainda estar a carregar (flag cancelRequested).
         inference_->cancel();
-        logEdit_->appendPlainText("[INFO] " + TR("Cancelamento solicitado.", "Cancellation requested."));
+        logEdit_->appendPlainText("[INFO] " + TR("Cancellation requested."));
         return;
     }
     // Bloquear se outro job estiver ativo (lote, cor, save, copy, crop).
@@ -593,7 +583,7 @@ void MainWindow::removeBackground() {
         || autoCropWatcher_.isRunning()) {
         if (batch_->isRunning()) {
             batch_->requestCancel();
-            logEdit_->appendPlainText("[INFO] " + TR("Cancelamento do lote solicitado.", "Batch cancellation requested."));
+            logEdit_->appendPlainText("[INFO] " + TR("Batch cancellation requested."));
         }
         return;
     }
@@ -605,7 +595,7 @@ void MainWindow::removeBackground() {
     progressBar_->setValue(0);
     progressBar_->setVisible(true);
     logEdit_->appendPlainText(
-        "[INFO] " + TR("A remover fundo...", "Removing background..."));
+        "[INFO] " + TR("Removing background..."));
 
     ProcessingOptions options = currentProcessingOptions();
     // A cor de fundo e apenas uma pre-visualizacao na imagem unica;
@@ -634,9 +624,7 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
     // A imagem pode ter sido trocada enquanto a inferencia corria.
     // Nunca aplicar o resultado antigo sobre a imagem nova.
     if (res.generation != imageGeneration_) {
-        logEdit_->appendPlainText("[INFO] " + TR(
-            "Resultado de uma imagem anterior ignorado.",
-            "Result from a previous image ignored."));
+        logEdit_->appendPlainText("[INFO] " + TR("Result from a previous image ignored."));
         emit jobFinished();
         maybeCloseAfterJobs();
         return;
@@ -649,9 +637,8 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
         emit jobFinished();
         // Durante o fecho nao bloquear a janela com uma caixa modal.
         if (!closeRequested_) {
-            QMessageBox::critical(this, TR("Erro", "Error"),
-                TR("Falha ao remover o fundo:\n",
-                   "Failed to remove the background:\n") + res.error);
+            QMessageBox::critical(this, TR("Error"),
+                TR("Failed to remove the background:\n") + res.error);
         }
         maybeCloseAfterJobs();
         return;
@@ -670,7 +657,7 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
     updateResultDisplay();
     btnAutoCrop_->setEnabled(true);
     btnDragOut_->setEnabled(true);
-    logEdit_->appendPlainText("[OK] " + TR("Fundo removido.", "Background removed."));
+    logEdit_->appendPlainText("[OK] " + TR("Background removed."));
     // Mostra o provider e a resolucao de entrada do modelo usado (GPU vs
     // CPU fica visivel no log; o BackgroundRemover guarda-os em cache).
     {
@@ -678,7 +665,7 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
         if (modelCache_->remover) {
             logEdit_->appendPlainText(
                 QString("[INFO] %1: %2 · %3×%4")
-                    .arg(TR("Modelo", "Model"),
+                    .arg(TR("Model"),
                          modelCache_->remover->provider(),
                          QString::number(modelCache_->remover->inputSize()),
                          QString::number(modelCache_->remover->inputSize())));
@@ -691,8 +678,8 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
 void MainWindow::saveResult() {
     if (isBusy_) return;
     if (preview_->resultImage().isNull()) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("Remova o fundo primeiro.", "Remove the background first."));
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Remove the background first."));
         return;
     }
 
@@ -706,7 +693,7 @@ void MainWindow::saveResult() {
             : QFileInfo(currentImagePath_).absolutePath();
     }
     QString path = QFileDialog::getSaveFileName(
-        this, TR("Salvar imagem", "Save image"), startDir,
+        this, TR("Save image"), startDir,
         ExportFormat::filterForIndex(saveFormatCombo_->currentIndex()));
     if (path.isEmpty()) return;
     const QString typedPath = path;
@@ -717,20 +704,13 @@ void MainWindow::saveResult() {
                             : QStringList());
     if (path != typedPath && !typedSuffix.isEmpty()) {
         logEdit_->appendPlainText(
-            "[INFO] " + TR(
-                "Extensão ajustada para o formato escolhido: ",
-                "Extension adjusted to the chosen format: ") + path);
+            "[INFO] " + TR("Extension adjusted to the chosen format: ") + path);
     }
 
     if (!QImageWriter::supportedImageFormats().contains(
             extension.toLatin1())) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("O formato %1 não é suportado nesta instalação do Qt "
-               "(no Linux instale o pacote "
-               "'qt6-image-formats-plugins'). Use PNG.",
-               "Format %1 is not supported by this Qt installation "
-               "(on Linux install the 'qt6-image-formats-plugins' "
-               "package). Use PNG instead.")
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Format %1 is not supported by this Qt installation (on Linux install the 'qt6-image-formats-plugins' package). Use PNG instead.")
                 .arg(extension.toUpper()));
         return;
     }
@@ -744,9 +724,7 @@ void MainWindow::saveResult() {
     const bool fellBackToWhite = ExportFormat::applyAlphaSafeBackground(
         saveOptions, currentBackgroundColor().isValid());
     if (fellBackToWhite && alphaFreeOutput) {
-        logEdit_->appendPlainText("[INFO] " + TR(
-            "Formato sem alfa: fundo branco aplicado ao salvar.",
-            "Alpha-less format: white background applied on save."));
+        logEdit_->appendPlainText("[INFO] " + TR("Alpha-less format: white background applied on save."));
     }
 
     // O pós-processamento e a escrita (sticker, sombra, geometria,
@@ -760,8 +738,7 @@ void MainWindow::saveResult() {
     progressBar_->setVisible(true);
     btnSave_->setEnabled(false);
     logEdit_->appendPlainText(
-        "[INFO] " + TR("A processar imagem para salvar...",
-                       "Processing image for save..."));
+        "[INFO] " + TR("Processing image for save..."));
     saveWatcher_.setFuture(QtConcurrent::run(
         [img = preview_->resultImage(), opts = saveOptions,
          outPath = path,
@@ -792,15 +769,15 @@ void MainWindow::onSaveProcessingFinished()
 
     QSettings settings("aletheia", "aletheia");
     if (!outcome.success) {
-        QMessageBox::critical(this, TR("Erro", "Error"),
-            TR("Não foi possível salvar:\n", "Could not save:\n") + path + "\n" + outcome.error);
+        QMessageBox::critical(this, TR("Error"),
+            TR("Could not save:\n") + path + "\n" + outcome.error);
     } else {
         settings.setValue("output/lastSaveDir",
                           QFileInfo(path).absolutePath());
-        QMessageBox::information(this, TR("OK", "OK"),
-            TR("Salvo:\n", "Saved:\n") + path);
+        QMessageBox::information(this, TR("OK"),
+            TR("Saved:\n") + path);
         logEdit_->appendPlainText(
-            "[OK] " + TR("Imagem salva: ", "Image saved: ") + path);
+            "[OK] " + TR("Image saved: ") + path);
     }
     emit jobFinished();
     maybeCloseAfterJobs();
@@ -811,8 +788,8 @@ void MainWindow::copyResult()
 {
     if (isBusy_ || textFieldFocused()) return;
     if (preview_->resultImage().isNull()) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("Remova o fundo primeiro.", "Remove the background first."));
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Remove the background first."));
         return;
     }
     // O pós-processamento (sticker/sombra) corre na thread de trabalho
@@ -843,8 +820,7 @@ void MainWindow::onPostProcessFinished()
     if (action == PendingAction::CopyToClipboard) {
         QApplication::clipboard()->setImage(result);
         logEdit_->appendPlainText(
-            "[OK] " + TR("Resultado copiado para a area de transferencia.",
-                         "Result copied to the clipboard."));
+            "[OK] " + TR("Result copied to the clipboard."));
     } else if (action == PendingAction::CopyTransparent) {
         const QImage image = result.convertToFormat(QImage::Format_RGBA8888);
         QByteArray pngData;
@@ -852,17 +828,15 @@ void MainWindow::onPostProcessFinished()
         buffer.open(QIODevice::WriteOnly);
         QImageWriter writer(&buffer, "PNG");
         if (!writer.write(image)) {
-            QMessageBox::warning(this, TR("Aviso", "Warning"),
-                TR("Falha ao codificar PNG para a área de transferência.",
-                   "Failed to encode PNG for clipboard."));
+            QMessageBox::warning(this, TR("Warning"),
+                TR("Failed to encode PNG for clipboard."));
         } else {
             QMimeData* mime = new QMimeData;
             mime->setData("image/png", pngData);
             mime->setImageData(image);
             QApplication::clipboard()->setMimeData(mime);
             logEdit_->appendPlainText(
-                "[OK] " + TR("PNG transparente copiado para a área de transferência.",
-                             "Transparent PNG copied to clipboard."));
+                "[OK] " + TR("Transparent PNG copied to clipboard."));
         }
     } else if (action == PendingAction::DragOut) {
         const QString tempDir = QDir::tempPath();
@@ -894,8 +868,8 @@ void MainWindow::copyTransparentResult()
 {
     if (isBusy_) return;
     if (preview_->resultImage().isNull()) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("Remova o fundo primeiro.", "Remove the background first."));
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Remove the background first."));
         return;
     }
 
@@ -933,12 +907,7 @@ void MainWindow::showUpdateBanner(const QString& version)
     const QUrl releasesUrl(QStringLiteral(
         "https://github.com/MarielCarlosFrias/aletheia/releases"));
     banner->setText(
-        TR("⬆ <a href=\"%1\" style=\"color:#102217;\">"
-           "Nova versão %2 disponível — clique para abrir as releases"
-           "</a>",
-           "⬆ <a href=\"%1\" style=\"color:#102217;\">"
-           "New version %2 available — click to open releases"
-           "</a>")
+        TR("⬆ <a href=\"%1\" style=\"color:#102217;\">New version %2 available — click to open releases</a>")
             .arg(releasesUrl.toString(), version));
     banner->setVisible(true);
 
@@ -970,10 +939,10 @@ void MainWindow::setUiBusy(bool busy)
     isBusy_ = busy;
     btnOpen_->setEnabled(!busy);
     if (busy) {
-        btnRemove_->setText(TR("Cancelar", "Cancel"));
-        btnRemove_->setAccessibleName(TR("Cancelar processamento", "Cancel processing"));
+        btnRemove_->setText(TR("Cancel"));
+        btnRemove_->setAccessibleName(TR("Cancel processing"));
         btnRemove_->setAccessibleDescription(
-            TR("Cancela a operação em curso", "Cancels the current operation"));
+            TR("Cancels the current operation"));
         // A ação inversa (Cancelar) é marcada com o token de risco.
         const AppTheme::Palette theme = AppTheme::palette(AppTheme::isDark());
         btnRemove_->setStyleSheet(QString(
@@ -981,8 +950,8 @@ void MainWindow::setUiBusy(bool busy)
             " color: #FFFFFF; font-weight: 700; }")
             .arg(theme.danger.name()));
     } else {
-        btnRemove_->setText(TR("Remover fundo", "Remove background"));
-        btnRemove_->setAccessibleName(TR("Remover fundo", "Remove background"));
+        btnRemove_->setText(TR("Remove background"));
+        btnRemove_->setAccessibleName(TR("Remove background"));
         btnRemove_->setAccessibleDescription(QString());
         btnRemove_->setStyleSheet(QString());
     }
@@ -1057,11 +1026,9 @@ void MainWindow::populateModelCombo()
             modelCombo_->addItem(label, path);
     };
     addInstalled("u2netp.onnx",
-                 TR("U\u00b2-Netp \u2014 r\u00e1pido (~5 MB)",
-                    "U\u00b2-Netp \u2014 fast (~5 MB)"));
+                 TR("U²-Netp — fast (~5 MB)"));
     addInstalled("u2net.onnx",
-                 TR("U\u00b2-Net  \u2014 qualidade (~176 MB)",
-                    "U\u00b2-Net  \u2014 quality (~176 MB)"));
+                 TR("U²-Net  — quality (~176 MB)"));
 
     // Modelos descarregados na aba "Modelos". Inclui os caminhos
     // antigos (GUI/CLI anteriores) para nao "desaparecerem" modelos
@@ -1088,7 +1055,7 @@ void MainWindow::populateModelCombo()
     for (const QString& legacy : ModelPathResolver::legacyUserModelsDirs())
         addModelsFromDir(QDir(legacy));
 
-    modelCombo_->addItem(TR("Caminho customizado", "Custom path"), "");
+    modelCombo_->addItem(TR("Custom path"), "");
     int idx = modelCombo_->findData(current);
     if (idx < 0 && !current.isEmpty()) {
         modelPathEdit_->setText(current);
@@ -1111,9 +1078,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
         || postProcessWatcher_.isRunning() || autoCropWatcher_.isRunning()) {
         if (!closeRequested_) {
             closeRequested_ = true;
-            logEdit_->appendPlainText("[INFO] " + TR(
-                "A terminar o processamento antes de fechar...",
-                "Finishing processing before closing..."));
+            logEdit_->appendPlainText("[INFO] " + TR("Finishing processing before closing..."));
         }
         event->ignore();
         return;
@@ -1193,8 +1158,7 @@ void MainWindow::dropEvent(QDropEvent* event)
         openPath(image);
         if (!folder.isEmpty() || urls.size() > 1) {
             logEdit_->appendPlainText(
-                "[INFO] " + TR("Vários itens arrastados; a abrir o primeiro.",
-                               "Multiple items dropped; opening the first."));
+                "[INFO] " + TR("Multiple items dropped; opening the first."));
         }
         event->acceptProposedAction();
         return;
@@ -1203,7 +1167,7 @@ void MainWindow::dropEvent(QDropEvent* event)
         batch_->folderEdit()->setText(folder);
         mainTabs_->setCurrentIndex(1);
         logEdit_->appendPlainText(
-            "[INFO] " + TR("Pasta de lote: ", "Batch folder: ") + folder);
+            "[INFO] " + TR("Batch folder: ") + folder);
         event->acceptProposedAction();
         return;
     }
@@ -1265,8 +1229,7 @@ void MainWindow::pasteImageFromClipboard()
         preview_->setOriginal(img);
         currentImagePath_.clear();
         updateWindowTitle();
-        imageNameLabel_->setText(TR("Colada da área de transferência",
-                                    "Pasted from clipboard"));
+        imageNameLabel_->setText(TR("Pasted from clipboard"));
         maskEditCanvas_->clearImage();
         maskEditCanvas_->setCompareImage(img);
         setOriginal(img);
@@ -1274,9 +1237,7 @@ void MainWindow::pasteImageFromClipboard()
         updateKeyColorButton();
         btnAutoDetectKeyColor_->setEnabled(true);
         btnRemoveByColor_->setEnabled(true);
-        logEdit_->appendPlainText("[INFO] " + TR(
-            "Imagem colada da área de transferência.",
-            "Image pasted from clipboard."));
+        logEdit_->appendPlainText("[INFO] " + TR("Image pasted from clipboard."));
         return;
     }
 
@@ -1292,9 +1253,8 @@ void MainWindow::pasteImageFromClipboard()
         }
     }
 
-    QMessageBox::information(this, TR("Área de transferência", "Clipboard"),
-        TR("Nenhuma imagem encontrada na área de transferência.",
-           "No image found in the clipboard."));
+    QMessageBox::information(this, TR("Clipboard"),
+        TR("No image found in the clipboard."));
 }
 
 void MainWindow::autoCropResult()
@@ -1321,8 +1281,7 @@ void MainWindow::onAutoCropFinished()
 
     const QImage cropped = autoCropWatcher_.result();
     if (cropped.size() == preview_->resultImage().size()) {
-        logEdit_->appendPlainText("[INFO] " + TR("Nenhuma borda vazia para recortar.",
-                                                "No empty border to crop."));
+        logEdit_->appendPlainText("[INFO] " + TR("No empty border to crop."));
         emit jobFinished();
         maybeCloseAfterJobs();
         return;
@@ -1331,7 +1290,7 @@ void MainWindow::onAutoCropFinished()
     preview_->setResult(cropped);
     updateResultDisplay();
     logEdit_->appendPlainText(QString("[OK] %1: %2x%3")
-        .arg(TR("Auto-recorte aplicado", "Auto-crop applied"))
+        .arg(TR("Auto-crop applied"))
         .arg(preview_->resultImage().width())
         .arg(preview_->resultImage().height()));
     emit jobFinished();
@@ -1414,7 +1373,7 @@ void MainWindow::updateKeyColorButton()
         " padding: 4px; min-height: 24px; }")
         .arg(hex, textColor, theme.border.name()));
     btnKeyColorSample_->setToolTip(
-        TR("Cor alvo removida (%1)", "Target color to remove (%1)").arg(hex));
+        TR("Target color to remove (%1)").arg(hex));
 }
 
 void MainWindow::updateStickerColorButton()
@@ -1434,14 +1393,14 @@ void MainWindow::updateStickerColorButton()
         "min-height: 24px; }")
         .arg(hex, textColor, theme.border.name()));
     stickerColorButton_->setToolTip(
-        TR("Cor do contorno do sticker (%1)", "Sticker outline color (%1)").arg(hex));
+        TR("Sticker outline color (%1)").arg(hex));
 }
 
 void MainWindow::pickStickerColor()
 {
     const QColor color = QColorDialog::getColor(
         stickerColor_, this,
-        TR("Escolher cor do contorno", "Choose outline color"));
+        TR("Choose outline color"));
     if (color.isValid()) {
         stickerColor_ = color;
         updateStickerColorButton();
@@ -1458,7 +1417,7 @@ void MainWindow::pickKeyColor()
 {
     const QColor c = QColorDialog::getColor(
         keyColor_, this,
-        TR("Escolher cor de fundo a remover", "Choose background color to remove"));
+        TR("Choose background color to remove"));
     if (c.isValid()) {
         keyColor_ = c;
         updateKeyColorButton();
@@ -1470,15 +1429,14 @@ void MainWindow::autoDetectKeyColor()
     if (preview_->originalImage().isNull()) return;
     keyColor_ = ImagePostProcessor::detectCornerColor(preview_->originalImage());
     updateKeyColorButton();
-    logEdit_->appendPlainText("[INFO] " + TR("Cor detectada dos cantos: ",
-                                            "Corner color detected: ") + keyColor_.name().toUpper());
+    logEdit_->appendPlainText("[INFO] " + TR("Corner color detected: ") + keyColor_.name().toUpper());
 }
 
 void MainWindow::removeByColor()
 {
     if (preview_->originalImage().isNull()) {
-        QMessageBox::warning(this, TR("Aviso", "Warning"),
-            TR("Abra uma imagem primeiro.", "Open an image first."));
+        QMessageBox::warning(this, TR("Warning"),
+            TR("Open an image first."));
         return;
     }
     if (isBusy_ || colorWatcher_.isRunning() || inference_->isRunning()
@@ -1523,9 +1481,7 @@ void MainWindow::onColorRemovalFinished()
     const auto result = colorWatcher_.result();
     // Descartar resultado de uma imagem anterior (trocada durante o job).
     if (result.second != imageGeneration_) {
-        logEdit_->appendPlainText("[INFO] " + TR(
-            "Resultado de uma imagem anterior ignorado.",
-            "Result from a previous image ignored."));
+        logEdit_->appendPlainText("[INFO] " + TR("Result from a previous image ignored."));
         emit jobFinished();
         maybeCloseAfterJobs();
         return;
@@ -1546,14 +1502,13 @@ void MainWindow::onColorRemovalFinished()
         btnAutoCrop_->setEnabled(true);
         btnDragOut_->setEnabled(true);
         logEdit_->appendPlainText(QString("[OK] %1 (%2: %3, %4: %5%)")
-            .arg(TR("Remoção por cor concluída", "Color removal completed"))
-            .arg(TR("Cor", "Color"))
+            .arg(TR("Color removal completed"))
+            .arg(TR("Color"))
             .arg(keyColor_.name().toUpper())
-            .arg(TR("Tolerância", "Tolerance"))
+            .arg(TR("Tolerance"))
             .arg(colorToleranceSpin_->value()));
     } else {
-        logEdit_->appendPlainText("[ERRO] " + TR(
-            "Falha na remoção por cor.", "Color removal failed."));
+        logEdit_->appendPlainText("[ERRO] " + TR("Color removal failed."));
     }
     emit jobFinished();
     maybeCloseAfterJobs();
@@ -1604,26 +1559,26 @@ void MainWindow::onEffectsReapplied()
 
 void MainWindow::configureWidgets()
 {
-    presetCombo_->addItem(TR("Personalizado", "Custom"));
-    presetCombo_->addItem(TR("Padrão (Transparente)", "Standard (Transparent)"));
-    presetCombo_->addItem(TR("E-commerce (Branco + Sombra)", "E-commerce (White + Shadow)"));
-    presetCombo_->addItem(TR("Sticker (Contorno Branco)", "Sticker (White Outline)"));
-    presetCombo_->addItem(TR("Retrato (Fundo Desfocado)", "Portrait (Blurred Background)"));
+    presetCombo_->addItem(TR("Custom"));
+    presetCombo_->addItem(TR("Standard (Transparent)"));
+    presetCombo_->addItem(TR("E-commerce (White + Shadow)"));
+    presetCombo_->addItem(TR("Sticker (White Outline)"));
+    presetCombo_->addItem(TR("Portrait (Blurred Background)"));
     presetCombo_->setCurrentIndex(0);
 
-    bgColorCombo_->addItem(TR("Transparente", "Transparent"), QVariant());
+    bgColorCombo_->addItem(TR("Transparent"), QVariant());
     bgColorCombo_->addItem(
-        TR("Branco", "White"), QVariant::fromValue(QColor(Qt::white)));
+        TR("White"), QVariant::fromValue(QColor(Qt::white)));
     bgColorCombo_->addItem(
-        TR("Preto", "Black"), QVariant::fromValue(QColor(Qt::black)));
-    bgColorCombo_->addItem(TR("Personalizado...", "Custom..."), QVariant());
-    bgColorCombo_->addItem(TR("Desfoque original (Retrato)", "Original blur (Portrait)"), QVariant());
-    bgColorCombo_->addItem(TR("Imagem de fundo...", "Background image..."), QVariant());
+        TR("Black"), QVariant::fromValue(QColor(Qt::black)));
+    bgColorCombo_->addItem(TR("Custom..."), QVariant());
+    bgColorCombo_->addItem(TR("Original blur (Portrait)"), QVariant());
+    bgColorCombo_->addItem(TR("Background image..."), QVariant());
     bgColorCombo_->setCurrentIndex(0);
     bgColorCombo_->setMaximumWidth(200);
 
-    brushModeCombo_->addItem(TR("Restaurar", "Restore"));
-    brushModeCombo_->addItem(TR("Apagar", "Erase"));
+    brushModeCombo_->addItem(TR("Restore"));
+    brushModeCombo_->addItem(TR("Erase"));
     brushModeCombo_->setCurrentIndex(0);
 
     brushRadiusSpin_->setRange(1, 200);
@@ -1634,17 +1589,14 @@ void MainWindow::configureWidgets()
     edgeRefinementSpin_->setSingleStep(5);
     edgeRefinementSpin_->setValue(50);
     edgeRefinementSpin_->setSuffix(" %");
-    edgeRefinementSpin_->setToolTip(TR(
-        "Intensidade do refinamento das bordas",
-        "Edge refinement intensity"));
+    edgeRefinementSpin_->setToolTip(TR("Edge refinement intensity"));
 
     stickerWidthSpin_->setRange(1, 50);
     stickerWidthSpin_->setValue(6);
     stickerWidthSpin_->setSuffix(" px");
     stickerColorButton_->setObjectName("stickerColorButton");
     stickerColorButton_->setCursor(Qt::PointingHandCursor);
-    stickerColorButton_->setToolTip(TR(
-        "Cor do contorno do sticker", "Sticker outline color"));
+    stickerColorButton_->setToolTip(TR("Sticker outline color"));
 
     shadowBlurSpin_->setRange(0, 80);
     shadowBlurSpin_->setValue(10);
@@ -1663,36 +1615,29 @@ void MainWindow::configureWidgets()
     exportQualitySpin_->setRange(1, 100);
     exportQualitySpin_->setValue(90);
     exportQualitySpin_->setSuffix(" %");
-    exportQualitySpin_->setToolTip(TR(
-        "Qualidade de JPEG e WebP", "JPEG and WebP quality"));
+    exportQualitySpin_->setToolTip(TR("JPEG and WebP quality"));
     pngCompressionSpin_->setRange(0, 9);
     pngCompressionSpin_->setValue(6);
-    pngCompressionSpin_->setToolTip(TR(
-        "Nível de compressão PNG (0 sem compressão, 9 máxima)",
-        "PNG compression level (0 none, 9 maximum)"));
+    pngCompressionSpin_->setToolTip(TR("PNG compression level (0 none, 9 maximum)"));
     preserveMetadataCheckBox_->setChecked(true);
-    preserveMetadataCheckBox_->setToolTip(TR(
-        "Copia EXIF, GPS e texto para JPEG e PNG",
-        "Copy EXIF, GPS and text metadata to JPEG and PNG"));
+    preserveMetadataCheckBox_->setToolTip(TR("Copy EXIF, GPS and text metadata to JPEG and PNG"));
 
     outputWidthSpin_->setRange(0, 20000);
     outputHeightSpin_->setRange(0, 20000);
-    outputWidthSpin_->setSpecialValueText(TR("Original", "Original"));
-    outputHeightSpin_->setSpecialValueText(TR("Original", "Original"));
+    outputWidthSpin_->setSpecialValueText(TR("Original"));
+    outputHeightSpin_->setSpecialValueText(TR("Original"));
     outputWidthSpin_->setSuffix(" px");
     outputHeightSpin_->setSuffix(" px");
-    rotationCombo_->addItem(TR("0°", "0°"), 0);
-    rotationCombo_->addItem(TR("90°", "90°"), 90);
-    rotationCombo_->addItem(TR("180°", "180°"), 180);
-    rotationCombo_->addItem(TR("270°", "270°"), 270);
+    rotationCombo_->addItem(TR("0°"), 0);
+    rotationCombo_->addItem(TR("90°"), 90);
+    rotationCombo_->addItem(TR("180°"), 180);
+    rotationCombo_->addItem(TR("270°"), 270);
 
     chromaDespillSpin_->setRange(0, 100);
     chromaDespillSpin_->setSingleStep(5);
     chromaDespillSpin_->setValue(0);
     chromaDespillSpin_->setSuffix(" %");
-    chromaDespillSpin_->setToolTip(TR(
-        "Remove a cor de fundo das bordas semi-transparentes",
-        "Removes background color from semi-transparent edges"));
+    chromaDespillSpin_->setToolTip(TR("Removes background color from semi-transparent edges"));
     chromaFeatherSpin_->setRange(0, 5);
     chromaFeatherSpin_->setValue(0);
     chromaFeatherSpin_->setSuffix(" px");
@@ -1703,10 +1648,8 @@ void MainWindow::configureWidgets()
     btnUndo_->setEnabled(false);
     btnAutoCrop_->setEnabled(false);
     btnDragOut_->setEnabled(false);
-    btnAutoCrop_->setToolTip(TR("Recorta o espaço transparente ao redor do objeto",
-                                "Crops transparent empty space around the object"));
-    btnDragOut_->setToolTip(TR("Clique e arraste para soltar o PNG no Photoshop, Telegram ou pasta",
-                               "Click and drag to drop the PNG into Photoshop, Telegram or folder"));
+    btnAutoCrop_->setToolTip(TR("Crops transparent empty space around the object"));
+    btnDragOut_->setToolTip(TR("Click and drag to drop the PNG into Photoshop, Telegram or folder"));
 
     progressBar_->setRange(0, 100);
     progressBar_->setValue(0);
@@ -1715,8 +1658,7 @@ void MainWindow::configureWidgets()
     logEdit_->setReadOnly(true);
     logEdit_->setMaximumHeight(150);
     logEdit_->setVisible(false);
-    logEdit_->setPlaceholderText(TR("Log do processamento...",
-                                    "Processing log..."));
+    logEdit_->setPlaceholderText(TR("Processing log..."));
 
     // Nomes estaveis para acessibilidade e para o teste GUI (offscreen)
     // encontrar os controlos sem depender da ordem do layout.
@@ -1751,9 +1693,9 @@ void MainWindow::configureWidgets()
     brushRadiusSpin_->setObjectName("brushRadius");
     progressBar_->setObjectName("progressBar");
     progressBar_->setAccessibleName(
-        TR("Progresso do processamento", "Processing progress"));
+        TR("Processing progress"));
     progressBar_->setFormat(
-        TR("A processar...", "Processing..."));
+        TR("Processing..."));
     logEdit_->setObjectName("logEdit");
     // Log em fonte monoespaçada para alinhar as linhas de processamento.
     logEdit_->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -1768,49 +1710,46 @@ void MainWindow::configureWidgets()
     // Acessibilidade: o canvas e os controlos do pincel precisam de
     // nome/descricao para leitores de ecra.
     maskEditCanvas_->setAccessibleName(
-        TR("Resultado (máscara editável)",
-           "Result (editable mask)"));
+        TR("Result (editable mask)"));
     maskEditCanvas_->setAccessibleDescription(
-        TR("Clique para restaurar ou apagar areas da máscara.",
-           "Click to restore or erase areas of the mask."));
+        TR("Click to restore or erase areas of the mask."));
     // O inspector recebe os widgets ja construidos.
     preview_->init(originalLabel_, zoomLabel_, originalScroll_, resultScroll_,
                    maskEditCanvas_, workspaceStack_, imageStatusLabel_);
-    brushModeCombo_->setAccessibleName(TR("Modo do pincel", "Brush mode"));
-    brushRadiusSpin_->setAccessibleName(TR("Raio do pincel", "Brush radius"));
+    brushModeCombo_->setAccessibleName(TR("Brush mode"));
+    brushRadiusSpin_->setAccessibleName(TR("Brush radius"));
     btnUndo_->setObjectName("undoButton");
-    btnUndo_->setToolTip(TR("Desfazer (Ctrl+Z)", "Undo (Ctrl+Z)"));
+    btnUndo_->setToolTip(TR("Undo (Ctrl+Z)"));
     btnRedo_->setObjectName("redoButton");
-    btnRedo_->setToolTip(TR("Refazer (Ctrl+Y)", "Redo (Ctrl+Y)"));
+    btnRedo_->setToolTip(TR("Redo (Ctrl+Y)"));
     // Acessibilidade: nomes semanticos para leitores de ecra nos
     // controlos do inspector e barra de ferramentas.
-    btnRemove_->setAccessibleName(TR("Remover fundo", "Remove background"));
-    btnSave_->setAccessibleName(TR("Salvar imagem", "Save image"));
-    btnCopy_->setAccessibleName(TR("Copiar resultado", "Copy result"));
+    btnRemove_->setAccessibleName(TR("Remove background"));
+    btnSave_->setAccessibleName(TR("Save image"));
+    btnCopy_->setAccessibleName(TR("Copy result"));
     btnCopyTransparent_->setAccessibleName(
-        TR("Copiar PNG transparente", "Copy transparent PNG"));
+        TR("Copy transparent PNG"));
     btnLoadModel_->setAccessibleName(
-        TR("Buscar modelo...", "Browse model..."));
-    modelCombo_->setAccessibleName(TR("Modelo", "Model"));
-    btnAutoCrop_->setAccessibleName(TR("Auto-recorte", "Auto-crop"));
-    btnDragOut_->setAccessibleName(TR("Arrastar resultado", "Drag result"));
+        TR("Browse model..."));
+    modelCombo_->setAccessibleName(TR("Model"));
+    btnAutoCrop_->setAccessibleName(TR("Auto-crop"));
+    btnDragOut_->setAccessibleName(TR("Drag result"));
     btnRemoveByColor_->setAccessibleName(
-        TR("Remover cor de fundo", "Remove background color"));
+        TR("Remove background color"));
     btnKeyColorSample_->setAccessibleName(
-        TR("Cor alvo removida", "Target color to remove"));
+        TR("Target color to remove"));
     btnAutoDetectKeyColor_->setAccessibleName(
-        TR("Detectar fundo", "Detect background"));
+        TR("Detect background"));
     removalMethodCombo_->setAccessibleName(
-        TR("Modo de remoção", "Removal method"));
+        TR("Removal method"));
     colorToleranceSpin_->setAccessibleName(
-        TR("Tolerância de cor", "Color tolerance"));
+        TR("Color tolerance"));
     bgColorCombo_->setAccessibleName(
-        TR("Fundo ao salvar", "Background on save"));
-    presetCombo_->setAccessibleName(TR("Predefinição", "Preset"));
-    saveFormatCombo_->setAccessibleName(TR("Formato", "Format"));
+        TR("Background on save"));
+    presetCombo_->setAccessibleName(TR("Preset"));
+    saveFormatCombo_->setAccessibleName(TR("Format"));
     removalMethodCombo_->setAccessibleDescription(
-        TR("Escolhe entre IA (rede neural) ou Cor/Chroma Key (Pixel Art)",
-           "Choose between AI (neural network) or Color/Chroma Key (Pixel Art)"));
+        TR("Choose between AI (neural network) or Color/Chroma Key (Pixel Art)"));
 
 }
 
@@ -1832,8 +1771,7 @@ QWidget* MainWindow::createHeaderBar()
     brandMark->setPixmap(brandPixmap);
     auto* title = new QLabel("Aletheia");
     title->setObjectName("appTitle");
-    auto* subtitle = new QLabel(TR("Editor de fundo local",
-                                   "Local background editor"));
+    auto* subtitle = new QLabel(TR("Local background editor"));
     subtitle->setObjectName("appSubtitle");
     headerLayout->addWidget(brandMark);
     headerLayout->addWidget(title);
@@ -1841,7 +1779,7 @@ QWidget* MainWindow::createHeaderBar()
     headerLayout->addStretch();
     langCombo_ = new QComboBox;
     langCombo_->setObjectName("langCombo");
-    langCombo_->setAccessibleName(TR("Idioma", "Language"));
+    langCombo_->setAccessibleName(TR("Language"));
     // Nomes de idioma sempre na propria lingua (pratica padrao). Um
     // idioma externo so aparece quando existe um dicionario embutido ou
     // instalado; PT/EN estao sempre disponiveis.
@@ -1852,21 +1790,19 @@ QWidget* MainWindow::createHeaderBar()
             "\U0001F310 " + I18n::nativeName(I18n::Lang::Es), "es");
     }
     langCombo_->setToolTip(
-        TR("Idioma (aplicado ao reiniciar o aplicativo)",
-           "Language (applies after restarting the app)"));
+        TR("Language (applies after restarting the app)"));
     const int activeLanguage = langCombo_->findData(
         I18n::code(I18n::lang()));
     langCombo_->setCurrentIndex(activeLanguage >= 0 ? activeLanguage : 0);
     headerLayout->addWidget(langCombo_);
     btnThemeToggle_->setObjectName("themeToggle");
-    btnThemeToggle_->setToolTip(TR("Alternar tema claro/escuro",
-                                   "Toggle light/dark theme"));
+    btnThemeToggle_->setToolTip(TR("Toggle light/dark theme"));
     btnThemeToggle_->setText(AppTheme::isDark()
-        ? TR("\u2600 Tema claro", "\u2600 Light theme")
-        : TR("\u263E Tema escuro", "\u263E Dark theme"));
+        ? TR("☀ Light theme")
+        : TR("☾ Dark theme"));
     headerLayout->addWidget(btnThemeToggle_);
     btnOpen_->setObjectName("openButton");
-    btnOpen_->setToolTip(TR("Abrir imagem (Ctrl+O)", "Open image (Ctrl+O)"));
+    btnOpen_->setToolTip(TR("Open image (Ctrl+O)"));
     headerLayout->addWidget(btnOpen_);
 
     connect(langCombo_, QOverload<int>::of(
@@ -1874,9 +1810,8 @@ QWidget* MainWindow::createHeaderBar()
             this, [this](int) {
         QSettings settings("aletheia", "aletheia");
         settings.setValue("lang", langCombo_->currentData().toString());
-        QMessageBox::information(this, TR("Idioma", "Language"),
-            TR("O idioma sera aplicado ao reiniciar o Aletheia.",
-               "The language will be applied after restarting Aletheia."));
+        QMessageBox::information(this, TR("Language"),
+            TR("The language will be applied after restarting Aletheia."));
     });
 
     return header;
@@ -1897,7 +1832,7 @@ QWidget* MainWindow::createWorkspace()
     resultPanel->setObjectName("previewPanel");
     auto* resultLayout = new QVBoxLayout(resultPanel);
     resultLayout->setContentsMargins(0, 0, 0, 0);
-    auto* resultTitle = new QLabel(TR("Resultado", "Result"));
+    auto* resultTitle = new QLabel(TR("Result"));
     resultTitle->setObjectName("previewTitle");
     resultLayout->addWidget(resultTitle);
     resultLayout->addWidget(resultScroll_);
@@ -1928,46 +1863,39 @@ QWidget* MainWindow::createWorkspace()
     imageNameLabel_->setObjectName("imageName");
     workspaceToolbar->addWidget(imageNameLabel_);
     workspaceToolbar->addStretch();
-    auto* btnCompare = new QPushButton(TR("Comparar", "Compare"));
+    auto* btnCompare = new QPushButton(TR("Compare"));
     btnCompare->setObjectName("viewModeActive");
     btnCompare->setAccessibleName(
-        TR("Comparar antes e depois", "Compare before and after"));
+        TR("Compare before and after"));
     btnCompare->setCheckable(true);
     btnCompare->setToolTip(
-        TR("Arraste o divisor para ver o antes/depois (desativa o pincel)",
-           "Drag the divider to see before/after (disables the brush)"));
+        TR("Drag the divider to see before/after (disables the brush)"));
     connect(btnCompare, &QPushButton::toggled, this,
             [this](bool on) {
         maskEditCanvas_->setCompareEnabled(on);
         maskEditCanvas_->setCompareImage(preview_->originalImage());
         logEdit_->appendPlainText(on
-            ? "[INFO] " + TR("Comparacao antes/depois ativada.",
-                             "Before/after comparison enabled.")
-            : "[INFO] " + TR("Comparacao desativada.",
-                             "Comparison disabled."));
+            ? "[INFO] " + TR("Before/after comparison enabled.")
+            : "[INFO] " + TR("Comparison disabled."));
     });
     workspaceToolbar->addWidget(btnCompare);
-    auto* editHint = new QLabel(TR("Edite a máscara no resultado",
-                                   "Edit the mask on the result"));
+    auto* editHint = new QLabel(TR("Edit the mask on the result"));
     editHint->setObjectName("workspaceHint");
     workspaceToolbar->addWidget(editHint);
     auto* zoomOutButton = new QPushButton("−");
     zoomOutButton->setObjectName("zoomButton");
-    zoomOutButton->setAccessibleName(TR("Diminuir zoom", "Zoom out"));
+    zoomOutButton->setAccessibleName(TR("Zoom out"));
     zoomOutButton->setToolTip(
-        TR("Diminuir zoom do resultado (Ctrl + roda do mouse)",
-           "Zoom out result (Ctrl + mouse wheel)"));
+        TR("Zoom out result (Ctrl + mouse wheel)"));
     auto* zoomInButton = new QPushButton("+");
     zoomInButton->setObjectName("zoomButton");
-    zoomInButton->setAccessibleName(TR("Aumentar zoom", "Zoom in"));
+    zoomInButton->setAccessibleName(TR("Zoom in"));
     zoomInButton->setToolTip(
-        TR("Aumentar zoom do resultado (Ctrl + roda do mouse)",
-           "Zoom in result (Ctrl + mouse wheel)"));
-    auto* fitButton = new QPushButton(TR("Ajustar", "Fit"));
+        TR("Zoom in result (Ctrl + mouse wheel)"));
+    auto* fitButton = new QPushButton(TR("Fit"));
     fitButton->setObjectName("fitButton");
     fitButton->setToolTip(
-        TR("Ajustar resultado à área de trabalho (Ctrl+0)",
-           "Fit result to the workspace (Ctrl+0)"));
+        TR("Fit result to the workspace (Ctrl+0)"));
     zoomLabel_->setObjectName("zoomLabel");
     workspaceToolbar->addSpacing(4);
     workspaceToolbar->addWidget(zoomOutButton);
@@ -1985,21 +1913,19 @@ QWidget* MainWindow::createWorkspace()
     imageStatusLabel_->setObjectName("imageStatusLabel");
     statusMessageLabel_->setObjectName("statusMessageLabel");
     statusMessageLabel_->setAccessibleName(
-        TR("Última mensagem de status", "Latest status message"));
+        TR("Latest status message"));
     editorFooterLayout->addWidget(imageStatusLabel_);
     editorFooterLayout->addWidget(statusMessageLabel_, 1);
     editorFooterLayout->addStretch(1);
     btnCopy_->setObjectName("copyButton");
     btnCopy_->setToolTip(
-        TR("Copiar resultado para a área de transferência (Ctrl+C ou Ctrl+Shift+C)",
-           "Copy result to clipboard (Ctrl+C or Ctrl+Shift+C)"));
-    btnCopy_->setText(TR("Copiar", "Copy"));
+        TR("Copy result to clipboard (Ctrl+C or Ctrl+Shift+C)"));
+    btnCopy_->setText(TR("Copy"));
     editorFooterLayout->addWidget(btnCopy_);
     btnCopyTransparent_->setObjectName("copyTransparentButton");
     btnCopyTransparent_->setToolTip(
-        TR("Copiar PNG transparente para a área de transferência",
-           "Copy transparent PNG to clipboard"));
-    btnCopyTransparent_->setText(TR("Copiar PNG transparente", "Copy transparent PNG"));
+        TR("Copy transparent PNG to clipboard"));
+    btnCopyTransparent_->setText(TR("Copy transparent PNG"));
     editorFooterLayout->addWidget(btnCopyTransparent_);
     btnSave_->setObjectName("saveButton");
     editorFooterLayout->addWidget(btnSave_);
@@ -2083,7 +2009,7 @@ void MainWindow::createTabs(QWidget* editorContent)
     // Abas principais: Editor, Lote, Modelos e Ajuda.
     mainTabs_ = new QTabWidget;
     mainTabs_->setObjectName("mainTabs");
-    mainTabs_->addTab(editorContent, TR("Editor", "Editor"));
+    mainTabs_->addTab(editorContent, TR("Editor"));
     {
         // A aba do lote e controlada pelo BatchTabController; o log e
         // a barra de progresso sao partilhados com a janela principal.
@@ -2112,23 +2038,21 @@ void MainWindow::createTabs(QWidget* editorContent)
             if (!closeRequested_) {
                 if (errors > 0) {
                     QMessageBox::warning(this,
-                        TR("Lote concluído com erros", "Batch finished with errors"),
-                        TR("Processadas: %1 OK, %2 com erro.\nVeja o log para detalhes.",
-                           "Processed: %1 OK, %2 failed.\nSee the log for details.")
+                        TR("Batch finished with errors"),
+                        TR("Processed: %1 OK, %2 failed.\nSee the log for details.")
                             .arg(ok).arg(errors));
                 } else if (ok > 0) {
                     QMessageBox::information(this,
-                        TR("Lote concluído", "Batch completed"),
-                        TR("%1 imagens processadas com sucesso.",
-                           "%1 images processed successfully.").arg(ok));
+                        TR("Batch completed"),
+                        TR("%1 images processed successfully.").arg(ok));
                 }
             }
         });
     }
-    mainTabs_->addTab(batch_->createTab(), TR("Lote", "Batch"));
+    mainTabs_->addTab(batch_->createTab(), TR("Batch"));
     modelManager_ = new ModelManagerWidget(this);
-    mainTabs_->addTab(modelManager_, TR("Modelos", "Models"));
-    mainTabs_->addTab(new HelpWidget(this), TR("Ajuda", "Help"));
+    mainTabs_->addTab(modelManager_, TR("Models"));
+    mainTabs_->addTab(new HelpWidget(this), TR("Help"));
     connect(modelManager_, &ModelManagerWidget::modelsChanged,
             this, [this](const QString&) {
         populateModelCombo();
@@ -2142,8 +2066,8 @@ void MainWindow::connectSignals()
             this,              [this]() {
         const bool dark = AppTheme::toggle();
         btnThemeToggle_->setText(dark
-            ? TR("\u2600 Tema claro", "\u2600 Light theme")
-            : TR("\u263E Tema escuro", "\u263E Dark theme"));
+            ? TR("☀ Light theme")
+            : TR("☾ Dark theme"));
     });
     connect(btnOpen_,          &QPushButton::clicked,
             this,              &MainWindow::openImage);
@@ -2333,27 +2257,27 @@ void MainWindow::connectSignals()
 void MainWindow::createMenus()
 {
     // Ação de toggle para visualização de máscara alfa-only
-    actionShowMaskPreview_ = new QAction(TR("Mostrar máscara alfa", "Show alpha mask"), this);
+    actionShowMaskPreview_ = new QAction(TR("Show alpha mask"), this);
     actionShowMaskPreview_->setCheckable(true);
     actionShowMaskPreview_->setShortcut(QKeySequence("Ctrl+M"));
-    actionShowMaskPreview_->setToolTip(TR("Alternar visualização da máscara alfa (alpha-only)", "Toggle alpha mask visualization (alpha-only)"));
+    actionShowMaskPreview_->setToolTip(TR("Toggle alpha mask visualization (alpha-only)"));
     connect(actionShowMaskPreview_, &QAction::toggled, this, [this](bool checked){
         showMaskPreview_ = checked;
         updateResultDisplay();
     });
     // Menu Ficheiro: abrir, recentes, sair.
-    QMenu* fileMenu = menuBar()->addMenu(TR("Ficheiro", "File"));
-    QAction* actOpen = fileMenu->addAction(TR("Abrir...", "Open..."));
+    QMenu* fileMenu = menuBar()->addMenu(TR("File"));
+    QAction* actOpen = fileMenu->addAction(TR("Open..."));
     actOpen->setShortcut(QKeySequence::Open);
     connect(actOpen, &QAction::triggered, this, &MainWindow::openImage);
-    recentMenu_ = fileMenu->addMenu(TR("Abrir recente", "Open recent"));
+    recentMenu_ = fileMenu->addMenu(TR("Open recent"));
     fileMenu->addSeparator();
-    QAction* actQuit = fileMenu->addAction(TR("Sair", "Quit"));
+    QAction* actQuit = fileMenu->addAction(TR("Quit"));
     actQuit->setShortcut(QKeySequence::Quit);
     connect(actQuit, &QAction::triggered, this, &QWidget::close);
     rebuildRecentMenu();
 
-    QMenu* viewMenu = menuBar()->addMenu(TR("Ver", "View"));
+    QMenu* viewMenu = menuBar()->addMenu(TR("View"));
     viewMenu->addAction(actionShowMaskPreview_);
 
 }

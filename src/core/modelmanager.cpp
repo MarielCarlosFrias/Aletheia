@@ -35,15 +35,15 @@ QString modelStateText(ModelFileState state)
 {
     switch (state) {
     case ModelFileState::Installed:
-        return TR("Instalado ✓", "Installed ✓");
+        return TR("Installed ✓");
     case ModelFileState::Incomplete:
-        return TR("Incompleto", "Incomplete");
+        return TR("Incomplete");
     case ModelFileState::Corrupt:
-        return TR("Corrompido", "Corrupt");
+        return TR("Corrupt");
     case ModelFileState::Missing:
         break;
     }
-    return TR("Disponível", "Available");
+    return TR("Available");
 }
 
 } // namespace
@@ -52,13 +52,11 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     : QWidget(parent),
       tree_(new QTreeWidget),
       detailLabel_(new QLabel),
-      btnDownload_(new QPushButton(TR("Descarregar", "Download"))),
-      btnCancel_(new QPushButton(TR("Cancelar", "Cancel"))),
-      btnDelete_(new QPushButton(TR("Apagar do disco", "Delete from disk"))),
+      btnDownload_(new QPushButton(TR("Download"))),
+      btnCancel_(new QPushButton(TR("Cancel"))),
+      btnDelete_(new QPushButton(TR("Delete from disk"))),
       progress_(new QProgressBar),
-      statusLabel_(new QLabel(TR(
-          "Os modelos ficam guardados em: ",
-          "Models are stored in: ")
+      statusLabel_(new QLabel(TR("Models are stored in: ")
           + ModelPathResolver::userModelsDir())),
       nam_(new QNetworkAccessManager(this))
 {
@@ -66,22 +64,11 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(10);
 
-    auto* title = new QLabel(TR("Catálogo de modelos",
-                                "Model catalog"));
+    auto* title = new QLabel(TR("Model catalog"));
     title->setObjectName("inspectorTitle");
     layout->addWidget(title);
 
-    auto* hint = new QLabel(TR(
-        "Modelos maiores geram recortes melhores (sobretudo cabelo e "
-        "contornos finos), mas demoram mais a processar. Escolha, "
-        "baixe e o modelo passa a estar disponível na aba Editor "
-        "e também no CLI. Tudo em HTTPS, com verificação de "
-        "integridade quando disponível.",
-        "Larger models produce better cutouts (especially hair and "
-        "fine edges), but take longer to process. Choose, download "
-        "and the model becomes available in the Editor tab and in "
-        "the CLI. All over HTTPS, with integrity checks when "
-        "available."));
+    auto* hint = new QLabel(TR("Larger models produce better cutouts (especially hair and fine edges), but take longer to process. Choose, download and the model becomes available in the Editor tab and in the CLI. All over HTTPS, with integrity checks when available."));
     hint->setObjectName("inspectorHint");
     hint->setWordWrap(true);
     layout->addWidget(hint);
@@ -90,9 +77,9 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     tree_->setAlternatingRowColors(false);
     tree_->setSelectionMode(QAbstractItemView::SingleSelection);
     tree_->setColumnCount(3);
-    tree_->setHeaderLabels({TR("Modelo", "Model"),
-                            TR("Tamanho", "Size"),
-                            TR("Estado", "Status")});
+    tree_->setHeaderLabels({TR("Model"),
+                            TR("Size"),
+                            TR("Status")});
     tree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     tree_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     tree_->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
@@ -106,7 +93,7 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     buttons->addWidget(btnDownload_);
     buttons->addWidget(btnCancel_);
     buttons->addWidget(btnRefresh_ = new QPushButton(
-        TR("Atualizar", "Refresh")));
+        TR("Refresh")));
     buttons->addStretch();
     buttons->addWidget(btnDelete_);
     layout->addLayout(buttons);
@@ -152,75 +139,46 @@ ModelManagerWidget::catalog()
     return {
         // U2-Netp: unico com SHA256 publicado pelo projeto no CI.
         { "u2netp.onnx",
-          TR("U²-Netp — rápido", "U²-Netp — fast"),
-          TR("Modelo leve (~4.6 MB), ideal para testes e máquinas fracas. "
-             "É o modelo padrão do programa.",
-             "Lightweight model (~4.6 MB), ideal for testing and weaker "
-             "machines. It is the program's default model."),
+          TR("U²-Netp — fast"),
+          TR("Lightweight model (~4.6 MB), ideal for testing and weaker machines. It is the program's default model."),
           4574861, base + "/u2netp.onnx",
           "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8" },
         { "silueta.onnx",
-          TR("Silueta — equilíbrio", "Silueta — balanced"),
-          TR("U²-Net comprimido (~43 MB): qualidade próxima do modelo "
-             "completo com download 4x menor.",
-             "Compressed U²-Net (~43 MB): quality close to the full "
-             "model with a 4x smaller download."),
+          TR("Silueta — balanced"),
+          TR("Compressed U²-Net (~43 MB): quality close to the full model with a 4x smaller download."),
           44173029, base + "/silueta.onnx",
           "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb" },
         { "u2net.onnx",
-          TR("U²-Net — máxima qualidade", "U²-Net — maximum quality"),
-          TR("Modelo completo (~176 MB). Melhor segmentação geral; "
-             "mais lento em CPU.",
-             "Full model (~176 MB). Best general segmentation; "
-             "slower on CPU."),
+          TR("U²-Net — maximum quality"),
+          TR("Full model (~176 MB). Best general segmentation; slower on CPU."),
           175997641, base + "/u2net.onnx", "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491" },
         { "u2net_human_seg.onnx",
-          TR("U²-Net Human Seg — pessoas",
-             "U²-Net Human Seg — people"),
-          TR("Especializado em pessoas (~176 MB): retratos, fotos de "
-             "grupo e vídeos com humanos.",
-             "Specialized in people (~176 MB): portraits, group "
-             "photos and footage with humans."),
+          TR("U²-Net Human Seg — people"),
+          TR("Specialized in people (~176 MB): portraits, group photos and footage with humans."),
           175997641, base + "/u2net_human_seg.onnx", "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c" },
         { "isnet-general-use.onnx",
-          TR("ISNet General Use — bordas melhores",
-             "ISNet General Use — better edges"),
-          TR("Geração ISNet (~178 MB), tipicamente com bordas mais limpas "
-             "e menos resíduos que o U²-Net.",
-             "ISNet generation (~178 MB), typically with cleaner edges "
-             "and less residue than U²-Net."),
+          TR("ISNet General Use — better edges"),
+          TR("ISNet generation (~178 MB), typically with cleaner edges and less residue than U²-Net."),
           178648008, base + "/isnet-general-use.onnx", "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a" },
         { "isnet-anime.onnx",
-          TR("ISNet Anime — ilustração", "ISNet Anime — illustration"),
-          TR("Otimizado para anime/ilustração (~176 MB): mantém linhas e "
-             "áreas planas intactas.",
-             "Optimized for anime/illustration (~176 MB): keeps lines "
-             "and flat areas intact."),
+          TR("ISNet Anime — illustration"),
+          TR("Optimized for anime/illustration (~176 MB): keeps lines and flat areas intact."),
           176069933, base + "/isnet-anime.onnx", "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99" },
         { "bria-rmbg-1.4.onnx",
-          TR("BRIA RMBG-1.4 — alta definição", "BRIA RMBG-1.4 — high definition"),
-          TR("Modelo moderno da BRIA AI (~176 MB): excelente precisão em "
-             "cabelo, animais e recortes finos de estúdio.",
-             "Modern model from BRIA AI (~176 MB): excellent precision in "
-             "hair, pets and fine studio cutouts."),
+          TR("BRIA RMBG-1.4 — high definition"),
+          TR("Modern model from BRIA AI (~176 MB): excellent precision in hair, pets and fine studio cutouts."),
           176153355,
           "https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model.onnx",
           "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f" },
         { "bria-rmbg-2.0.onnx",
-          TR("BRIA RMBG-2.0 — máxima precisão", "BRIA RMBG-2.0 — maximum precision"),
-          TR("Versão mais recente da BRIA AI (~977 MB): segmentação profissional "
-             "com altíssima acurácia em detalhes complexos.",
-             "Latest version from BRIA AI (~977 MB): professional-grade "
-             "segmentation with highest accuracy on complex details."),
+          TR("BRIA RMBG-2.0 — maximum precision"),
+          TR("Latest version from BRIA AI (~977 MB): professional-grade segmentation with highest accuracy on complex details."),
           1024331469,
           base + "/bria-rmbg-2.0.onnx",
           "5b486f08200f513f460da46dd701db5fbb47d79b4be4b708a19444bcd4e79958" },
         { "birefnet-general.onnx",
-          TR("BiRefNet — estado da arte", "BiRefNet — state of the art"),
-          TR("Bilateral Reference Network (~928 MB): máxima fidelidade "
-             "e detalhes microscópicos em bordas.",
-             "Bilateral Reference Network (~928 MB): maximum fidelity "
-             "and microscopic detail on edges."),
+          TR("BiRefNet — state of the art"),
+          TR("Bilateral Reference Network (~928 MB): maximum fidelity and microscopic detail on edges."),
           972666916,
           base + "/BiRefNet-general-epoch_244.onnx",
           "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c" },
@@ -266,19 +224,16 @@ void ModelManagerWidget::refreshList()
         QString tip = e.description + "\n"
             + (installedPath.isEmpty() ? e.fileName : installedPath);
         if (quick.state == ModelFileState::Incomplete) {
-            tip += "\n" + TR("Tamanho: %1 de %2",
-                             "Size: %1 of %2")
+            tip += "\n" + TR("Size: %1 of %2")
                        .arg(formatSize(quick.actualSize),
                             formatSize(e.sizeBytes));
         } else if (quick.state == ModelFileState::Corrupt) {
-            tip += "\n" + TR("Tamanho inesperado: %1 (esperado %2)",
-                             "Unexpected size: %1 (expected %2)")
+            tip += "\n" + TR("Unexpected size: %1 (expected %2)")
                        .arg(formatSize(quick.actualSize),
                             formatSize(e.sizeBytes));
         } else if (quick.state == ModelFileState::Installed
                    && !e.sha256Hex.isEmpty()) {
-            tip += "\n" + TR("A verificar integridade (SHA256)…",
-                             "Verifying integrity (SHA256)…");
+            tip += "\n" + TR("Verifying integrity (SHA256)…");
         }
         item->setToolTip(0, tip);
         item->setToolTip(2, tip);
@@ -384,24 +339,18 @@ void ModelManagerWidget::updateRowStatus(
         QString tip;
         switch (validation.state) {
         case ModelFileState::Installed:
-            tip = TR("Integridade verificada (SHA256).",
-                     "Integrity verified (SHA256).");
+            tip = TR("Integrity verified (SHA256).");
             break;
         case ModelFileState::Incomplete:
-            tip = TR("Ficheiro incompleto: %1 de %2.",
-                     "Incomplete file: %1 of %2.")
+            tip = TR("Incomplete file: %1 of %2.")
                       .arg(formatSize(validation.actualSize),
                            formatSize(job.expectedSize));
             break;
         case ModelFileState::Corrupt:
-            tip = TR("Ficheiro corrompido: o SHA256 ou o tamanho não "
-                     "corresponde ao esperado. Descarregue novamente.",
-                     "Corrupt file: SHA256 or size does not match the "
-                     "expected value. Download it again.");
+            tip = TR("Corrupt file: SHA256 or size does not match the expected value. Download it again.");
             break;
         case ModelFileState::Missing:
-            tip = TR("Modelo não instalado.",
-                     "Model not installed.");
+            tip = TR("Model not installed.");
             break;
         }
         item->setToolTip(2, tip);
@@ -434,8 +383,7 @@ void ModelManagerWidget::downloadSelected()
                          + "/" + e.fileName + ".part");
     if (!outFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         statusLabel_->setText(
-            TR("Erro: não foi possível escrever em ",
-               "Error: could not write to ")
+            TR("Error: could not write to ")
             + ModelPathResolver::userModelsDir());
         return;
     }
@@ -457,7 +405,7 @@ void ModelManagerWidget::downloadSelected()
 
     progress_->setRange(0, 100);
     progress_->setValue(0);
-    statusLabel_->setText(TR("A descarregar ", "Downloading ")
+    statusLabel_->setText(TR("Downloading ")
                           + e.title + "…");
     setDownloading(true);
 }
@@ -468,14 +416,12 @@ void ModelManagerWidget::onDownloadProgress(
     if (total > 0) {
         progress_->setRange(0, 100);
         progress_->setValue(static_cast<int>(received * 100 / total));
-        statusLabel_->setText(QString(TR(
-                "A descarregar… %1 / %2 (%3%)",
-                "Downloading… %1 / %2 (%3%)"))
+        statusLabel_->setText(QString(TR("Downloading… %1 / %2 (%3%)"))
             .arg(formatSize(received), formatSize(total))
             .arg(received * 100 / total));
     } else {
         progress_->setRange(0, 0);
-        statusLabel_->setText(TR("A descarregar… ", "Downloading… ")
+        statusLabel_->setText(TR("Downloading… ")
             + formatSize(received));
     }
 }
@@ -514,8 +460,8 @@ void ModelManagerWidget::onDownloadFinished()
         QFile::remove(partPath);
         statusLabel_->setText(
             err == QNetworkReply::OperationCanceledError
-                ? TR("Descarga cancelada.", "Download cancelled.")
-                : TR("Erro na descarga: ", "Download error: ")
+                ? TR("Download cancelled.")
+                : TR("Download error: ")
                       + errorString);
         refreshList();
         return;
@@ -524,11 +470,7 @@ void ModelManagerWidget::onDownloadFinished()
     if (!expectedHash.isEmpty() && actualHash != expectedHash.toLatin1()) {
         QFile::remove(partPath);
         statusLabel_->setText(
-            TR("Erro: verificação SHA256 falhou (ficheiro corrompido ou "
-               "alterado no servidor). Descarga rejeitada e apagada.",
-               "Error: SHA256 verification failed (file corrupted or "
-               "tampered with on the server). Download rejected and "
-               "deleted."));
+            TR("Error: SHA256 verification failed (file corrupted or tampered with on the server). Download rejected and deleted."));
         refreshList();
         return;
     }
@@ -539,10 +481,7 @@ void ModelManagerWidget::onDownloadFinished()
     if (pendingSizeBytes_ > 0 && actualSize != pendingSizeBytes_) {
         QFile::remove(partPath);
         statusLabel_->setText(
-            TR("Erro: tamanho inesperado (%1 bytes, esperado %2). "
-               "Descarga rejeitada e apagada.",
-               "Error: unexpected size (%1 bytes, expected %2). "
-               "Download rejected and deleted.")
+            TR("Error: unexpected size (%1 bytes, expected %2). Download rejected and deleted.")
                 .arg(actualSize).arg(pendingSizeBytes_));
         refreshList();
         return;
@@ -556,15 +495,14 @@ void ModelManagerWidget::onDownloadFinished()
     if (hadOld && !QFile::rename(finalPath, backupPath)) {
         QFile::remove(partPath);
         statusLabel_->setText(
-            TR("Erro: não foi possível substituir o modelo existente.",
-               "Error: could not replace the existing model."));
+            TR("Error: could not replace the existing model."));
         refreshList();
         return;
     }
 
     if (QFile::rename(partPath, finalPath)) {
         if (hadOld) QFile::remove(backupPath);
-        statusLabel_->setText(TR("Modelo instalado: ", "Model installed: ")
+        statusLabel_->setText(TR("Model installed: ")
                               + finalPath);
         refreshList();
         emit modelsChanged(fileName);
@@ -572,8 +510,7 @@ void ModelManagerWidget::onDownloadFinished()
         // Restaurar a versao anterior, se existia.
         if (hadOld) QFile::rename(backupPath, finalPath);
         statusLabel_->setText(
-            TR("Erro: não foi possível finalizar ",
-               "Error: could not finalize ") + finalPath);
+            TR("Error: could not finalize ") + finalPath);
         refreshList();
     }
 }
@@ -589,9 +526,8 @@ void ModelManagerWidget::deleteSelected()
     if (e.fileName.isEmpty()) return;
 
     const auto answer = QMessageBox::question(
-        this, TR("Apagar modelo", "Delete model"),
-        TR("Apagar \"%1\" do disco? Esta acao nao pode ser desfeita.",
-           "Delete \"%1\" from disk? This cannot be undone.")
+        this, TR("Delete model"),
+        TR("Delete \"%1\" from disk? This cannot be undone.")
             .arg(e.fileName),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) return;
@@ -600,7 +536,7 @@ void ModelManagerWidget::deleteSelected()
         ModelPathResolver::findAllUserModels(e.fileName);
     if (paths.isEmpty()) {
         statusLabel_->setText(
-            TR("Modelo não instalado.", "Model not installed."));
+            TR("Model not installed."));
         return;
     }
 
@@ -615,12 +551,11 @@ void ModelManagerWidget::deleteSelected()
 
     QString message;
     if (!removed.isEmpty()) {
-        message = TR("Removido: ", "Removed: ") + removed.join(", ");
+        message = TR("Removed: ") + removed.join(", ");
     }
     if (!failed.isEmpty()) {
         if (!message.isEmpty()) message += "\n";
-        message += TR("Não foi possível remover: ",
-                      "Could not remove: ") + failed.join(", ");
+        message += TR("Could not remove: ") + failed.join(", ");
     }
     statusLabel_->setText(message);
 

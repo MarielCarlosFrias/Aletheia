@@ -1,16 +1,20 @@
 # Traduções (i18n)
 
-O programa usa o macro `TR("pt", "en")` inline (em `src/core/i18n.h`),
-que cobre PT-BR e EN sem ferramentas externas. Para os restantes idiomas
-(ex.: Espanhol) é carregado um dicionário JSON embutido nos binários:
+O programa usa o macro `TR("texto em inglês")` (ver `src/core/i18n.h`): a
+string no código é sempre a versão **inglesa**, a língua de origem. PT-BR e
+ES carregam dicionários JSON embutidos nos binários:
 
-- `translations/aletheia_es.json` — dicionário espanhol (carregado automaticamente quando selecionado).
+- `translations/aletheia_pt_BR.json` — PT-BR (`{"Save image": "Salvar imagem"}`)
+- `translations/aletheia_es.json` — ES
 
-Os ficheiros `.ts` nesta pasta são **gerados** a partir dos pares `TR()` e
-servem como ponte para o Qt Linguist:
+Chave não encontrada (ou dicionário em falta) cai para EN — nunca aparece
+uma chave crua na interface. EN não precisa de dicionário.
+
+Os ficheiros `.ts` nesta pasta são **gerados** a partir dos `TR()` do código
+(para quem quiser o Qt Linguist) com **fonte em EN**:
 
 ```bash
-# Extrair os pares TR() do código para .ts
+# Extrair as strings TR() do código para .ts
 python3 scripts/extract_tr.py
 
 # Verificar no CI (ou antes de um commit) que os .ts estão em dia:
@@ -24,9 +28,9 @@ cmake -S . -B build -DALETHEIA_BUILD_TRANSLATIONS=ON
 cmake --build build
 ```
 
-O dicionário JSON é embutido automaticamente nos binários via Qt Resource
-(`qt_add_resources` em `CMakeLists.txt`), pelo que não é necessário instalar
-ficheiros de tradução ao lado do executável.
+Os dicionários JSON são embutidos automaticamente nos binários via Qt
+Resource (`qt_add_resources` em `CMakeLists.txt`), pelo que não é necessário
+instalar ficheiros de tradução ao lado do executável.
 
 ## Seleção de idioma
 
@@ -41,12 +45,13 @@ A mudança só é aplicada após reiniciar a aplicação.
 
 ## Adicionar um novo idioma
 
-1. Corra `python3 scripts/extract_tr.py src`.
-2. Crie `translations/aletheia_<lang>.json` com os pares
-   `{"texto em PT": "texto traduzido"}`. As chaves são as strings em PT-BR
-   usadas nas chamadas `TR()`.
-3. O seletor de idioma na GUI mostra automaticamente o novo idioma quando
-   `I18n::dictionaryAvailable()` devolve `true` para esse código.
-4. Não é necessário editar `CMakeLists.txt` nem `src/core/i18n.h`: o dicionário
-   JSON é apanhado pelo `GLOB` de `translations/*.json` no build e o enum
-   `Lang` já inclui `Es` para o caminho genérico.
+1. Crie `translations/aletheia_<codigo>.json` com os pares
+   `{"texto em EN": "tradução"}`. Reutilize `aletheia_pt_BR.json` como
+   gabarito de chaves (as chaves são as strings EN do código).
+2. Garanta que o código do idioma é reconhecido por `I18n::fromCode` e por
+   `dictionaryFileName()`/`code()` em `src/core/i18n.cpp` (ex.: `fr` →
+   `aletheia_fr.json`).
+3. O seletor da GUI mostra o idioma automaticamente quando
+   `I18n::dictionaryAvailable()` devolve `true` para o código.
+4. Não é necessário editar `CMakeLists.txt`: o dicionário JSON é apanhado
+   pelo `GLOB` de `translations/*.json` no build.

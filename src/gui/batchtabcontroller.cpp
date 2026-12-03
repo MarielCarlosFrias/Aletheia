@@ -45,11 +45,9 @@ QWidget* BatchTabController::createTab()
 
     auto* headerBox = new QVBoxLayout;
     headerBox->setSpacing(4);
-    auto* title = new QLabel(TR("Processamento em Lote", "Batch Processing"));
+    auto* title = new QLabel(TR("Batch Processing"));
     title->setObjectName("batchPageTitle");
-    auto* desc = new QLabel(TR(
-        "Processe pastas inteiras de imagens sem bloquear o computador. As imagens recortadas são salvas automaticamente.",
-        "Process entire folders of images without freezing your computer. Cutout images are saved automatically."));
+    auto* desc = new QLabel(TR("Process entire folders of images without freezing your computer. Cutout images are saved automatically."));
     desc->setObjectName("batchPageSubtitle");
     desc->setWordWrap(true);
     headerBox->addWidget(title);
@@ -67,13 +65,12 @@ QWidget* BatchTabController::createTab()
     folderEdit_ = new QLineEdit;
     folderEdit_->setObjectName("batchInput");
     folderEdit_->setPlaceholderText(
-        TR("Selecione ou arraste uma pasta com imagens...",
-           "Select or drop a folder with images..."));
+        TR("Select or drop a folder with images..."));
     inRow->addWidget(folderEdit_, 1);
-    btnSelectFolder_ = new QPushButton(TR("Escolher pasta...", "Choose folder..."));
+    btnSelectFolder_ = new QPushButton(TR("Choose folder..."));
     btnSelectFolder_->setObjectName("batchSelectFolder");
     inRow->addWidget(btnSelectFolder_);
-    foldersLayout->addRow(TR("Pasta de origem:", "Source folder:"), inRow);
+    foldersLayout->addRow(TR("Source folder:"), inRow);
 
     auto* outRow = new QHBoxLayout;
     outputDirEdit_ = new QLineEdit("./_rembg");
@@ -82,10 +79,10 @@ QWidget* BatchTabController::createTab()
     // a mao seria invalido no lote).
     outputDirEdit_->setReadOnly(true);
     outRow->addWidget(outputDirEdit_, 1);
-    btnSelectOutput_ = new QPushButton(TR("Salvar em...", "Save to..."));
+    btnSelectOutput_ = new QPushButton(TR("Save to..."));
     btnSelectOutput_->setObjectName("batchSelectOutput");
     outRow->addWidget(btnSelectOutput_);
-    foldersLayout->addRow(TR("Pasta de destino:", "Destination folder:"), outRow);
+    foldersLayout->addRow(TR("Destination folder:"), outRow);
 
     layout->addWidget(foldersCard);
 
@@ -96,31 +93,30 @@ QWidget* BatchTabController::createTab()
     actionLayout->setSpacing(12);
 
     auto* actionRow = new QHBoxLayout;
-    btnProcessBatch_ = new QPushButton(TR("Processar lote", "Process batch"));
+    btnProcessBatch_ = new QPushButton(TR("Process batch"));
     btnProcessBatch_->setObjectName("processBatchButton");
     btnProcessBatch_->setAccessibleName(
-        TR("Processar lote", "Process batch"));
+        TR("Process batch"));
     btnProcessBatch_->setMinimumHeight(38);
     actionRow->addWidget(btnProcessBatch_, 0);
     actionRow->addStretch();
     actionLayout->addLayout(actionRow);
 
     summaryLabel_ = new QLabel(
-        TR("Nenhum lote processado.", "No batch processed yet."));
+        TR("No batch processed yet."));
     summaryLabel_->setObjectName("batchSummary");
-    summaryLabel_->setAccessibleName(TR("Resumo do lote", "Batch summary"));
+    summaryLabel_->setAccessibleName(TR("Batch summary"));
     summaryLabel_->setWordWrap(true);
     actionLayout->addWidget(summaryLabel_);
 
     layout->addWidget(actionCard);
 
     auto* logHeaderRow = new QHBoxLayout;
-    auto* btnToggleBatchLog = new QPushButton(TR("Mostrar log de processamento \u25be",
-                                                 "Show processing log \u25be"));
+    auto* btnToggleBatchLog = new QPushButton(TR("Show processing log ▾"));
     btnToggleBatchLog->setObjectName("batchLogToggle");
     btnToggleBatchLog->setCheckable(true);
     btnToggleBatchLog->setAccessibleName(
-        TR("Mostrar log de processamento", "Show processing log"));
+        TR("Show processing log"));
     logHeaderRow->addWidget(btnToggleBatchLog);
     logHeaderRow->addStretch();
     layout->addLayout(logHeaderRow);
@@ -135,8 +131,8 @@ QWidget* BatchTabController::createTab()
         if (!config_.log) return;
         config_.log->setVisible(checked);
         btnToggleBatchLog->setText(checked
-            ? TR("Esconder log de processamento \u25b4", "Hide processing log \u25b4")
-            : TR("Mostrar log de processamento \u25be", "Show processing log \u25be"));
+            ? TR("Hide processing log ▴")
+            : TR("Show processing log ▾"));
     });
     connect(btnSelectFolder_, &QPushButton::clicked,
             this, &BatchTabController::selectFolder);
@@ -172,7 +168,7 @@ void BatchTabController::requestCancel()
 void BatchTabController::selectFolder()
 {
     const QString dir = QFileDialog::getExistingDirectory(
-        nullptr, TR("Escolher pasta de imagens", "Choose image folder"),
+        nullptr, TR("Choose image folder"),
         folderEdit_->text().isEmpty() ? QDir::homePath() : folderEdit_->text());
     if (!dir.isEmpty()) folderEdit_->setText(dir);
 }
@@ -180,7 +176,7 @@ void BatchTabController::selectFolder()
 void BatchTabController::selectOutputFolder()
 {
     const QString dir = QFileDialog::getExistingDirectory(
-        nullptr, TR("Escolher pasta de destino", "Choose destination folder"),
+        nullptr, TR("Choose destination folder"),
         outputDirEdit_->text().isEmpty() ? QDir::homePath() : outputDirEdit_->text());
     if (!dir.isEmpty()) outputDirEdit_->setText(dir);
 }
@@ -192,17 +188,14 @@ void BatchTabController::processBatch()
         batchCancelRequested_ = true;
         if (btnProcessBatch_) btnProcessBatch_->setEnabled(false);
         if (config_.log) {
-            config_.log->appendPlainText("[BATCH] " + TR(
-                "Cancelamento solicitado; a terminar a imagem em curso...",
-                "Cancellation requested; finishing the current image..."));
+            config_.log->appendPlainText("[BATCH] " + TR("Cancellation requested; finishing the current image..."));
         }
         return;
     }
 
     if (!folderEdit_ || folderEdit_->text().isEmpty()) {
-        QMessageBox::warning(nullptr, TR("Aviso", "Warning"),
-            TR("Selecione uma pasta primeiro.",
-               "Select a folder first."));
+        QMessageBox::warning(nullptr, TR("Warning"),
+            TR("Select a folder first."));
         return;
     }
     batchFolder_ = folderEdit_->text();
@@ -219,30 +212,23 @@ void BatchTabController::processBatch()
         ? config_.outputExtensionProvider() : QStringLiteral("png");
     if (!QImageWriter::supportedImageFormats().contains(
             batchOutputExtension_.toLatin1())) {
-        QMessageBox::warning(nullptr, TR("Aviso", "Warning"),
-            TR("O formato %1 não é suportado nesta instalação do Qt "
-               "(no Linux instale o pacote "
-               "'qt6-image-formats-plugins').",
-               "Format %1 is not supported by this Qt installation "
-               "(on Linux install the 'qt6-image-formats-plugins' "
-               "package).")
+        QMessageBox::warning(nullptr, TR("Warning"),
+            TR("Format %1 is not supported by this Qt installation (on Linux install the 'qt6-image-formats-plugins' package).")
                 .arg(batchOutputExtension_.toUpper()));
         return;
     }
 
     const QDir inDir(batchFolder_);
     if (!inDir.exists()) {
-        QMessageBox::warning(nullptr, TR("Aviso", "Warning"),
-            TR("A pasta de origem não existe.",
-               "The source folder does not exist."));
+        QMessageBox::warning(nullptr, TR("Warning"),
+            TR("The source folder does not exist."));
         return;
     }
 
     QDir outDir(batchOutputDir_);
     if (!outDir.exists() && !outDir.mkpath(".")) {
-        QMessageBox::critical(nullptr, TR("Erro", "Error"),
-            TR("Não foi possível criar a pasta de destino:\n",
-               "Could not create the output directory:\n")
+        QMessageBox::critical(nullptr, TR("Error"),
+            TR("Could not create the output directory:\n")
                 + batchOutputDir_);
         return;
     }
@@ -250,9 +236,8 @@ void BatchTabController::processBatch()
     // O plano e construido aqui (o nome do ficheiro segue o formato).
     batchPlan_ = BatchPlan::build(inDir, outDir, batchOutputExtension_);
     if (batchPlan_.isEmpty()) {
-        QMessageBox::warning(nullptr, TR("Aviso", "Warning"),
-            TR("Nenhuma imagem encontrada na pasta.",
-               "No images found in the folder."));
+        QMessageBox::warning(nullptr, TR("Warning"),
+            TR("No images found in the folder."));
         return;
     }
 
@@ -260,9 +245,9 @@ void BatchTabController::processBatch()
     // O botao continua ativo, agora como Cancelar.
     if (btnProcessBatch_) {
         btnProcessBatch_->setEnabled(true);
-        btnProcessBatch_->setText(TR("Cancelar lote", "Cancel batch"));
+        btnProcessBatch_->setText(TR("Cancel batch"));
         btnProcessBatch_->setAccessibleName(
-            TR("Cancelar lote", "Cancel batch"));
+            TR("Cancel batch"));
     }
     if (config_.progress) {
         config_.progress->setRange(0, batchPlan_.size());
@@ -273,8 +258,7 @@ void BatchTabController::processBatch()
         config_.log->clear();
         config_.log->appendPlainText(
             QString("[BATCH] %1 -> %2")
-                .arg(TR("Processando %1 arquivo(s)",
-                        "Processing %1 file(s)").arg(batchPlan_.size()))
+                .arg(TR("Processing %1 file(s)").arg(batchPlan_.size()))
                 .arg(batchOutputDir_));
     }
 
@@ -317,15 +301,11 @@ void BatchTabController::processBatchStep()
 
     // Mensagens de erro traduzidas na GUI antes da thread (I18n usa
     // QSettings, que nao deve ser lido fora da thread principal).
-    const QString errLoad = TR("Falha ao carregar a imagem",
-                               "Failed to load the image");
-    const QString errSave = TR("Falha ao salvar a imagem",
-                               "Failed to save the image");
-    const QString errModel = TR("modelo indisponível",
-                                "model unavailable");
-    const QString errOnnx = TR("Erro ONNX: ", "ONNX error: ");
-    const QString errUnknown = TR("Erro desconhecido ao processar a imagem",
-                                  "Unknown error processing the image");
+    const QString errLoad = TR("Failed to load the image");
+    const QString errSave = TR("Failed to save the image");
+    const QString errModel = TR("model unavailable");
+    const QString errOnnx = TR("ONNX error: ");
+    const QString errUnknown = TR("Unknown error processing the image");
 
     // Cada imagem corre na thread de trabalho; a GUI so recebe o
     // resultado via watcher e agenda o passo seguinte.
@@ -407,18 +387,18 @@ void BatchTabController::finishBatch()
         config_.log->appendPlainText(
             QString("[BATCH] %1: %2 OK, %3 erro(s).")
                 .arg(batchCancelRequested_
-                         ? TR("Cancelado", "Cancelled")
-                         : TR("Concluido", "Completed"))
+                         ? TR("Cancelled")
+                         : TR("Completed"))
                 .arg(batchOk_).arg(batchErrors_));
     }
     if (btnProcessBatch_) {
-        btnProcessBatch_->setText(TR("Processar lote", "Process batch"));
+        btnProcessBatch_->setText(TR("Process batch"));
         btnProcessBatch_->setAccessibleName(
-            TR("Processar lote", "Process batch"));
+            TR("Process batch"));
     }
     if (summaryLabel_) {
         summaryLabel_->setText(
-            TR("%1 OK, %2 com erro(s)", "%1 OK, %2 failed")
+            TR("%1 OK, %2 failed")
                 .arg(batchOk_).arg(batchErrors_));
     }
     batchCancelRequested_ = false;

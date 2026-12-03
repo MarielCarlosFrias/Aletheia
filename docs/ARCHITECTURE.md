@@ -49,9 +49,9 @@ base guardada, sem re-executar a inferência.
 
 ## i18n
 
-- PT/EN: inline via `TR("pt", "en")` no código
-- Outros idiomas (ES): dicionário JSON embutido (`translations/aletheia_<lang>.json`)
-- Selección: `ALETHEIA_LANG` env → QSettings → locale do sistema
+- EN é a língua de origem: `TR("texto em inglês")` nos call sites
+- PT-BR e ES: dicionário JSON embutido (`translations/aletheia_<lang>.json`, chave = string EN)
+- Seleção: `ALETHEIA_LANG` env → QSettings → locale do sistema
 
 ## Módulos do core (testados unitariamente)
 
@@ -68,7 +68,7 @@ Lógica que vive em `aletheia_core` e tem testes próprios:
 | `modelpathresolver.*` | Resolução de caminhos dos modelos nativos |
 | `imagepostprocessor.*` | Pós-processamento (efeitos, geometria, chroma key, I/O) |
 | `backgroundremover.*` | Sessão ONNX: inferência e construção da máscara |
-| `i18n.*` | Idiomas PT/EN/ES (inline + JSON embutido) |
+| `i18n.*` | Idiomas EN (origem)/PT-BR/ES (JSON embutido) |
 
 A GUI (`aletheia_gui`) compõe estes módulos; a regra é: **lógica
 testável vive no core**, a GUI fica com wiring e apresentação.

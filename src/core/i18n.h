@@ -5,15 +5,13 @@
 #include <QString>
 #include <QtGlobal>
 
-// Internacionalizacao leve, sem ferramentas externas no build: cada
-// chamada traz o texto em PT-BR e em EN. Para PT/EN a traducao e a
-// propria string (custo zero, sem ficheiros). Para os restantes idiomas
-// (ex.: ES) e carregado, uma unica vez, um dicionario JSON em
+// Internacionalizacao com dicionarios JSON embutidos nos binarios.
+// EN e a lingua de origem: as strings no codigo estao em ingles. As
+// traducoes vivem em dicionarios em
 //   :/i18n/aletheia_<codigo>.json            (recurso embutido) ou
 //   <app>/translations/aletheia_<codigo>.json
-// com pares {"texto em PT": "texto traduzido"}. Sem dicionario (ou com
-// uma chave em falta) o texto cai para o EN: a interface nunca aparece
-// com chaves cruas.
+// com pares {"texto em EN": "traducao"}. Sem dicionario (ou sem a chave),
+// o texto cai para ingles: a interface nunca aparece com chaves cruas.
 //
 // O idioma ativo vem, nesta ordem, de
 //   1. variavel de ambiente ALETHEIA_LANG=pt|en|es (BG_REMOVER_LANG
@@ -43,16 +41,17 @@ Lang lang();
 // Espanol. Nao passa pelo tradutor de proposito.
 QString nativeName(Lang lang);
 
-// Verdadeiro se o idioma pode ser apresentado. PT/EN estao sempre
-// disponiveis porque vivem no proprio codigo; os demais dependem da
-// existencia de um dicionario embutido ou instalado.
+// Verdadeiro se o idioma pode ser apresentado. EN esta sempre disponivel
+// (e a lingua de origem); PT/ES dependem do dicionario embutido ou
+// instalado.
 bool dictionaryAvailable(Lang lang);
 
-QString tr(const char* ptBr, const char* en);
+// Traduz a string de origem (EN) para a lingua ativa.
+QString tr(const char* en);
 
 } // namespace I18n
 
 // Atalho para os pontos de chamada.
-#define TR(ptBr, en) I18n::tr(ptBr, en)
+#define TR(en) I18n::tr(en)
 
 #endif

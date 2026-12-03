@@ -74,7 +74,7 @@ GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes ->
 
 1. ~~`src/core/backgroundremover.cpp` — suporte apenas a provider CPU~~ **Resolvido**: CUDA/DirectML/CoreML com fallback CPU (env `ALETHEIA_PROVIDER`).
 2. ~~`src/gui/mainwindow.cpp` grande~~ **Melhorado**: de 2060 para ~1915 linhas. Extraidos: `PreviewInspector`, `InferenceWorker`, `BatchTabController`, `UpdateChecker` e `OptionsPanel` (inspector com 3 seccoes). Restam os metodos de negocio (open/save/copy/lote) que estao acoplados ao estado da janela.
-3. ~~`src/core/i18n.h` — traducao manual sem .ts/.qm~~ **Melhorado**: 280 pares TR() extraidos para `translations/*.ts` via `scripts/extract_tr.py`; CMake compila .qm com `ALETHEIA_BUILD_TRANSLATIONS=ON` (requer qt6-linguist-tools). TR() inline continua como fonte primaria.
+3. ~~`src/core/i18n.h` — traducao manual sem .ts/.qm~~ **Melhorado**: 280 pares TR() extraidos para `translations/*.ts` via `scripts/extract_tr.py`; CMake compila .qm com `ALETHEIA_BUILD_TRANSLATIONS=ON` (requer qt6-linguist-tools). As fontes TR() usam EN como lingua de origem (ver translations/README.md).
 4. ~~`CMakeLists.txt` — build falha sem rede~~ **Resolvido**: ordem de procura `vendor/onnxruntime/` → `ALETHEIA_ONNX_DIR` → cache/padrao → download automatico.
 5. ~~`src/core/backgroundremover.cpp` — deteccao logit/probabilidade por amostragem linear~~ **Melhorado**: amostragem espaçada (strided) por toda a máscara em vez dos primeiros N pixels.
 6. ~~Cancelamento durante carregamento do modelo~~ **Resolvido**: flag `cancelRequested` no `ModelCache`.
@@ -98,7 +98,7 @@ GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes ->
 
 1. ~~CUDA/DirectML~~ **Feito**.
 2. ~~Extrair inspector de opcoes~~ **Feito** (`OptionsPanel`); `UpdateChecker` tambem extraido. MainWindow: 2060 → ~1915 linhas.
-3. ~~i18n .ts/.qm~~ **Infraestrutura feita** (`translations/` + `scripts/extract_tr.py` + CMake `ALETHEIA_BUILD_TRANSLATIONS`); migracao completa dos TR() para `tr()` fica pendente.
+3. ~~i18n .ts/.qm~~ **Infraestrutura feita** (`translations/` + `scripts/extract_tr.py` + CMake `ALETHEIA_BUILD_TRANSLATIONS`); a migracao para EN-key foi feita: TR("...") com uma unica string EN, dicionarios JSON embutidos para PT/ES.
 4. ~~ONNX offline~~ **Feito** (`vendor/onnxruntime/` + `ALETHEIA_ONNX_DIR`).
 5. ~~`aletheia_core` partilhada~~ **Feito**.
 6. Fixar as actions do CI por SHA de commit e verificar o checksum do `linuxdeploy`.

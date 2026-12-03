@@ -402,6 +402,9 @@ add_executable(test_gui
     tests/test_gui.cpp)
 target_link_libraries(test_gui PRIVATE aletheia_gui)
 aletheia_set_onnx_rpath(test_gui)
+# O teste PT/EN verifica a traducao da UI: precisa dos dicionarios
+# embutidos, tal como o binario real.
+aletheia_add_translation_resources(test_gui)
 # O icone do cabecalho vive no recurso Qt: sem ele a janela mostra
 # "qt.svg: Cannot open file ':/assets/aletheia.svg'".
 qt_add_resources(test_gui "aletheia_icon"

@@ -33,8 +33,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     iconFont.setPointSize(38);
     iconLabel->setFont(iconFont);
 
-    auto* titleLabel = new QLabel(TR("Arraste e solte uma imagem aqui",
-                                     "Drag and drop an image here"));
+    auto* titleLabel = new QLabel(TR("Drag and drop an image here"));
     titleLabel->setObjectName(QStringLiteral("dropZoneTitle"));
     titleLabel->setAlignment(Qt::AlignCenter);
     QFont titleFont = titleLabel->font();
@@ -42,8 +41,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     titleFont.setWeight(QFont::Bold);
     titleLabel->setFont(titleFont);
 
-    auto* subLabel = new QLabel(TR("Formatos suportados: PNG, JPG, WebP, BMP\nou use os botões rápidos abaixo",
-                                   "Supported formats: PNG, JPG, WebP, BMP\nor use the quick buttons below"));
+    auto* subLabel = new QLabel(TR("Supported formats: PNG, JPG, WebP, BMP\nor use the quick buttons below"));
     subLabel->setObjectName(QStringLiteral("dropZoneSubtitle"));
     subLabel->setAlignment(Qt::AlignCenter);
     subLabel->setWordWrap(true);
@@ -55,12 +53,12 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     btnRow->setSpacing(12);
     btnRow->setAlignment(Qt::AlignCenter);
 
-    auto* btnPick = new QPushButton(TR("Abrir imagem (Ctrl+O)", "Open image (Ctrl+O)"));
+    auto* btnPick = new QPushButton(TR("Open image (Ctrl+O)"));
     btnPick->setObjectName(QStringLiteral("dropZonePickBtn"));
     btnPick->setCursor(Qt::PointingHandCursor);
     connect(btnPick, &QPushButton::clicked, this, &EmptyStateCard::openRequested);
 
-    auto* btnPaste = new QPushButton(TR("Colar da área de transferência (Ctrl+V)", "Paste from clipboard (Ctrl+V)"));
+    auto* btnPaste = new QPushButton(TR("Paste from clipboard (Ctrl+V)"));
     btnPaste->setObjectName(QStringLiteral("dropZonePasteBtn"));
     btnPaste->setCursor(Qt::PointingHandCursor);
     connect(btnPaste, &QPushButton::clicked, this, &EmptyStateCard::pasteRequested);

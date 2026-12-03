@@ -150,8 +150,11 @@ int main(int argc, char* argv[])
     }
 
     // ---- 2. Idioma e seletor ----
+    // PT e EN estao sempre presentes; ES aparece quando o dicionario
+    // espanhol esta embutido (como no binario de producao).
     auto* lang = window.findChild<QComboBox*>("langCombo");
-    CHECK(lang && lang->count() == 2, "seletor de idioma tem PT e EN");
+    CHECK(lang && (lang->count() == 2 || lang->count() == 3),
+          "seletor de idioma tem PT e EN (e ES quando ha dicionario)");
     CHECK(lang && lang->currentIndex() == (english ? 1 : 0),
           "idioma inicial segue ALETHEIA_LANG");
     CHECK(tabs && tabs->tabText(1) == (english ? "Batch" : "Lote"),

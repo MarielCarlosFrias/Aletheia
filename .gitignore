@@ -58,3 +58,7 @@ vendor/onnxruntime/lib/*.lib
 
 # Logs de ferramentas (aqtinstall, etc.)
 aqtinstall.log
+
+# Python
+__pycache__/
+*.pyc

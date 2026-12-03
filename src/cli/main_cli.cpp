@@ -121,8 +121,7 @@ QString singleFileOutputPath(const QString& inputPath,
 
 void printOptionError(const QString& optionName, const QString& expected)
 {
-    std::cerr << I18n::tr("Valor inválido para %1: ",
-                          "Invalid value for %1: ").toStdString()
+    std::cerr << I18n::tr("Invalid value for %1: ").toStdString()
               << optionName.toStdString() << ". "
               << expected.toStdString() << "\n";
 }
@@ -136,149 +135,123 @@ int main(int argc, char* argv[]) {
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        I18n::tr("Remoção de fundos de imagens localmente.",
-                 "Offline image background removal."));
+        I18n::tr("Offline image background removal."));
 
     const QCommandLineOption helpOption(
         QStringList() << "h" << "help",
-        I18n::tr("Mostra esta ajuda.", "Show this help."));
+        I18n::tr("Show this help."));
     const QCommandLineOption versionOption(
         QStringList() << "v" << "version",
-        I18n::tr("Mostra a versão.", "Show the version."));
+        I18n::tr("Show the version."));
     const QCommandLineOption outputOption(
         QStringList() << "o" << "output",
-        I18n::tr("Diretório de saída (padrão: _rembg_output).",
-                 "Output directory (default: _rembg_output)."),
-        I18n::tr("pasta", "folder"));
+        I18n::tr("Output directory (default: _rembg_output)."),
+        I18n::tr("folder"));
     const QCommandLineOption modelOption(
         QStringList() << "m" << "model",
-        I18n::tr("Caminho do modelo ONNX.",
-                 "Path to the ONNX model."),
-        I18n::tr("modelo.onnx", "model.onnx"));
+        I18n::tr("Path to the ONNX model."),
+        I18n::tr("model.onnx"));
     const QCommandLineOption formatOption(
         QStringList() << "f" << "format",
-        I18n::tr("Formato de saída (png, jpg, webp).",
-                 "Output format (png, jpg, webp)."),
-        I18n::tr("formato", "format"),
+        I18n::tr("Output format (png, jpg, webp)."),
+        I18n::tr("format"),
         QStringLiteral("png"));
     const QCommandLineOption jobsOption(
         QStringList() << "j" << "jobs",
-        I18n::tr("Número de imagens processadas em paralelo (1 = sequencial).",
-                 "Number of images processed in parallel (1 = sequential)."),
-        I18n::tr("N", "N"),
+        I18n::tr("Number of images processed in parallel (1 = sequential)."),
+        I18n::tr("N"),
         QStringLiteral("1"));
 
     const QCommandLineOption qualityOption(
         QStringLiteral("quality"),
-        I18n::tr("Qualidade JPEG/WebP (1-100).",
-                 "JPEG/WebP quality (1-100)."),
-        I18n::tr("N", "N"), QStringLiteral("90"));
+        I18n::tr("JPEG/WebP quality (1-100)."),
+        I18n::tr("N"), QStringLiteral("90"));
     const QCommandLineOption pngCompressionOption(
         QStringLiteral("png-compression"),
-        I18n::tr("Compressão PNG (0-9; 0 sem compressão).",
-                 "PNG compression (0-9; 0 means no compression)."),
-        I18n::tr("N", "N"), QStringLiteral("6"));
+        I18n::tr("PNG compression (0-9; 0 means no compression)."),
+        I18n::tr("N"), QStringLiteral("6"));
     const QCommandLineOption thresholdOption(
         QStringLiteral("threshold"),
-        I18n::tr("Limiar alfa (0-255).", "Alpha threshold (0-255)."),
-        I18n::tr("N", "N"), QStringLiteral("30"));
+        I18n::tr("Alpha threshold (0-255)."),
+        I18n::tr("N"), QStringLiteral("30"));
     const QCommandLineOption cleanNoiseOption(
         QStringLiteral("clean-noise"),
-        I18n::tr("Limita pixels com alfa abaixo do limiar.",
-                 "Make pixels below the alpha threshold transparent."));
+        I18n::tr("Make pixels below the alpha threshold transparent."));
     const QCommandLineOption refineOption(
         QStringLiteral("refine-intensity"),
-        I18n::tr("Intensidade do refinamento de bordas (0-100).",
-                 "Edge refinement intensity (0-100)."),
-        I18n::tr("N", "N"), QStringLiteral("50"));
+        I18n::tr("Edge refinement intensity (0-100)."),
+        I18n::tr("N"), QStringLiteral("50"));
     const QCommandLineOption stickerOption(
         QStringLiteral("sticker"),
-        I18n::tr("Adiciona contorno de sticker.", "Add a sticker outline."));
+        I18n::tr("Add a sticker outline."));
     const QCommandLineOption stickerWidthOption(
         QStringLiteral("sticker-width"),
-        I18n::tr("Espessura do contorno (1-50 px).",
-                 "Sticker outline width (1-50 px)."),
-        I18n::tr("N", "N"), QStringLiteral("6"));
+        I18n::tr("Sticker outline width (1-50 px)."),
+        I18n::tr("N"), QStringLiteral("6"));
     const QCommandLineOption stickerColorOption(
         QStringLiteral("sticker-color"),
-        I18n::tr("Cor do contorno (#RRGGBB).",
-                 "Sticker outline color (#RRGGBB)."),
-        I18n::tr("cor", "color"), QStringLiteral("#ffffff"));
+        I18n::tr("Sticker outline color (#RRGGBB)."),
+        I18n::tr("color"), QStringLiteral("#ffffff"));
     const QCommandLineOption shadowOption(
         QStringLiteral("shadow"),
-        I18n::tr("Adiciona sombra projetada.", "Add a drop shadow."));
+        I18n::tr("Add a drop shadow."));
     const QCommandLineOption shadowBlurOption(
         QStringLiteral("shadow-blur"),
-        I18n::tr("Desfoque da sombra (0-80 px).",
-                 "Shadow blur (0-80 px)."),
-        I18n::tr("N", "N"), QStringLiteral("10"));
+        I18n::tr("Shadow blur (0-80 px)."),
+        I18n::tr("N"), QStringLiteral("10"));
     const QCommandLineOption shadowOffsetXOption(
         QStringLiteral("shadow-offset-x"),
-        I18n::tr("Deslocamento horizontal da sombra (-100 a 100).",
-                 "Horizontal shadow offset (-100 to 100)."),
-        I18n::tr("N", "N"), QStringLiteral("4"));
+        I18n::tr("Horizontal shadow offset (-100 to 100)."),
+        I18n::tr("N"), QStringLiteral("4"));
     const QCommandLineOption shadowOffsetYOption(
         QStringLiteral("shadow-offset-y"),
-        I18n::tr("Deslocamento vertical da sombra (-100 a 100).",
-                 "Vertical shadow offset (-100 to 100)."),
-        I18n::tr("N", "N"), QStringLiteral("6"));
+        I18n::tr("Vertical shadow offset (-100 to 100)."),
+        I18n::tr("N"), QStringLiteral("6"));
     const QCommandLineOption shadowOpacityOption(
         QStringLiteral("shadow-opacity"),
-        I18n::tr("Opacidade da sombra (0-100).",
-                 "Shadow opacity (0-100)."),
-        I18n::tr("N", "N"), QStringLiteral("50"));
+        I18n::tr("Shadow opacity (0-100)."),
+        I18n::tr("N"), QStringLiteral("50"));
     const QCommandLineOption backgroundOption(
         QStringLiteral("background"),
-        I18n::tr("Fundo sólido de saída (#RRGGBB).",
-                 "Solid output background (#RRGGBB)."),
-        I18n::tr("cor", "color"));
+        I18n::tr("Solid output background (#RRGGBB)."),
+        I18n::tr("color"));
     const QCommandLineOption resizeOption(
         QStringLiteral("resize"),
-        I18n::tr("Tamanho final: LARGURA ou LARGURAxALTURA.",
-                 "Final size: WIDTH or WIDTHxHEIGHT."),
-        I18n::tr("WxH", "WxH"));
+        I18n::tr("Final size: WIDTH or WIDTHxHEIGHT."),
+        I18n::tr("WxH"));
     const QCommandLineOption rotateOption(
         QStringLiteral("rotate"),
-        I18n::tr("Rotação final (0, 90, 180 ou 270 graus).",
-                 "Final rotation (0, 90, 180 or 270 degrees)."),
-        I18n::tr("N", "N"), QStringLiteral("0"));
+        I18n::tr("Final rotation (0, 90, 180 or 270 degrees)."),
+        I18n::tr("N"), QStringLiteral("0"));
     const QCommandLineOption cropOption(
         QStringLiteral("crop"),
-        I18n::tr("Recorte normalizado: x,y,largura,altura.",
-                 "Normalized crop: x,y,width,height."),
-        I18n::tr("x,y,w,h", "x,y,w,h"));
+        I18n::tr("Normalized crop: x,y,width,height."),
+        I18n::tr("x,y,w,h"));
     const QCommandLineOption chromaKeyOption(
         QStringLiteral("chroma-key"),
-        I18n::tr("Remoção por cor em vez de IA (#RRGGBB).",
-                 "Color removal instead of AI (#RRGGBB)."),
-        I18n::tr("cor", "color"));
+        I18n::tr("Color removal instead of AI (#RRGGBB)."),
+        I18n::tr("color"));
     const QCommandLineOption chromaToleranceOption(
         QStringLiteral("chroma-tolerance"),
-        I18n::tr("Tolerância da cor-chave (0-100).",
-                 "Chroma key tolerance (0-100)."),
-        I18n::tr("N", "N"), QStringLiteral("0"));
+        I18n::tr("Chroma key tolerance (0-100)."),
+        I18n::tr("N"), QStringLiteral("0"));
     const QCommandLineOption chromaContiguousOption(
         QStringLiteral("chroma-contiguous"),
-        I18n::tr("Remove apenas a cor conectada às bordas.",
-                 "Remove only color connected to the image borders."));
+        I18n::tr("Remove only color connected to the image borders."));
     const QCommandLineOption chromaSoftOption(
         QStringLiteral("chroma-soft-edges"),
-        I18n::tr("Desativa bordas rígidas de Pixel Art.",
-                 "Disable hard Pixel Art edges."));
+        I18n::tr("Disable hard Pixel Art edges."));
     const QCommandLineOption despillOption(
         QStringLiteral("despill"),
-        I18n::tr("Descontaminação da cor-chave (0-100).",
-                 "Chroma key despill (0-100)."),
-        I18n::tr("N", "N"), QStringLiteral("0"));
+        I18n::tr("Chroma key despill (0-100)."),
+        I18n::tr("N"), QStringLiteral("0"));
     const QCommandLineOption featherOption(
         QStringLiteral("feather"),
-        I18n::tr("Suavização da máscara (0-5 px).",
-                 "Mask feather radius (0-5 px)."),
-        I18n::tr("N", "N"), QStringLiteral("0"));
+        I18n::tr("Mask feather radius (0-5 px)."),
+        I18n::tr("N"), QStringLiteral("0"));
     const QCommandLineOption noMetadataOption(
         QStringLiteral("no-metadata"),
-        I18n::tr("Não copia EXIF, GPS ou outros metadados.",
-                 "Do not copy EXIF, GPS or other metadata."));
+        I18n::tr("Do not copy EXIF, GPS or other metadata."));
 
     parser.addOption(helpOption);
     parser.addOption(versionOption);
@@ -311,37 +284,20 @@ int main(int argc, char* argv[]) {
     parser.addOption(featherOption);
     parser.addOption(noMetadataOption);
     parser.addPositionalArgument(
-        I18n::tr("entrada", "input"),
-        I18n::tr("Ficheiro ou diretório com imagens.",
-                 "Image file or directory."));
+        I18n::tr("input"),
+        I18n::tr("Image file or directory."));
     parser.addPositionalArgument(
-        I18n::tr("saída", "output"),
-        I18n::tr("Diretório de saída (opcional).",
-                 "Output directory (optional)."),
-        I18n::tr("[saída]", "[output]"));
+        I18n::tr("output"),
+        I18n::tr("Output directory (optional)."),
+        I18n::tr("[output]"));
     parser.addPositionalArgument(
-        I18n::tr("modelo", "model"),
-        I18n::tr("Modelo ONNX (opcional).",
-                 "ONNX model (optional)."),
-        I18n::tr("[modelo.onnx]", "[model.onnx]"));
+        I18n::tr("model"),
+        I18n::tr("ONNX model (optional)."),
+        I18n::tr("[model.onnx]"));
 
     const auto printHelp = [&parser]() {
         std::cout << parser.helpText().toStdString()
-                  << I18n::tr(
-                         "\nExemplos:\n"
-                         "  aletheia_cli ~/imagens ~/saida\n"
-                         "  aletheia_cli foto.png -o foto_rembg.png\n"
-                         "  aletheia_cli ~/imagens --model u2net.onnx\n"
-                         "  aletheia_cli ~/imagens -f jpg --quality 92 -j 4\n"
-                         "  aletheia_cli sprite.png --chroma-key '#00ff00' --despill 80\n"
-                         "  aletheia_cli foto.png --resize 1000x1000 --rotate 90\n",
-                         "\nExamples:\n"
-                         "  aletheia_cli ~/pictures ~/output\n"
-                         "  aletheia_cli photo.png -o photo_rembg.png\n"
-                         "  aletheia_cli ~/pictures --model u2net.onnx\n"
-                         "  aletheia_cli ~/pictures -f jpg --quality 92 -j 4\n"
-                         "  aletheia_cli sprite.png --chroma-key '#00ff00' --despill 80\n"
-                         "  aletheia_cli photo.png --resize 1000x1000 --rotate 90\n")
+                  << I18n::tr("\nExamples:\n  aletheia_cli ~/pictures ~/output\n  aletheia_cli photo.png -o photo_rembg.png\n  aletheia_cli ~/pictures --model u2net.onnx\n  aletheia_cli ~/pictures -f jpg --quality 92 -j 4\n  aletheia_cli sprite.png --chroma-key '#00ff00' --despill 80\n  aletheia_cli photo.png --resize 1000x1000 --rotate 90\n")
                          .toStdString()
                   << std::flush;
     };
@@ -364,16 +320,14 @@ int main(int argc, char* argv[]) {
 
     const QStringList positional = parser.positionalArguments();
     if (positional.isEmpty()) {
-        std::cerr << I18n::tr("Informe o ficheiro ou pasta de entrada.",
-                              "The input file or folder is required.")
+        std::cerr << I18n::tr("The input file or folder is required.")
                          .toStdString()
                   << "\n\n";
         printHelp();
         return 1;
     }
     if (positional.size() > 3) {
-        std::cerr << I18n::tr("Argumentos a mais. Use --help para ver o uso.",
-                              "Too many arguments. Use --help for usage.")
+        std::cerr << I18n::tr("Too many arguments. Use --help for usage.")
                          .toStdString()
                   << "\n";
         return 1;
@@ -396,9 +350,7 @@ int main(int argc, char* argv[]) {
             if (outputPath.isEmpty()) outputPath = pos2;
             if (!pos3.isEmpty()) {
                 if (!pos3.endsWith(".onnx", Qt::CaseInsensitive)) {
-                    std::cerr << I18n::tr(
-                        "O modelo deve terminar em .onnx: ",
-                        "The model must end in .onnx: ").toStdString()
+                    std::cerr << I18n::tr("The model must end in .onnx: ").toStdString()
                               << pos3.toStdString() << "\n";
                     return 1;
                 }
@@ -409,8 +361,7 @@ int main(int argc, char* argv[]) {
 
     const QFileInfo inputInfo(inputPath);
     if (!inputInfo.exists()) {
-        std::cerr << I18n::tr("Entrada não existe: ",
-                              "Input does not exist: ").toStdString()
+        std::cerr << I18n::tr("Input does not exist: ").toStdString()
                   << inputPath.toStdString() << std::endl;
         return 1;
     }
@@ -420,11 +371,9 @@ int main(int argc, char* argv[]) {
     if (options.outputFormat.isEmpty()) options.outputFormat = QStringLiteral("png");
     if (options.outputFormat != "png" && options.outputFormat != "jpg"
         && options.outputFormat != "jpeg" && options.outputFormat != "webp") {
-        std::cerr << I18n::tr("Formato de saída inválido: ",
-                              "Invalid output format: ").toStdString()
+        std::cerr << I18n::tr("Invalid output format: ").toStdString()
                   << options.outputFormat.toStdString() << ". "
-                  << I18n::tr("Use png, jpg ou webp.",
-                              "Use png, jpg or webp.").toStdString()
+                  << I18n::tr("Use png, jpg or webp.").toStdString()
                   << std::endl;
         return 1;
     }
@@ -432,8 +381,7 @@ int main(int argc, char* argv[]) {
     int quality = 90;
     if (!parseInteger(parser.value(qualityOption), 1, 100, quality)) {
         printOptionError(QStringLiteral("--quality"),
-                         I18n::tr("use um inteiro entre 1 e 100.",
-                                  "use an integer between 1 and 100."));
+                         I18n::tr("use an integer between 1 and 100."));
         return 1;
     }
     options.jpegQuality = quality;
@@ -442,8 +390,7 @@ int main(int argc, char* argv[]) {
     int pngCompression = 6;
     if (!parseInteger(parser.value(pngCompressionOption), 0, 9, pngCompression)) {
         printOptionError(QStringLiteral("--png-compression"),
-                         I18n::tr("use um inteiro entre 0 e 9.",
-                                  "use an integer between 0 and 9."));
+                         I18n::tr("use an integer between 0 and 9."));
         return 1;
     }
     options.pngCompression = pngCompression;
@@ -451,8 +398,7 @@ int main(int argc, char* argv[]) {
     int threshold = 30;
     if (!parseInteger(parser.value(thresholdOption), 0, 255, threshold)) {
         printOptionError(QStringLiteral("--threshold"),
-                         I18n::tr("use um inteiro entre 0 e 255.",
-                                  "use an integer between 0 and 255."));
+                         I18n::tr("use an integer between 0 and 255."));
         return 1;
     }
     options.alphaThreshold = threshold;
@@ -462,8 +408,7 @@ int main(int argc, char* argv[]) {
         int intensity = 50;
         if (!parseInteger(parser.value(refineOption), 0, 100, intensity)) {
             printOptionError(QStringLiteral("--refine-intensity"),
-                             I18n::tr("use um inteiro entre 0 e 100.",
-                                      "use an integer between 0 and 100."));
+                             I18n::tr("use an integer between 0 and 100."));
             return 1;
         }
         options.refineEdges = true;
@@ -474,15 +419,13 @@ int main(int argc, char* argv[]) {
         int width = 6;
         if (!parseInteger(parser.value(stickerWidthOption), 1, 50, width)) {
             printOptionError(QStringLiteral("--sticker-width"),
-                             I18n::tr("use um inteiro entre 1 e 50.",
-                                      "use an integer between 1 and 50."));
+                             I18n::tr("use an integer between 1 and 50."));
             return 1;
         }
         QColor color;
         if (!parseColor(parser.value(stickerColorOption), color)) {
             printOptionError(QStringLiteral("--sticker-color"),
-                             I18n::tr("use uma cor #RRGGBB.",
-                                      "use a #RRGGBB color."));
+                             I18n::tr("use a #RRGGBB color."));
             return 1;
         }
         options.stickerOutline = true;
@@ -499,8 +442,7 @@ int main(int argc, char* argv[]) {
             || !parseInteger(parser.value(shadowOffsetXOption), -100, 100, offsetX)
             || !parseInteger(parser.value(shadowOffsetYOption), -100, 100, offsetY)
             || !parseInteger(parser.value(shadowOpacityOption), 0, 100, opacity)) {
-            std::cerr << I18n::tr("Valores inválidos para as opções de sombra.",
-                                  "Invalid values for shadow options.")
+            std::cerr << I18n::tr("Invalid values for shadow options.")
                              .toStdString() << "\n";
             return 1;
         }
@@ -515,8 +457,7 @@ int main(int argc, char* argv[]) {
         QColor color;
         if (!parseColor(parser.value(backgroundOption), color)) {
             printOptionError(QStringLiteral("--background"),
-                             I18n::tr("use uma cor #RRGGBB.",
-                                      "use a #RRGGBB color."));
+                             I18n::tr("use a #RRGGBB color."));
             return 1;
         }
         options.backgroundStyle = ProcessingOptions::BgSolidColor;
@@ -527,8 +468,7 @@ int main(int argc, char* argv[]) {
         if (!parseSize(parser.value(resizeOption),
                        options.resizeWidth, options.resizeHeight)) {
             printOptionError(QStringLiteral("--resize"),
-                             I18n::tr("use LARGURA ou LARGURAxALTURA.",
-                                      "use WIDTH or WIDTHxHEIGHT."));
+                             I18n::tr("use WIDTH or WIDTHxHEIGHT."));
             return 1;
         }
     }
@@ -538,8 +478,7 @@ int main(int argc, char* argv[]) {
         if (!parseInteger(parser.value(rotateOption), 0, 359, rotation)
             || rotation % 90 != 0) {
             printOptionError(QStringLiteral("--rotate"),
-                             I18n::tr("use 0, 90, 180 ou 270.",
-                                      "use 0, 90, 180 or 270."));
+                             I18n::tr("use 0, 90, 180 or 270."));
             return 1;
         }
         options.rotationDegrees = rotation;
@@ -548,8 +487,7 @@ int main(int argc, char* argv[]) {
     if (parser.isSet(cropOption)) {
         if (!parseCrop(parser.value(cropOption), options.cropRect)) {
             printOptionError(QStringLiteral("--crop"),
-                             I18n::tr("use x,y,largura,altura normalizados.",
-                                      "use normalized x,y,width,height."));
+                             I18n::tr("use normalized x,y,width,height."));
             return 1;
         }
         options.hasCrop = true;
@@ -559,15 +497,13 @@ int main(int argc, char* argv[]) {
         QColor color;
         if (!parseColor(parser.value(chromaKeyOption), color)) {
             printOptionError(QStringLiteral("--chroma-key"),
-                             I18n::tr("use uma cor #RRGGBB.",
-                                      "use a #RRGGBB color."));
+                             I18n::tr("use a #RRGGBB color."));
             return 1;
         }
         int tolerance = 0;
         if (!parseInteger(parser.value(chromaToleranceOption), 0, 100, tolerance)) {
             printOptionError(QStringLiteral("--chroma-tolerance"),
-                             I18n::tr("use um inteiro entre 0 e 100.",
-                                      "use an integer between 0 and 100."));
+                             I18n::tr("use an integer between 0 and 100."));
             return 1;
         }
         options.useColorRemoval = true;
@@ -580,8 +516,7 @@ int main(int argc, char* argv[]) {
     int despill = 0;
     if (!parseInteger(parser.value(despillOption), 0, 100, despill)) {
         printOptionError(QStringLiteral("--despill"),
-                         I18n::tr("use um inteiro entre 0 e 100.",
-                                  "use an integer between 0 and 100."));
+                         I18n::tr("use an integer between 0 and 100."));
         return 1;
     }
     options.chromaDespill = despill / 100.0f;
@@ -589,8 +524,7 @@ int main(int argc, char* argv[]) {
     int feather = 0;
     if (!parseInteger(parser.value(featherOption), 0, 5, feather)) {
         printOptionError(QStringLiteral("--feather"),
-                         I18n::tr("use um inteiro entre 0 e 5.",
-                                  "use an integer between 0 and 5."));
+                         I18n::tr("use an integer between 0 and 5."));
         return 1;
     }
     options.chromaFeather = feather;
@@ -602,9 +536,7 @@ int main(int argc, char* argv[]) {
             || parser.isSet(chromaSoftOption)
             || parser.isSet(despillOption)
             || parser.isSet(featherOption))) {
-        std::cerr << I18n::tr(
-            "As opções de Chroma Key exigem --chroma-key.",
-            "Chroma Key options require --chroma-key.").toStdString()
+        std::cerr << I18n::tr("Chroma Key options require --chroma-key.").toStdString()
                   << "\n";
         return 1;
     }
@@ -612,11 +544,9 @@ int main(int argc, char* argv[]) {
     bool jobsOk = false;
     const int jobs = parser.value(jobsOption).toInt(&jobsOk);
     if (!jobsOk || jobs < 1) {
-        std::cerr << I18n::tr("Número de tarefas inválido: ",
-                              "Invalid number of jobs: ").toStdString()
+        std::cerr << I18n::tr("Invalid number of jobs: ").toStdString()
                   << parser.value(jobsOption).toStdString()
-                  << I18n::tr(". Use um inteiro >= 1.",
-                              ". Use an integer >= 1.").toStdString()
+                  << I18n::tr(". Use an integer >= 1.").toStdString()
                   << std::endl;
         return 1;
     }
@@ -625,8 +555,7 @@ int main(int argc, char* argv[]) {
     if (!options.useColorRemoval) {
         if (modelPath.isEmpty()) modelPath = ModelPathResolver::resolve("u2netp.onnx");
         if (!QFile::exists(modelPath)) {
-            std::cerr << I18n::tr("Modelo não encontrado: ",
-                                  "Model not found: ").toStdString()
+            std::cerr << I18n::tr("Model not found: ").toStdString()
                       << modelPath.toStdString() << std::endl;
             return 1;
         }
@@ -636,13 +565,13 @@ int main(int argc, char* argv[]) {
     if (inputInfo.isDir() && outputPath.isEmpty())
         outputPath = QStringLiteral("_rembg_output");
 
-    std::cout << I18n::tr("Entrada: ", "Input: ").toStdString()
+    std::cout << I18n::tr("Input: ").toStdString()
               << inputPath.toStdString();
     if (!options.useColorRemoval) {
-        std::cout << "\n" << I18n::tr("Modelo: ", "Model: ").toStdString()
+        std::cout << "\n" << I18n::tr("Model: ").toStdString()
                   << options.modelPath.toStdString();
     }
-    std::cout << "\n" << I18n::tr("Saída: ", "Output: ").toStdString()
+    std::cout << "\n" << I18n::tr("Output: ").toStdString()
               << (inputInfo.isDir() ? outputPath
                                     : singleFileOutputPath(
                                           inputPath, outputPath,
@@ -670,9 +599,7 @@ int main(int argc, char* argv[]) {
              && inputCanonical == outputCanonical)
             || QFileInfo(inputPath).absoluteFilePath()
                    == QFileInfo(destination).absoluteFilePath()) {
-            std::cerr << I18n::tr(
-                "A saída não pode substituir o ficheiro de entrada.",
-                "The output cannot overwrite the input file.").toStdString()
+            std::cerr << I18n::tr("The output cannot overwrite the input file.").toStdString()
                       << "\n";
             return 1;
         }
@@ -681,19 +608,17 @@ int main(int argc, char* argv[]) {
 
     std::cout << "---\n"
               << (r.fatal
-                      ? I18n::tr("Lote interrompido: ",
-                                 "Batch interrupted: ")
+                      ? I18n::tr("Batch interrupted: ")
                       : r.cancelled
-                          ? I18n::tr("Cancelado pelo utilizador: ",
-                                     "Cancelled by user: ")
-                          : I18n::tr("Concluido: ", "Completed: "))
+                          ? I18n::tr("Cancelled by user: ")
+                          : I18n::tr("Completed: "))
                      .toStdString()
               << r.ok << "/" << r.total << " OK, "
               << r.errors << " "
-              << I18n::tr("erros", "errors").toStdString() << "\n";
+              << I18n::tr("errors").toStdString() << "\n";
 
     if (!r.errorMessages.isEmpty()) {
-        std::cout << I18n::tr("Erros:", "Errors:").toStdString() << "\n";
+        std::cout << I18n::tr("Errors:").toStdString() << "\n";
         for (const QString& msg : r.errorMessages) {
             std::cout << "  " << msg.toStdString() << "\n";
         }

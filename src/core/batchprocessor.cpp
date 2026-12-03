@@ -28,8 +28,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
     QDir dir(inputDir);
 
     if (!dir.exists()) {
-        std::cerr << I18n::tr("Diretorio de entrada nao existe: ",
-                              "Input directory does not exist: ").toStdString()
+        std::cerr << I18n::tr("Input directory does not exist: ").toStdString()
                   << inputDir.toStdString() << std::endl;
         result.fatal = true;
         return result;
@@ -37,8 +36,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
 
     QDir outDir(outputDir);
     if (!outDir.exists() && !outDir.mkpath(".")) {
-        std::cerr << I18n::tr("Nao foi possivel criar diretorio de saida: ",
-                              "Could not create output directory: ").toStdString()
+        std::cerr << I18n::tr("Could not create output directory: ").toStdString()
                   << outputDir.toStdString() << std::endl;
         result.fatal = true;
         return result;
@@ -61,11 +59,9 @@ BatchProcessor::Result BatchProcessor::processDirectory(
         writerFormat = QStringLiteral("webp");
         extension = QStringLiteral("webp");
     } else {
-        std::cerr << I18n::tr("Formato de saida invalido: ",
-                              "Invalid output format: ").toStdString()
+        std::cerr << I18n::tr("Invalid output format: ").toStdString()
                   << requested.toStdString() << ". "
-                  << I18n::tr("Use png, jpg ou webp.",
-                              "Use png, jpg or webp.").toStdString()
+                  << I18n::tr("Use png, jpg or webp.").toStdString()
                   << std::endl;
         result.fatal = true;
         return result;
@@ -76,8 +72,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
     // como "Falha ao salvar a imagem".
     if (!QImageWriter::supportedImageFormats().contains(
             writerFormat.toUtf8())) {
-        std::cerr << I18n::tr("Este build nao suporta o formato pedido: ",
-                              "This build does not support the requested format: ")
+        std::cerr << I18n::tr("This build does not support the requested format: ")
                          .toStdString()
                   << requested.toStdString() << " ("
                   << writerFormat.toStdString() << ")" << std::endl;
@@ -92,16 +87,15 @@ BatchProcessor::Result BatchProcessor::processDirectory(
     const QList<BatchPlan::Entry> plan =
         BatchPlan::build(dir, outDir, extension);
     if (plan.isEmpty()) {
-        std::cout << I18n::tr("Nenhuma imagem encontrada em: ",
-                              "No images found in: ").toStdString()
+        std::cout << I18n::tr("No images found in: ").toStdString()
                   << inputDir.toStdString() << std::endl;
         return result;
     }
 
     result.total = plan.size();
-    std::cout << I18n::tr("Processando ", "Processing ").toStdString()
+    std::cout << I18n::tr("Processing ").toStdString()
               << plan.size()
-              << I18n::tr(" imagens...", " images...").toStdString() << std::endl;
+              << I18n::tr(" images...").toStdString() << std::endl;
 
     // O idioma e detetado uma unica vez (cache estatico): garantir que
     // a leitura do QSettings acontece na thread principal e nao numa
@@ -142,8 +136,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
                     if (img.isNull()) {
                         QMutexLocker lock(&resultMutex);
                         result.errors++;
-                        QString err = I18n::tr("Falha ao carregar a imagem",
-                                              "Failed to load the image");
+                        QString err = I18n::tr("Failed to load the image");
                         // Se o formato precisa de plugin externo (HEIC/AVIF/
                         // WebP), diz quais os pacotes em falta.
                         QString hint;
@@ -178,7 +171,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
                                 entry.inputPath, &saveError)) {
                             QMutexLocker lock(&resultMutex);
                             result.errors++;
-                            const QString err = I18n::tr("Falha ao salvar a imagem", "Failed to save the image")
+                            const QString err = I18n::tr("Failed to save the image")
                                 + (saveError.isEmpty()
                                        ? QString()
                                        : QStringLiteral(": ") + saveError);
@@ -195,14 +188,14 @@ BatchProcessor::Result BatchProcessor::processDirectory(
                 } catch (const std::exception& e) {
                     QMutexLocker lock(&resultMutex);
                     result.errors++;
-                    const QString msg = I18n::tr("Falha no modelo: %1", "Model failure: %1").arg(QString::fromUtf8(e.what()));
+                    const QString msg = I18n::tr("Model failure: %1").arg(QString::fromUtf8(e.what()));
                     result.errorMessages.append("[ERRO] " + file + ": " + msg);
                     QMutexLocker clog(&coutMutex);
                     std::cerr << "[ERRO] " << file.toStdString() << ": " << msg.toStdString() << std::endl;
                 } catch (...) {
                     QMutexLocker lock(&resultMutex);
                     result.errors++;
-                    const QString msg = I18n::tr("Falha desconhecida no modelo.", "Unknown model failure.");
+                    const QString msg = I18n::tr("Unknown model failure.");
                     result.errorMessages.append("[ERRO] " + file + ": " + msg);
                     QMutexLocker clog(&coutMutex);
                     std::cerr << "[ERRO] " << file.toStdString() << ": " << msg.toStdString() << std::endl;
@@ -240,8 +233,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
         }
     } catch (const std::exception& e) {
         result.fatal = true;
-        const QString msg = I18n::tr(
-            "Falha no modelo: %1", "Model failure: %1")
+        const QString msg = I18n::tr("Model failure: %1")
             .arg(QString::fromUtf8(e.what()));
         result.errorMessages.append(msg);
         std::cerr << msg.toStdString() << std::endl;
@@ -252,9 +244,7 @@ BatchProcessor::Result BatchProcessor::processDirectory(
             result.errors += result.total - processed;
     } catch (...) {
         result.fatal = true;
-        const QString msg = I18n::tr(
-            "Falha desconhecida no modelo.",
-            "Unknown model failure.");
+        const QString msg = I18n::tr("Unknown model failure.");
         result.errorMessages.append(msg);
         std::cerr << msg.toStdString() << std::endl;
         const int processed = result.ok + result.errors;
@@ -274,8 +264,7 @@ BatchProcessor::Result BatchProcessor::processFile(
 
     const QFileInfo inputInfo(inputPath);
     if (!inputInfo.exists() || !inputInfo.isFile()) {
-        std::cerr << I18n::tr("Ficheiro de entrada inexistente: ",
-                              "Input file does not exist: ").toStdString()
+        std::cerr << I18n::tr("Input file does not exist: ").toStdString()
                   << inputPath.toStdString() << std::endl;
         result.fatal = true;
         return result;
@@ -290,20 +279,16 @@ BatchProcessor::Result BatchProcessor::processFile(
     } else if (requested == "webp") {
         writerFormat = QStringLiteral("webp");
     } else {
-        std::cerr << I18n::tr("Formato de saida invalido: ",
-                              "Invalid output format: ").toStdString()
+        std::cerr << I18n::tr("Invalid output format: ").toStdString()
                   << requested.toStdString() << ". "
-                  << I18n::tr("Use png, jpg ou webp.",
-                              "Use png, jpg or webp.").toStdString()
+                  << I18n::tr("Use png, jpg or webp.").toStdString()
                   << std::endl;
         result.fatal = true;
         return result;
     }
     if (!QImageWriter::supportedImageFormats().contains(
             writerFormat.toUtf8())) {
-        std::cerr << I18n::tr(
-            "Este build nao suporta o formato pedido: ",
-            "This build does not support the requested format: ").toStdString()
+        std::cerr << I18n::tr("This build does not support the requested format: ").toStdString()
                   << requested.toStdString() << std::endl;
         result.fatal = true;
         return result;
@@ -312,8 +297,7 @@ BatchProcessor::Result BatchProcessor::processFile(
     const QFileInfo outputInfo(outputPath);
     const QString outputDir = outputInfo.absolutePath();
     if (!QDir(outputDir).exists() && !QDir(outputDir).mkpath(".")) {
-        std::cerr << I18n::tr("Nao foi possivel criar diretorio de saida: ",
-                              "Could not create output directory: ").toStdString()
+        std::cerr << I18n::tr("Could not create output directory: ").toStdString()
                   << outputDir.toStdString() << std::endl;
         result.fatal = true;
         return result;
@@ -329,8 +313,7 @@ BatchProcessor::Result BatchProcessor::processFile(
         const QImage image =
             ImagePostProcessor::loadImageExif(inputPath);
         if (image.isNull()) {
-            QString error = I18n::tr("Falha ao carregar a imagem",
-                                    "Failed to load the image");
+            QString error = I18n::tr("Failed to load the image");
             QString hint;
             if (!ImagePostProcessor::isFormatSupported(inputPath, &hint)
                 && !hint.isEmpty()) {
@@ -361,8 +344,7 @@ BatchProcessor::Result BatchProcessor::processFile(
         QString saveError;
         if (!ImagePostProcessor::saveImage(
                 processed, outputPath, options_, inputPath, &saveError)) {
-            const QString error = I18n::tr(
-                "Falha ao salvar a imagem", "Failed to save the image")
+            const QString error = I18n::tr("Failed to save the image")
                 + (saveError.isEmpty()
                        ? QString()
                        : QStringLiteral(": ") + saveError);
@@ -377,16 +359,13 @@ BatchProcessor::Result BatchProcessor::processFile(
                   << outputInfo.fileName().toStdString() << std::endl;
     } catch (const std::exception& e) {
         result.errors = 1;
-        const QString message = I18n::tr(
-            "Falha no modelo: %1", "Model failure: %1")
+        const QString message = I18n::tr("Model failure: %1")
             .arg(QString::fromUtf8(e.what()));
         result.errorMessages.append(message);
         std::cerr << message.toStdString() << std::endl;
     } catch (...) {
         result.errors = 1;
-        const QString message = I18n::tr(
-            "Falha desconhecida no modelo.",
-            "Unknown model failure.");
+        const QString message = I18n::tr("Unknown model failure.");
         result.errorMessages.append(message);
         std::cerr << message.toStdString() << std::endl;
     }

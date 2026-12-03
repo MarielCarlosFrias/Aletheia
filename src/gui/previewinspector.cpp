@@ -189,6 +189,6 @@ void PreviewInspector::updateWorkspaceStack()
                 .arg(m_previewZoomPercent));
     } else {
         m_imageStatusLabel->setText(
-            TR("Nenhuma imagem selecionada", "No image selected"));
+            TR("No image selected"));
     }
 }

@@ -91,13 +91,11 @@ void InferenceWorker::start(const QImage& image,
 {
     // Mensagens traduzidas antes da thread: I18n le QSettings, que nao
     // deve ser usado fora da thread principal.
-    const QString errModel = TR("modelo indisponível", "model unavailable");
-    const QString errOnnx = TR("Erro ONNX: ", "ONNX error: ");
-    const QString errGeneric = TR("Falha: ", "Failure: ");
-    const QString errUnknown = TR("Erro desconhecido durante a inferência.",
-                                  "Unknown error during inference.");
-    const QString errCancelled = TR("Inferência cancelada pelo usuário.",
-                                    "Inference cancelled by user.");
+    const QString errModel = TR("model unavailable");
+    const QString errOnnx = TR("ONNX error: ");
+    const QString errGeneric = TR("Failure: ");
+    const QString errUnknown = TR("Unknown error during inference.");
+    const QString errCancelled = TR("Inference cancelled by user.");
 
     // Limpa um eventual pedido de cancelamento anterior.
     cache_->cancelRequested.store(false);

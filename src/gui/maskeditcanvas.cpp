@@ -351,10 +351,7 @@ void MaskEditCanvas::paintEvent(QPaintEvent*)
         painter.setPen(theme.textMuted);
         painter.drawText(
             rect(), Qt::AlignCenter,
-            TR("Clique em 'Remover fundo' para gerar\n"
-               "uma máscara e edite-a manualmente",
-               "Click 'Remove background' to generate\n"
-               "a mask and edit it manually"));
+            TR("Click 'Remove background' to generate\na mask and edit it manually"));
         return;
     }
 

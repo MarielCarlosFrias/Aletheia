@@ -45,14 +45,24 @@ bool isKnownCode(const QString& value)
         || prefix == QLatin1String("es");
 }
 
+// Nome do ficheiro de dicionario para cada idioma. PT usa pt_BR porque
+// o ficheiro e sempre portugues do Brasil.
+QString dictionaryFileName(Lang language)
+{
+    switch (language) {
+    case Lang::PtBr: return QStringLiteral("aletheia_pt_BR.json");
+    case Lang::Es:   return QStringLiteral("aletheia_es.json");
+    case Lang::En:   return QStringLiteral("aletheia_en.json");
+    }
+    return {};
+}
+
 // Locais onde o dicionario pode estar, por ordem de preferencia. O
 // recurso embutido (:...) e o caminho normal nas builds de pacote; os
 // restantes permitem testar/instalar traducoes sem recompilar.
-QStringList dictionaryCandidates(const QString& languageCode)
+QStringList dictionaryCandidates(const QString& fileName)
 {
     QStringList candidates;
-    const QString fileName =
-        QStringLiteral("aletheia_%1.json").arg(languageCode);
     candidates << QStringLiteral(":/i18n/") + fileName;
 
     const QString appDir = QCoreApplication::applicationDirPath();
@@ -80,10 +90,9 @@ bool loadDictionaryLocked(Lang language)
     g_dictionaryTried = true;
     g_dictionaryLang = language;
     g_dictionary.clear();
-    if (language == Lang::PtBr || language == Lang::En) return false;
+    if (language == Lang::En) return false;  // EN e a lingua de origem
 
-    const QString wanted = code(language);
-    const QStringList candidates = dictionaryCandidates(wanted);
+    const QStringList candidates = dictionaryCandidates(dictionaryFileName(language));
     for (const QString& path : candidates) {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) continue;
@@ -164,26 +173,25 @@ QString nativeName(Lang language)
 
 bool dictionaryAvailable(Lang language)
 {
-    if (language == Lang::PtBr || language == Lang::En) return true;
+    if (language == Lang::En) return true;
 
     QMutexLocker locker(&g_dictionaryMutex);
     return loadDictionaryLocked(language);
 }
 
-QString tr(const char* ptBr, const char* en)
+QString tr(const char* en)
 {
     const Lang active = lang();
-    if (active == Lang::PtBr) return QString::fromUtf8(ptBr);
     if (active == Lang::En) return QString::fromUtf8(en);
 
     QMutexLocker locker(&g_dictionaryMutex);
     loadDictionaryLocked(active);
-    const QString key = QString::fromUtf8(ptBr);
+    const QString key = QString::fromUtf8(en);
     const auto it = g_dictionary.constFind(key);
     if (it != g_dictionary.constEnd() && !it.value().isEmpty()) return it.value();
 
-    // Sem traducao (ou dicionario em falta): EN e sempre preferivel a
-    // mostrar a chave em PT num idioma estrangeiro.
+    // Sem traducao (ou dicionario em falta): EN, a lingua de origem, e
+    // sempre o fallback seguro.
     return QString::fromUtf8(en);
 }
 
