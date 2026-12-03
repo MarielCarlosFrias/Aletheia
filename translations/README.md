@@ -23,7 +23,8 @@ python3 scripts/extract_tr.py --check   # sai com erro se desatualizado
 # Editar no Qt Linguist (opcional)
 linguist translations/aletheia_pt_BR.ts translations/aletheia_en.ts
 
-# Compilar para .qm durante o build
+# Compilar para .qm durante o build (Ubuntu/Debian):
+#   sudo apt install qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools
 cmake -S . -B build -DALETHEIA_BUILD_TRANSLATIONS=ON
 cmake --build build
 ```

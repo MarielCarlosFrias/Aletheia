@@ -604,7 +604,8 @@ if(ALETHEIA_BUILD_TRANSLATIONS)
     else()
         message(WARNING
             "ALETHEIA_BUILD_TRANSLATIONS=ON mas Qt6 LinguistTools nao "
-            "esta instalado; .qm nao serao gerados. Instale qt6-linguist-tools.")
+            "esta instalado. Em Debian/Ubuntu: apt install qt6-l10n-tools "
+            "qt6-tools-dev qt6-tools-dev-tools.")
     endif()
 endif()
 
