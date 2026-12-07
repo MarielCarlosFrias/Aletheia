@@ -4,8 +4,17 @@
 #include <QPalette>
 #include <QSettings>
 #include <QStyleFactory>
+#include <QStyle>
+#include <QWindow>
+#include <QRegion>
 
 namespace AppTheme {
+
+namespace {
+QString nativeStyleName;
+QPalette nativePalette;
+bool nativeAppearanceCaptured = false;
+}
 
 Palette palette(bool dark)
 {
@@ -324,8 +333,72 @@ QString stylesheet(bool dark)
 
 void apply(bool dark)
 {
+    apply(dark ? ThemeMode::Dark : ThemeMode::Light);
+}
+
+ThemeMode currentMode()
+{
+    QString env = qEnvironmentVariable("ALETHEIA_THEME").toLower();
+    if (env.isEmpty()) env = qEnvironmentVariable("BG_REMOVER_THEME").toLower();
+    if (env == "system") return ThemeMode::System;
+    if (env == "dark") return ThemeMode::Dark;
+    if (env == "light") return ThemeMode::Light;
+
+    QSettings settings("aletheia", "aletheia");
+    const QString stored = settings.value("theme/mode").toString().toLower();
+    if (stored == "system") return ThemeMode::System;
+    if (stored == "light") return ThemeMode::Light;
+    if (stored == "dark") return ThemeMode::Dark;
+    if (settings.contains("theme/dark"))
+        return settings.value("theme/dark", true).toBool()
+            ? ThemeMode::Dark : ThemeMode::Light;
+
+    QSettings legacy("bg-remover", "bg-remover");
+    return legacy.value("theme/dark", true).toBool()
+        ? ThemeMode::Dark : ThemeMode::Light;
+}
+
+bool effectiveDark()
+{
+    if (currentMode() != ThemeMode::System)
+        return currentMode() == ThemeMode::Dark;
+    const QColor window = QApplication::palette().color(QPalette::Window);
+    return window.lightnessF() < 0.5;
+}
+
+void apply(ThemeMode mode)
+{
     if (!QApplication::instance()) return;
 
+    if (!nativeAppearanceCaptured) {
+        nativeStyleName = QApplication::style()->objectName();
+        nativePalette = QApplication::palette();
+        nativeAppearanceCaptured = true;
+    }
+
+    if (mode == ThemeMode::System) {
+        if (!nativeStyleName.isEmpty() &&
+            QApplication::style()->objectName() != nativeStyleName) {
+            QApplication::setStyle(QStyleFactory::create(nativeStyleName));
+        }
+        QPalette pal = nativePalette;
+        const Palette accent = palette(false);
+        pal.setColor(QPalette::Highlight, accent.accent);
+        pal.setColor(QPalette::HighlightedText, accent.accentText);
+        QApplication::setPalette(pal);
+        qApp->setStyleSheet(QString(
+            "#studioRoot { background: transparent; }\n"
+            "QPushButton#primaryAction, QPushButton#saveButton, "
+            "QPushButton#processBatchButton { background: %1; color: %2; "
+            "font-weight: 700; }\n"
+            "QPushButton#primaryAction:hover, QPushButton#saveButton:hover, "
+            "QPushButton#processBatchButton:hover { background: %3; }\n")
+            .arg(accent.accent.name(), accent.accentText.name(),
+                 accent.accentHover.name()));
+        return;
+    }
+
+    const bool dark = mode == ThemeMode::Dark;
     const Palette p = palette(dark);
 
     QApplication::setStyle(QStyleFactory::create("Fusion"));
@@ -351,26 +424,32 @@ void apply(bool dark)
 
 bool isDark()
 {
-    QString env = qEnvironmentVariable("ALETHEIA_THEME").toLower();
-    if (env.isEmpty()) env = qEnvironmentVariable("BG_REMOVER_THEME").toLower();
-    if (env == "dark") return true;
-    if (env == "light") return false;
-
-    QSettings settings("aletheia", "aletheia");
-    if (settings.contains("theme/dark")) {
-        return settings.value("theme/dark", true).toBool();
-    }
-    QSettings legacySettings("bg-remover", "bg-remover");
-    return legacySettings.value("theme/dark", true).toBool();
+    return effectiveDark();
 }
 
 bool toggle()
 {
-    const bool dark = !isDark();
-    apply(dark);
+    const bool dark = !effectiveDark();
+    apply(dark ? ThemeMode::Dark : ThemeMode::Light);
     QSettings settings("aletheia", "aletheia");
     settings.setValue("theme/dark", dark);
+    settings.setValue("theme/mode", dark ? "dark" : "light");
     return dark;
+}
+
+void applySystemWindowEffects(QWidget* window)
+{
+    if (!window) return;
+    const bool system = currentMode() == ThemeMode::System;
+    window->setAttribute(Qt::WA_TranslucentBackground, system);
+    window->setProperty("_KDE_NET_WM_BLUR_BEHIND_REGION",
+                        system ? QVariant::fromValue(QRegion(window->rect()))
+                               : QVariant());
+    if (system && window->windowHandle()) {
+        window->windowHandle()->setProperty(
+            "_KDE_NET_WM_BLUR_BEHIND_REGION",
+            QVariant::fromValue(QRegion(window->rect())));
+    }
 }
 
 } // namespace AppTheme

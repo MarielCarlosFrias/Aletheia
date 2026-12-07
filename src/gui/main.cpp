@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
     // Tema escuro/claro: env ALETHEIA_THEME=dark|light tem prioridade
     // (BG_REMOVER_THEME ainda funciona), caso contrario usa (e grava em)
     // QSettings.
-    AppTheme::apply(AppTheme::isDark());
+    AppTheme::apply(AppTheme::currentMode());
 
     QString modelPath;
     QString imagePath;

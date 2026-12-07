@@ -3,12 +3,15 @@
 
 #include <QColor>
 #include <QString>
+#include <QWidget>
 
 class QApplication;
 
 // Central de temas do app: paletas Fusion + folha de estilo (QSS)
 // para os modos escuro e claro, com persistencia via QSettings.
 namespace AppTheme {
+
+enum class ThemeMode { Dark, Light, System };
 
 struct Palette {
     QColor bg;             // fundo da janela
@@ -33,10 +36,17 @@ struct Palette {
 
 Palette palette(bool dark);
 QString stylesheet(bool dark);
+ThemeMode currentMode();
+bool effectiveDark();
 
 // Aplica o tema (estilo Fusion + paleta + QSS) e re-polish de todos
 // os widgets. Persiste a escolha em QSettings.
 void apply(bool dark);
+void apply(ThemeMode mode);
+
+// Applies the window hints used by the System mode. Safe on platforms where
+// the window manager does not implement the KDE blur property.
+void applySystemWindowEffects(QWidget* window);
 
 // Tema atual: env ALETHEIA_THEME=dark|light tem prioridade
 // (BG_REMOVER_THEME ainda funciona)

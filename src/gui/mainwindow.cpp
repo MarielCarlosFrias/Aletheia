@@ -161,7 +161,7 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       modelCombo_(new QComboBox),
       modelPathEdit_(new QLineEdit),
       btnOpen_(new QPushButton(TR("Open image"))),
-      btnThemeToggle_(new QPushButton),
+      themeModeCombo_(new QComboBox),
       btnRemove_(new QPushButton(TR("Remove background"))),
       btnSave_(new QPushButton(TR("Save image"))),
       btnCopy_(new QPushButton),
@@ -262,6 +262,7 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
     central->setLayout(mainLayout_);
     central->setObjectName("studioRoot");
     setCentralWidget(central);
+    AppTheme::applySystemWindowEffects(this);
 
     // O tema (paleta Fusion + QSS global) e aplicado por
     // AppTheme::apply() em main.cpp; o botao de tema alterna
@@ -336,6 +337,7 @@ void MainWindow::editingDone()
 void MainWindow::resizeEvent(QResizeEvent* event)
 {
     QMainWindow::resizeEvent(event);
+    AppTheme::applySystemWindowEffects(this);
     zoomDebounce_->start();
 }
 
@@ -960,7 +962,7 @@ void MainWindow::setUiBusy(bool busy)
     btnLoadModel_->setEnabled(true);
     modelCombo_->setEnabled(true);
     modelPathEdit_->setEnabled(true);
-    btnThemeToggle_->setEnabled(true);
+    themeModeCombo_->setEnabled(true);
     btnSave_->setEnabled(!busy);
     btnCopy_->setEnabled(!busy);
     btnCopyTransparent_->setEnabled(!busy);
@@ -1795,12 +1797,17 @@ QWidget* MainWindow::createHeaderBar()
         I18n::code(I18n::lang()));
     langCombo_->setCurrentIndex(activeLanguage >= 0 ? activeLanguage : 0);
     headerLayout->addWidget(langCombo_);
-    btnThemeToggle_->setObjectName("themeToggle");
-    btnThemeToggle_->setToolTip(TR("Toggle light/dark theme"));
-    btnThemeToggle_->setText(AppTheme::isDark()
-        ? TR("☀ Light theme")
-        : TR("☾ Dark theme"));
-    headerLayout->addWidget(btnThemeToggle_);
+    themeModeCombo_->setObjectName("themeModeCombo");
+    themeModeCombo_->setAccessibleName(TR("Theme"));
+    themeModeCombo_->addItem(TR("Dark theme"), "dark");
+    themeModeCombo_->addItem(TR("Light theme"), "light");
+    themeModeCombo_->addItem(TR("System theme"), "system");
+    themeModeCombo_->setToolTip(TR("Application color theme"));
+    const int themeIndex = themeModeCombo_->findData(
+        AppTheme::currentMode() == AppTheme::ThemeMode::Dark ? "dark" :
+        AppTheme::currentMode() == AppTheme::ThemeMode::Light ? "light" : "system");
+    themeModeCombo_->setCurrentIndex(themeIndex >= 0 ? themeIndex : 0);
+    headerLayout->addWidget(themeModeCombo_);
     btnOpen_->setObjectName("openButton");
     btnOpen_->setToolTip(TR("Open image (Ctrl+O)"));
     headerLayout->addWidget(btnOpen_);
@@ -2062,12 +2069,18 @@ void MainWindow::createTabs(QWidget* editorContent)
 
 void MainWindow::connectSignals()
 {
-    connect(btnThemeToggle_,   &QPushButton::clicked,
-            this,              [this]() {
-        const bool dark = AppTheme::toggle();
-        btnThemeToggle_->setText(dark
-            ? TR("☀ Light theme")
-            : TR("☾ Dark theme"));
+    connect(themeModeCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+        const auto mode = themeModeCombo_->itemData(index).toString();
+        const AppTheme::ThemeMode selected = mode == "system"
+            ? AppTheme::ThemeMode::System
+            : mode == "light" ? AppTheme::ThemeMode::Light
+                              : AppTheme::ThemeMode::Dark;
+        AppTheme::apply(selected);
+        QSettings settings("aletheia", "aletheia");
+        settings.setValue("theme/mode", mode);
+        settings.setValue("theme/dark", selected == AppTheme::ThemeMode::Dark);
+        AppTheme::applySystemWindowEffects(this);
     });
     connect(btnOpen_,          &QPushButton::clicked,
             this,              &MainWindow::openImage);
@@ -2281,4 +2294,3 @@ void MainWindow::createMenus()
     viewMenu->addAction(actionShowMaskPreview_);
 
 }
-

@@ -150,7 +150,7 @@ private:
     QComboBox* modelCombo_;
     QLineEdit* modelPathEdit_;
     QPushButton* btnOpen_;
-    QPushButton* btnThemeToggle_;
+    QComboBox* themeModeCombo_;
     QComboBox* langCombo_;
     QPushButton* btnRemove_;
     QPushButton* btnSave_;
