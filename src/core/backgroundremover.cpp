@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QDateTime>
 #include <QProcessEnvironment>
+#include <QSettings>
 #include <QStringList>
 #include <cmath>
 #include <algorithm>
@@ -23,9 +24,16 @@ static constexpr float STD[3]  = {0.229f, 0.224f, 0.225f};
 // provider efetivamente usado (para o log).
 static QString selectProvider(Ort::SessionOptions& opts)
 {
-    QString requested = QProcessEnvironment::systemEnvironment()
-        .value(QStringLiteral("ALETHEIA_PROVIDER"))
-        .toLower().trimmed();
+    const QProcessEnvironment environment =
+        QProcessEnvironment::systemEnvironment();
+    QString requested = environment.value(
+        QStringLiteral("ALETHEIA_PROVIDER")).toLower().trimmed();
+    if (requested.isEmpty()) {
+        requested = QSettings(QStringLiteral("aletheia"),
+                              QStringLiteral("aletheia"))
+            .value(QStringLiteral("runtime/provider"),
+                  QStringLiteral("auto")).toString().toLower().trimmed();
+    }
     if (requested.isEmpty()) requested = QStringLiteral("auto");
 
     // Lista de providers disponiveis neste build do ONNX Runtime.

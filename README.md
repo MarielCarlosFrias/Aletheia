@@ -148,12 +148,19 @@ New languages can be added in `translations/`: embedded JSON dictionaries for ex
 |---|---|---|
 | `ALETHEIA_LANG` | `pt`, `en`, `es` | Interface language |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | ONNX execution provider (GPU if available) |
-| `ALETHEIA_THEME` | `dark`, `light` | GUI theme |
+| `ALETHEIA_THEME` | `dark`, `light`, `system` | GUI theme |
 | `ALETHEIA_NO_UPDATE_CHECK` | any | Disable update check (GUI) |
 | `ALETHEIA_ONNX_DIR` | path | Custom ONNX Runtime directory (build) |
 | `BG_REMOVER_LANG` / `BG_REMOVER_THEME` | (legacy) | Old aliases, still work |
 
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common issues and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the internal pipeline.
+
+The execution provider can also be selected directly in the application header.
+The choice is saved for future sessions and takes effect when the model is next
+loaded; `ALETHEIA_PROVIDER` remains available as an environment override.
+
+While editing a mask, use `[` and `]` to decrease or increase the brush radius.
+The View menu also provides an alpha-only mask preview (`Ctrl+M`).
 
 ---
 

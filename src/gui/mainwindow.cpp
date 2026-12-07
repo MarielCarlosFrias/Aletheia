@@ -162,6 +162,7 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       modelPathEdit_(new QLineEdit),
       btnOpen_(new QPushButton(TR("Open image"))),
       themeModeCombo_(new QComboBox),
+      providerCombo_(new QComboBox),
       btnRemove_(new QPushButton(TR("Remove background"))),
       btnSave_(new QPushButton(TR("Save image"))),
       btnCopy_(new QPushButton),
@@ -963,6 +964,7 @@ void MainWindow::setUiBusy(bool busy)
     modelCombo_->setEnabled(true);
     modelPathEdit_->setEnabled(true);
     themeModeCombo_->setEnabled(true);
+    providerCombo_->setEnabled(!busy);
     btnSave_->setEnabled(!busy);
     btnCopy_->setEnabled(!busy);
     btnCopyTransparent_->setEnabled(!busy);
@@ -1808,6 +1810,20 @@ QWidget* MainWindow::createHeaderBar()
         AppTheme::currentMode() == AppTheme::ThemeMode::Light ? "light" : "system");
     themeModeCombo_->setCurrentIndex(themeIndex >= 0 ? themeIndex : 0);
     headerLayout->addWidget(themeModeCombo_);
+    providerCombo_->setObjectName("providerCombo");
+    providerCombo_->setAccessibleName(TR("Execution provider"));
+    providerCombo_->addItem(TR("Provider: Auto"), "auto");
+    providerCombo_->addItem(TR("Provider: CPU"), "cpu");
+    providerCombo_->addItem(TR("Provider: CUDA"), "cuda");
+    providerCombo_->addItem(TR("Provider: DirectML"), "dml");
+    providerCombo_->addItem(TR("Provider: CoreML"), "coreml");
+    providerCombo_->setToolTip(TR(
+        "Select the ONNX provider. The change applies to the next model load."));
+    const QString configuredProvider = QSettings(
+        "aletheia", "aletheia").value("runtime/provider", "auto").toString();
+    const int providerIndex = providerCombo_->findData(configuredProvider);
+    providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : 0);
+    headerLayout->addWidget(providerCombo_);
     btnOpen_->setObjectName("openButton");
     btnOpen_->setToolTip(TR("Open image (Ctrl+O)"));
     headerLayout->addWidget(btnOpen_);
@@ -2082,6 +2098,15 @@ void MainWindow::connectSignals()
         settings.setValue("theme/dark", selected == AppTheme::ThemeMode::Dark);
         AppTheme::applySystemWindowEffects(this);
     });
+    connect(providerCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+        const QString provider = providerCombo_->itemData(index).toString();
+        QSettings settings("aletheia", "aletheia");
+        settings.setValue("runtime/provider", provider);
+        resetModel();
+        logEdit_->appendPlainText(
+            "[INFO] " + TR("Execution provider changed; model will reload."));
+    });
     connect(btnOpen_,          &QPushButton::clicked,
             this,              &MainWindow::openImage);
     connect(btnRemove_,        &QPushButton::clicked,
@@ -2220,6 +2245,16 @@ void MainWindow::connectSignals()
     auto* scRedoY = new QShortcut(QKeySequence("Ctrl+Y"), this);
     connect(scRedoY, &QShortcut::activated, this, [this]() {
         if (!isBusy_) maskEditCanvas_->redo();
+    });
+    auto* scBrushSmaller = new QShortcut(QKeySequence("["), this);
+    connect(scBrushSmaller, &QShortcut::activated, this, [this]() {
+        if (!isBusy_) brushRadiusSpin_->setValue(
+            qMax(1, brushRadiusSpin_->value() - 1));
+    });
+    auto* scBrushLarger = new QShortcut(QKeySequence("]"), this);
+    connect(scBrushLarger, &QShortcut::activated, this, [this]() {
+        if (!isBusy_) brushRadiusSpin_->setValue(
+            qMin(200, brushRadiusSpin_->value() + 1));
     });
     auto* scZoomIn = new QShortcut(QKeySequence("Ctrl++"), this);
     connect(scZoomIn, &QShortcut::activated, this,

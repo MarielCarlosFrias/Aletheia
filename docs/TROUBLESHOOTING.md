@@ -56,7 +56,7 @@ Na aba Modelos, apague e volte a descarregar — o SHA256 é verificado automati
 |---|---|---|
 | `ALETHEIA_LANG` | `pt`, `en`, `es` | Idioma da interface |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | Execution provider ONNX |
-| `ALETHEIA_THEME` | `dark`, `light` | Tema da GUI |
+| `ALETHEIA_THEME` | `dark`, `light`, `system` | Tema da GUI |
 | `ALETHEIA_NO_UPDATE_CHECK` | (qualquer) | Desativa verificação de updates |
 | `ALETHEIA_ONNX_DIR` | caminho | Diretório do ONNX Runtime (build) |
 | `BG_REMOVER_LANG` / `BG_REMOVER_THEME` | (legacy) | Aliases antigos, ainda funcionam |

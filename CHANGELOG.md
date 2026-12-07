@@ -6,6 +6,17 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ## [Unreleased]
 
+### Adicionado
+
+- Seleção persistente do execution provider (Auto, CPU, CUDA, DirectML e CoreML)
+  no cabeçalho da GUI; a variável `ALETHEIA_PROVIDER` continua a ter prioridade.
+- Atalhos `[` e `]` para ajustar rapidamente o raio do pincel durante a edição.
+
+### Alterado
+
+- Tema `system` documentado nas variáveis de ambiente.
+- Versão de desenvolvimento atualizada para 1.4.4.
+
 ### Corrigido
 
 - **CI (Windows)**: `--archives qtbase,qttools` (vírgula) fazia o `aqt` procurar um
