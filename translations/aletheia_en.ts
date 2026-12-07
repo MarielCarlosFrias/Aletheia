@@ -925,6 +925,16 @@ or use the quick buttons below</translation>
     <source>Paste from clipboard (Ctrl+V)</source>
     <translation>Paste from clipboard (Ctrl+V)</translation>
   </message>
+  <message>
+    <location filename="src/gui/emptystatecard.cpp" line="66"/>
+    <source>Manage models</source>
+    <translation>Manage models</translation>
+  </message>
+  <message>
+    <location filename="src/gui/emptystatecard.cpp" line="69"/>
+    <source>Download or verify an ONNX model</source>
+    <translation>Download or verify an ONNX model</translation>
+  </message>
 </context>
 <context>
   <name>src/gui/helpwidget.cpp</name>
@@ -1365,36 +1375,36 @@ or use the quick buttons below</translation>
     <translation>Preserve metadata (EXIF)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="384"/>
+    <location filename="src/gui/mainwindow.cpp" line="391"/>
     <source>(empty)</source>
     <translation>(empty)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="396"/>
+    <location filename="src/gui/mainwindow.cpp" line="403"/>
     <source>Clear list</source>
     <translation>Clear list</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="412"/>
+    <location filename="src/gui/mainwindow.cpp" line="419"/>
     <source>The file no longer exists:
 </source>
     <translation>The file no longer exists:
 </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="421"/>
+    <location filename="src/gui/mainwindow.cpp" line="428"/>
     <source>Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)</source>
     <translation>Images (*.png *.jpg *.jpeg *.bmp *.webp *.tiff)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="432"/>
+    <location filename="src/gui/mainwindow.cpp" line="439"/>
     <source>Could not load:
 </source>
     <translation>Could not load:
 </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="437"/>
+    <location filename="src/gui/mainwindow.cpp" line="444"/>
     <source>
 
 The .%1 format requires the 'qt6-image-formats-plugins' package (HEIC/AVIF/WebP).</source>
@@ -1403,740 +1413,740 @@ The .%1 format requires the 'qt6-image-formats-plugins' package (HEIC/AVIF/WebP)
 The .%1 format requires the 'qt6-image-formats-plugins' package (HEIC/AVIF/WebP).</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="451"/>
+    <location filename="src/gui/mainwindow.cpp" line="458"/>
     <source>Large image</source>
     <translation>Large image</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="452"/>
+    <location filename="src/gui/mainwindow.cpp" line="459"/>
     <source>This image is %1 MP. Processing may be slow and use a lot of RAM. Consider resizing it first.</source>
     <translation>This image is %1 MP. Processing may be slow and use a lot of RAM. Consider resizing it first.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="488"/>
+    <location filename="src/gui/mainwindow.cpp" line="495"/>
     <source>Loaded: </source>
     <translation>Loaded: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="494"/>
+    <location filename="src/gui/mainwindow.cpp" line="501"/>
     <source>Load ONNX model</source>
     <translation>Load ONNX model</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="509"/>
+    <location filename="src/gui/mainwindow.cpp" line="516"/>
     <source>Model set: </source>
     <translation>Model set: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="520"/>
+    <location filename="src/gui/mainwindow.cpp" line="527"/>
     <source>Preloading model...</source>
     <translation>Preloading model...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="543"/>
+    <location filename="src/gui/mainwindow.cpp" line="550"/>
     <source>Choose background color</source>
     <translation>Choose background color</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="555"/>
+    <location filename="src/gui/mainwindow.cpp" line="562"/>
     <source>Choose background image</source>
     <translation>Choose background image</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="573"/>
+    <location filename="src/gui/mainwindow.cpp" line="580"/>
     <source>Open an image first.</source>
     <translation>Open an image first.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="580"/>
+    <location filename="src/gui/mainwindow.cpp" line="587"/>
     <source>Cancellation requested.</source>
     <translation>Cancellation requested.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="589"/>
+    <location filename="src/gui/mainwindow.cpp" line="596"/>
     <source>Batch cancellation requested.</source>
     <translation>Batch cancellation requested.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="601"/>
+    <location filename="src/gui/mainwindow.cpp" line="608"/>
     <source>Removing background...</source>
     <translation>Removing background...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="630"/>
+    <location filename="src/gui/mainwindow.cpp" line="637"/>
     <source>Result from a previous image ignored.</source>
     <translation>Result from a previous image ignored.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="644"/>
+    <location filename="src/gui/mainwindow.cpp" line="651"/>
     <source>Failed to remove the background:
 </source>
     <translation>Failed to remove the background:
 </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="663"/>
+    <location filename="src/gui/mainwindow.cpp" line="670"/>
     <source>Background removed.</source>
     <translation>Background removed.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="685"/>
+    <location filename="src/gui/mainwindow.cpp" line="692"/>
     <source>Remove the background first.</source>
     <translation>Remove the background first.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="710"/>
+    <location filename="src/gui/mainwindow.cpp" line="717"/>
     <source>Extension adjusted to the chosen format: </source>
     <translation>Extension adjusted to the chosen format: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="716"/>
+    <location filename="src/gui/mainwindow.cpp" line="723"/>
     <source>Format %1 is not supported by this Qt installation (on Linux install the 'qt6-image-formats-plugins' package). Use PNG instead.</source>
     <translation>Format %1 is not supported by this Qt installation (on Linux install the 'qt6-image-formats-plugins' package). Use PNG instead.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="730"/>
+    <location filename="src/gui/mainwindow.cpp" line="737"/>
     <source>Alpha-less format: white background applied on save.</source>
     <translation>Alpha-less format: white background applied on save.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="744"/>
+    <location filename="src/gui/mainwindow.cpp" line="751"/>
     <source>Processing image for save...</source>
     <translation>Processing image for save...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="776"/>
+    <location filename="src/gui/mainwindow.cpp" line="783"/>
     <source>Could not save:
 </source>
     <translation>Could not save:
 </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="780"/>
+    <location filename="src/gui/mainwindow.cpp" line="787"/>
     <source>OK</source>
     <translation>OK</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="781"/>
+    <location filename="src/gui/mainwindow.cpp" line="788"/>
     <source>Saved:
 </source>
     <translation>Saved:
 </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="783"/>
+    <location filename="src/gui/mainwindow.cpp" line="790"/>
     <source>Image saved: </source>
     <translation>Image saved: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="826"/>
+    <location filename="src/gui/mainwindow.cpp" line="833"/>
     <source>Result copied to the clipboard.</source>
     <translation>Result copied to the clipboard.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="835"/>
+    <location filename="src/gui/mainwindow.cpp" line="842"/>
     <source>Failed to encode PNG for clipboard.</source>
     <translation>Failed to encode PNG for clipboard.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="842"/>
+    <location filename="src/gui/mainwindow.cpp" line="849"/>
     <source>Transparent PNG copied to clipboard.</source>
     <translation>Transparent PNG copied to clipboard.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="913"/>
+    <location filename="src/gui/mainwindow.cpp" line="920"/>
     <source>⬆ &lt;a href="%1" style="color:#102217;"&gt;New version %2 available — click to open releases&lt;/a&gt;</source>
     <translation>⬆ &lt;a href="%1" style="color:#102217;"&gt;New version %2 available — click to open releases&lt;/a&gt;</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="946"/>
+    <location filename="src/gui/mainwindow.cpp" line="953"/>
     <source>Cancel processing</source>
     <translation>Cancel processing</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="948"/>
+    <location filename="src/gui/mainwindow.cpp" line="955"/>
     <source>Cancels the current operation</source>
     <translation>Cancels the current operation</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1033"/>
+    <location filename="src/gui/mainwindow.cpp" line="1040"/>
     <source>U²-Netp — fast (~5 MB)</source>
     <translation>U²-Netp — fast (~5 MB)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1035"/>
+    <location filename="src/gui/mainwindow.cpp" line="1042"/>
     <source>U²-Net  — quality (~176 MB)</source>
     <translation>U²-Net  — quality (~176 MB)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1062"/>
+    <location filename="src/gui/mainwindow.cpp" line="1069"/>
     <source>Custom path</source>
     <translation>Custom path</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1085"/>
+    <location filename="src/gui/mainwindow.cpp" line="1092"/>
     <source>Finishing processing before closing...</source>
     <translation>Finishing processing before closing...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1165"/>
+    <location filename="src/gui/mainwindow.cpp" line="1172"/>
     <source>Multiple items dropped; opening the first.</source>
     <translation>Multiple items dropped; opening the first.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1174"/>
+    <location filename="src/gui/mainwindow.cpp" line="1181"/>
     <source>Batch folder: </source>
     <translation>Batch folder: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1236"/>
+    <location filename="src/gui/mainwindow.cpp" line="1243"/>
     <source>Pasted from clipboard</source>
     <translation>Pasted from clipboard</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1244"/>
+    <location filename="src/gui/mainwindow.cpp" line="1251"/>
     <source>Image pasted from clipboard.</source>
     <translation>Image pasted from clipboard.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1260"/>
+    <location filename="src/gui/mainwindow.cpp" line="1267"/>
     <source>Clipboard</source>
     <translation>Clipboard</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1261"/>
+    <location filename="src/gui/mainwindow.cpp" line="1268"/>
     <source>No image found in the clipboard.</source>
     <translation>No image found in the clipboard.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1288"/>
+    <location filename="src/gui/mainwindow.cpp" line="1295"/>
     <source>No empty border to crop.</source>
     <translation>No empty border to crop.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1297"/>
+    <location filename="src/gui/mainwindow.cpp" line="1304"/>
     <source>Auto-crop applied</source>
     <translation>Auto-crop applied</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1380"/>
+    <location filename="src/gui/mainwindow.cpp" line="1387"/>
     <source>Target color to remove (%1)</source>
     <translation>Target color to remove (%1)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1400"/>
+    <location filename="src/gui/mainwindow.cpp" line="1407"/>
     <source>Sticker outline color (%1)</source>
     <translation>Sticker outline color (%1)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1407"/>
+    <location filename="src/gui/mainwindow.cpp" line="1414"/>
     <source>Choose outline color</source>
     <translation>Choose outline color</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1424"/>
+    <location filename="src/gui/mainwindow.cpp" line="1431"/>
     <source>Choose background color to remove</source>
     <translation>Choose background color to remove</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1436"/>
+    <location filename="src/gui/mainwindow.cpp" line="1443"/>
     <source>Corner color detected: </source>
     <translation>Corner color detected: </translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1509"/>
+    <location filename="src/gui/mainwindow.cpp" line="1516"/>
     <source>Color removal completed</source>
     <translation>Color removal completed</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1510"/>
+    <location filename="src/gui/mainwindow.cpp" line="1517"/>
     <source>Color</source>
     <translation>Color</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1512"/>
+    <location filename="src/gui/mainwindow.cpp" line="1519"/>
     <source>Tolerance</source>
     <translation>Tolerance</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1515"/>
+    <location filename="src/gui/mainwindow.cpp" line="1522"/>
     <source>Color removal failed.</source>
     <translation>Color removal failed.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1566"/>
+    <location filename="src/gui/mainwindow.cpp" line="1573"/>
     <source>Custom</source>
     <translation>Custom</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1567"/>
+    <location filename="src/gui/mainwindow.cpp" line="1574"/>
     <source>Standard (Transparent)</source>
     <translation>Standard (Transparent)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1568"/>
+    <location filename="src/gui/mainwindow.cpp" line="1575"/>
     <source>E-commerce (White + Shadow)</source>
     <translation>E-commerce (White + Shadow)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1569"/>
+    <location filename="src/gui/mainwindow.cpp" line="1576"/>
     <source>Sticker (White Outline)</source>
     <translation>Sticker (White Outline)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1570"/>
+    <location filename="src/gui/mainwindow.cpp" line="1577"/>
     <source>Portrait (Blurred Background)</source>
     <translation>Portrait (Blurred Background)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1573"/>
+    <location filename="src/gui/mainwindow.cpp" line="1580"/>
     <source>Transparent</source>
     <translation>Transparent</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1575"/>
+    <location filename="src/gui/mainwindow.cpp" line="1582"/>
     <source>White</source>
     <translation>White</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1577"/>
+    <location filename="src/gui/mainwindow.cpp" line="1584"/>
     <source>Black</source>
     <translation>Black</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1578"/>
+    <location filename="src/gui/mainwindow.cpp" line="1585"/>
     <source>Custom...</source>
     <translation>Custom...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1579"/>
+    <location filename="src/gui/mainwindow.cpp" line="1586"/>
     <source>Original blur (Portrait)</source>
     <translation>Original blur (Portrait)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1580"/>
+    <location filename="src/gui/mainwindow.cpp" line="1587"/>
     <source>Background image...</source>
     <translation>Background image...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1584"/>
+    <location filename="src/gui/mainwindow.cpp" line="1591"/>
     <source>Restore</source>
     <translation>Restore</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1585"/>
+    <location filename="src/gui/mainwindow.cpp" line="1592"/>
     <source>Erase</source>
     <translation>Erase</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1596"/>
+    <location filename="src/gui/mainwindow.cpp" line="1603"/>
     <source>Edge refinement intensity</source>
     <translation>Edge refinement intensity</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1603"/>
+    <location filename="src/gui/mainwindow.cpp" line="1610"/>
     <source>Sticker outline color</source>
     <translation>Sticker outline color</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1622"/>
+    <location filename="src/gui/mainwindow.cpp" line="1629"/>
     <source>JPEG and WebP quality</source>
     <translation>JPEG and WebP quality</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1625"/>
+    <location filename="src/gui/mainwindow.cpp" line="1632"/>
     <source>PNG compression level (0 none, 9 maximum)</source>
     <translation>PNG compression level (0 none, 9 maximum)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1627"/>
+    <location filename="src/gui/mainwindow.cpp" line="1634"/>
     <source>Copy EXIF, GPS and text metadata to JPEG and PNG</source>
     <translation>Copy EXIF, GPS and text metadata to JPEG and PNG</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1631"/>
+    <location filename="src/gui/mainwindow.cpp" line="1638"/>
     <source>Original</source>
     <translation>Original</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1635"/>
+    <location filename="src/gui/mainwindow.cpp" line="1642"/>
     <source>0°</source>
     <translation>0°</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1636"/>
+    <location filename="src/gui/mainwindow.cpp" line="1643"/>
     <source>90°</source>
     <translation>90°</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1637"/>
+    <location filename="src/gui/mainwindow.cpp" line="1644"/>
     <source>180°</source>
     <translation>180°</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1638"/>
+    <location filename="src/gui/mainwindow.cpp" line="1645"/>
     <source>270°</source>
     <translation>270°</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1644"/>
+    <location filename="src/gui/mainwindow.cpp" line="1651"/>
     <source>Removes background color from semi-transparent edges</source>
     <translation>Removes background color from semi-transparent edges</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1655"/>
+    <location filename="src/gui/mainwindow.cpp" line="1662"/>
     <source>Crops transparent empty space around the object</source>
     <translation>Crops transparent empty space around the object</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1656"/>
+    <location filename="src/gui/mainwindow.cpp" line="1663"/>
     <source>Click and drag to drop the PNG into Photoshop, Telegram or folder</source>
     <translation>Click and drag to drop the PNG into Photoshop, Telegram or folder</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1665"/>
+    <location filename="src/gui/mainwindow.cpp" line="1672"/>
     <source>Processing log...</source>
     <translation>Processing log...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1700"/>
+    <location filename="src/gui/mainwindow.cpp" line="1707"/>
     <source>Processing progress</source>
     <translation>Processing progress</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1702"/>
+    <location filename="src/gui/mainwindow.cpp" line="1709"/>
     <source>Processing...</source>
     <translation>Processing...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1717"/>
+    <location filename="src/gui/mainwindow.cpp" line="1724"/>
     <source>Result (editable mask)</source>
     <translation>Result (editable mask)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1719"/>
+    <location filename="src/gui/mainwindow.cpp" line="1726"/>
     <source>Click to restore or erase areas of the mask.</source>
     <translation>Click to restore or erase areas of the mask.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1723"/>
+    <location filename="src/gui/mainwindow.cpp" line="1730"/>
     <source>Brush mode</source>
     <translation>Brush mode</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1724"/>
+    <location filename="src/gui/mainwindow.cpp" line="1731"/>
     <source>Brush radius</source>
     <translation>Brush radius</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1726"/>
+    <location filename="src/gui/mainwindow.cpp" line="1733"/>
     <source>Undo (Ctrl+Z)</source>
     <translation>Undo (Ctrl+Z)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1728"/>
+    <location filename="src/gui/mainwindow.cpp" line="1735"/>
     <source>Redo (Ctrl+Y)</source>
     <translation>Redo (Ctrl+Y)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1733"/>
+    <location filename="src/gui/mainwindow.cpp" line="1740"/>
     <source>Copy result</source>
     <translation>Copy result</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1735"/>
+    <location filename="src/gui/mainwindow.cpp" line="1742"/>
     <source>Copy transparent PNG</source>
     <translation>Copy transparent PNG</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1737"/>
+    <location filename="src/gui/mainwindow.cpp" line="1744"/>
     <source>Browse model...</source>
     <translation>Browse model...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1739"/>
+    <location filename="src/gui/mainwindow.cpp" line="1746"/>
     <source>Auto-crop</source>
     <translation>Auto-crop</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1744"/>
+    <location filename="src/gui/mainwindow.cpp" line="1751"/>
     <source>Target color to remove</source>
     <translation>Target color to remove</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1748"/>
+    <location filename="src/gui/mainwindow.cpp" line="1755"/>
     <source>Removal method</source>
     <translation>Removal method</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1750"/>
+    <location filename="src/gui/mainwindow.cpp" line="1757"/>
     <source>Color tolerance</source>
     <translation>Color tolerance</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1752"/>
+    <location filename="src/gui/mainwindow.cpp" line="1759"/>
     <source>Background on save</source>
     <translation>Background on save</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1753"/>
+    <location filename="src/gui/mainwindow.cpp" line="1760"/>
     <source>Preset</source>
     <translation>Preset</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1754"/>
+    <location filename="src/gui/mainwindow.cpp" line="1761"/>
     <source>Format</source>
     <translation>Format</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1756"/>
+    <location filename="src/gui/mainwindow.cpp" line="1763"/>
     <source>Choose between AI (neural network) or Color/Chroma Key (Pixel Art)</source>
     <translation>Choose between AI (neural network) or Color/Chroma Key (Pixel Art)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1778"/>
+    <location filename="src/gui/mainwindow.cpp" line="1785"/>
     <source>Local background editor</source>
     <translation>Local background editor</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1786"/>
+    <location filename="src/gui/mainwindow.cpp" line="1793"/>
     <source>Language</source>
     <translation>Language</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1797"/>
+    <location filename="src/gui/mainwindow.cpp" line="1804"/>
     <source>Language (applies after restarting the app)</source>
     <translation>Language (applies after restarting the app)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1803"/>
+    <location filename="src/gui/mainwindow.cpp" line="1810"/>
     <source>Theme</source>
     <translation>Theme</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1804"/>
+    <location filename="src/gui/mainwindow.cpp" line="1811"/>
     <source>Dark theme</source>
     <translation>Dark theme</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1805"/>
+    <location filename="src/gui/mainwindow.cpp" line="1812"/>
     <source>Light theme</source>
     <translation>Light theme</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1806"/>
+    <location filename="src/gui/mainwindow.cpp" line="1813"/>
     <source>System theme</source>
     <translation>System theme</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1807"/>
+    <location filename="src/gui/mainwindow.cpp" line="1814"/>
     <source>Application color theme</source>
     <translation>Application color theme</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1814"/>
+    <location filename="src/gui/mainwindow.cpp" line="1821"/>
     <source>Execution provider</source>
     <translation>Execution provider</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1815"/>
+    <location filename="src/gui/mainwindow.cpp" line="1822"/>
     <source>Provider: Auto</source>
     <translation>Provider: Auto</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1816"/>
+    <location filename="src/gui/mainwindow.cpp" line="1823"/>
     <source>Provider: CPU</source>
     <translation>Provider: CPU</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1817"/>
+    <location filename="src/gui/mainwindow.cpp" line="1824"/>
     <source>Provider: CUDA</source>
     <translation>Provider: CUDA</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1818"/>
+    <location filename="src/gui/mainwindow.cpp" line="1825"/>
     <source>Provider: DirectML</source>
     <translation>Provider: DirectML</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1819"/>
+    <location filename="src/gui/mainwindow.cpp" line="1826"/>
     <source>Provider: CoreML</source>
     <translation>Provider: CoreML</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1820"/>
+    <location filename="src/gui/mainwindow.cpp" line="1827"/>
     <source>Select the ONNX provider. The change applies to the next model load.</source>
     <translation>Select the ONNX provider. The change applies to the next model load.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1837"/>
+    <location filename="src/gui/mainwindow.cpp" line="1844"/>
     <source>The language will be applied after restarting Aletheia.</source>
     <translation>The language will be applied after restarting Aletheia.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1858"/>
+    <location filename="src/gui/mainwindow.cpp" line="1865"/>
     <source>Result</source>
     <translation>Result</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1889"/>
+    <location filename="src/gui/mainwindow.cpp" line="1896"/>
     <source>Compare</source>
     <translation>Compare</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1892"/>
+    <location filename="src/gui/mainwindow.cpp" line="1899"/>
     <source>Compare before and after</source>
     <translation>Compare before and after</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1895"/>
+    <location filename="src/gui/mainwindow.cpp" line="1902"/>
     <source>Drag the divider to see before/after (disables the brush)</source>
     <translation>Drag the divider to see before/after (disables the brush)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1901"/>
+    <location filename="src/gui/mainwindow.cpp" line="1908"/>
     <source>Before/after comparison enabled.</source>
     <translation>Before/after comparison enabled.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1902"/>
+    <location filename="src/gui/mainwindow.cpp" line="1909"/>
     <source>Comparison disabled.</source>
     <translation>Comparison disabled.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1905"/>
+    <location filename="src/gui/mainwindow.cpp" line="1912"/>
     <source>Edit the mask on the result</source>
     <translation>Edit the mask on the result</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1910"/>
+    <location filename="src/gui/mainwindow.cpp" line="1917"/>
     <source>Zoom out</source>
     <translation>Zoom out</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1912"/>
+    <location filename="src/gui/mainwindow.cpp" line="1919"/>
     <source>Zoom out result (Ctrl + mouse wheel)</source>
     <translation>Zoom out result (Ctrl + mouse wheel)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1915"/>
+    <location filename="src/gui/mainwindow.cpp" line="1922"/>
     <source>Zoom in</source>
     <translation>Zoom in</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1917"/>
+    <location filename="src/gui/mainwindow.cpp" line="1924"/>
     <source>Zoom in result (Ctrl + mouse wheel)</source>
     <translation>Zoom in result (Ctrl + mouse wheel)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1918"/>
+    <location filename="src/gui/mainwindow.cpp" line="1925"/>
     <source>Fit</source>
     <translation>Fit</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1921"/>
+    <location filename="src/gui/mainwindow.cpp" line="1928"/>
     <source>Fit result to the workspace (Ctrl+0)</source>
     <translation>Fit result to the workspace (Ctrl+0)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1939"/>
+    <location filename="src/gui/mainwindow.cpp" line="1946"/>
     <source>Latest status message</source>
     <translation>Latest status message</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1945"/>
+    <location filename="src/gui/mainwindow.cpp" line="1952"/>
     <source>Copy result to clipboard (Ctrl+C or Ctrl+Shift+C)</source>
     <translation>Copy result to clipboard (Ctrl+C or Ctrl+Shift+C)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1946"/>
+    <location filename="src/gui/mainwindow.cpp" line="1953"/>
     <source>Copy</source>
     <translation>Copy</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="1950"/>
+    <location filename="src/gui/mainwindow.cpp" line="1957"/>
     <source>Copy transparent PNG to clipboard</source>
     <translation>Copy transparent PNG to clipboard</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2035"/>
+    <location filename="src/gui/mainwindow.cpp" line="2042"/>
     <source>Editor</source>
     <translation>Editor</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2064"/>
+    <location filename="src/gui/mainwindow.cpp" line="2071"/>
     <source>Batch finished with errors</source>
     <translation>Batch finished with errors</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2065"/>
+    <location filename="src/gui/mainwindow.cpp" line="2072"/>
     <source>Processed: %1 OK, %2 failed.
 See the log for details.</source>
     <translation>Processed: %1 OK, %2 failed.
 See the log for details.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2069"/>
+    <location filename="src/gui/mainwindow.cpp" line="2076"/>
     <source>Batch completed</source>
     <translation>Batch completed</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2070"/>
+    <location filename="src/gui/mainwindow.cpp" line="2077"/>
     <source>%1 images processed successfully.</source>
     <translation>%1 images processed successfully.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2075"/>
+    <location filename="src/gui/mainwindow.cpp" line="2082"/>
     <source>Batch</source>
     <translation>Batch</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2077"/>
+    <location filename="src/gui/mainwindow.cpp" line="2084"/>
     <source>Models</source>
     <translation>Models</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2078"/>
+    <location filename="src/gui/mainwindow.cpp" line="2085"/>
     <source>Help</source>
     <translation>Help</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2108"/>
+    <location filename="src/gui/mainwindow.cpp" line="2115"/>
     <source>Execution provider changed; model will reload.</source>
     <translation>Execution provider changed; model will reload.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2308"/>
+    <location filename="src/gui/mainwindow.cpp" line="2315"/>
     <source>Show alpha mask</source>
     <translation>Show alpha mask</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2311"/>
+    <location filename="src/gui/mainwindow.cpp" line="2318"/>
     <source>Toggle alpha mask visualization (alpha-only)</source>
     <translation>Toggle alpha mask visualization (alpha-only)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2317"/>
+    <location filename="src/gui/mainwindow.cpp" line="2324"/>
     <source>File</source>
     <translation>File</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2318"/>
+    <location filename="src/gui/mainwindow.cpp" line="2325"/>
     <source>Open...</source>
     <translation>Open...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2321"/>
+    <location filename="src/gui/mainwindow.cpp" line="2328"/>
     <source>Open recent</source>
     <translation>Open recent</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2323"/>
+    <location filename="src/gui/mainwindow.cpp" line="2330"/>
     <source>Quit</source>
     <translation>Quit</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2328"/>
+    <location filename="src/gui/mainwindow.cpp" line="2335"/>
     <source>View</source>
     <translation>View</translation>
   </message>

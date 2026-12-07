@@ -63,8 +63,16 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     btnPaste->setCursor(Qt::PointingHandCursor);
     connect(btnPaste, &QPushButton::clicked, this, &EmptyStateCard::pasteRequested);
 
+    auto* btnModels = new QPushButton(TR("Manage models"));
+    btnModels->setObjectName(QStringLiteral("dropZoneModelsBtn"));
+    btnModels->setCursor(Qt::PointingHandCursor);
+    btnModels->setToolTip(TR("Download or verify an ONNX model"));
+    connect(btnModels, &QPushButton::clicked,
+            this, &EmptyStateCard::modelsRequested);
+
     btnRow->addWidget(btnPick);
     btnRow->addWidget(btnPaste);
+    btnRow->addWidget(btnModels);
 
     cardLayout->addWidget(iconLabel);
     cardLayout->addWidget(titleLabel);

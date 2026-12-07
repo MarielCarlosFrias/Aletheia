@@ -14,4 +14,5 @@ public:
 signals:
     void openRequested();
     void pasteRequested();
+    void modelsRequested();
 };

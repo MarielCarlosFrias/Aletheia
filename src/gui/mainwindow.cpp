@@ -316,6 +316,13 @@ QWidget* MainWindow::createEmptyStateWidget()
             this, &MainWindow::openImage);
     connect(card, &EmptyStateCard::pasteRequested,
             this, &MainWindow::pasteImageFromClipboard);
+    connect(card, &EmptyStateCard::modelsRequested,
+            this, [this]() {
+        if (mainTabs_ && modelManager_) {
+            const int index = mainTabs_->indexOf(modelManager_);
+            if (index >= 0) mainTabs_->setCurrentIndex(index);
+        }
+    });
     outerLayout->addWidget(card, 0, Qt::AlignCenter);
     return container;
 }
