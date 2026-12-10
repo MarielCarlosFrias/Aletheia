@@ -164,7 +164,9 @@ BatchProcessor::Result BatchProcessor::processDirectory(
                         } else {
                             cutout = modelCheck->removeBackground(img);
                         }
-                        QImage processed = ImagePostProcessor::apply(cutout, options_);
+                        // original (img) e necessario para o fundo
+                        // desfoqueado (BgBlurredOriginal) funcionar aqui.
+                        QImage processed = ImagePostProcessor::apply(cutout, options_, img);
                         QString saveError;
                         if (!ImagePostProcessor::saveImage(
                                 processed, entry.outputPath, options_,
@@ -340,7 +342,7 @@ BatchProcessor::Result BatchProcessor::processFile(
         }
 
         const QImage processed =
-            ImagePostProcessor::apply(cutout, options_);
+            ImagePostProcessor::apply(cutout, options_, image);
         QString saveError;
         if (!ImagePostProcessor::saveImage(
                 processed, outputPath, options_, inputPath, &saveError)) {

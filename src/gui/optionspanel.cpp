@@ -12,8 +12,49 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSettings>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+namespace {
+// Inspector responsivo: nenhum controlo pode forçar largura mínima,
+// senao a area de rolagem ganha scroll horizontal e os campos do lado
+// direito ficam recortados. Campos encolhem (Expanding) e embrulham
+// para a linha seguinte (WrapLongRows) em vez de transbordar.
+void makeShrinkable(QWidget* root)
+{
+    root->setMinimumWidth(0);
+    const QList<QWidget*> all = root->findChildren<QWidget*>();
+    for (QWidget* w : all) {
+        w->setMinimumWidth(0);
+        if (qobject_cast<QSpinBox*>(w) || qobject_cast<QDoubleSpinBox*>(w)
+            || qobject_cast<QComboBox*>(w) || qobject_cast<QLineEdit*>(w)
+            || qobject_cast<QPushButton*>(w)) {
+            // Ignored (e nao Expanding): so assim o layout ignora o
+            // sizeHint do texto — em PT, "Arrastar resultado" ou nomes
+            // de combo longos forcavam ~420px e recortavam o painel.
+            w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        } else if (qobject_cast<QCheckBox*>(w)) {
+            w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        }
+    }
+}
+
+// Persiste a abertura/fechadura de uma secção colapsável por chave.
+void persistExpanded(CollapsibleSection* section, const QString& key)
+{
+    const QString settingsKey = QString("inspector/section/%1/expanded").arg(key);
+    QSettings settings("aletheia", "aletheia");
+    if (settings.contains(settingsKey))
+        section->setExpanded(settings.value(settingsKey).toBool());
+    QObject::connect(section, &CollapsibleSection::expandedChanged,
+                     section, [settingsKey](bool expanded) {
+        QSettings settings("aletheia", "aletheia");
+        settings.setValue(settingsKey, expanded);
+    });
+}
+} // namespace
 
 QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
                                       int noiseThreshold,
@@ -23,7 +64,7 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     inspector->setObjectName("inspector");
     auto* inspectorLayout = new QVBoxLayout(inspector);
     inspectorLayout->setContentsMargins(12, 12, 12, 12);
-    inspectorLayout->setSpacing(4);
+    inspectorLayout->setSpacing(8);
 
     // O inspector passa a ter seccoes colapsaveis: a principal (acao
     // de remover) comeca aberta; as restantes comecam fechadas para o
@@ -31,6 +72,7 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     auto* secRemove = new CollapsibleSection(
         TR("Remove background"), true, parent);
     auto* secRemoveLayout = secRemove->contentLayout();
+    persistExpanded(secRemove, "remove");
 
     w.removalMethodCombo->addItem(TR("🧠 AI (Neural network)"));
     w.removalMethodCombo->addItem(TR("🎨 Color / Chroma Key (Pixel Art)"));
@@ -41,8 +83,9 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     aiLayout->setContentsMargins(0, 0, 0, 0);
     aiLayout->setSpacing(7);
     auto* modelForm = new QFormLayout;
+    modelForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     modelForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    modelForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    modelForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
     modelForm->addRow(TR("Model"), w.modelCombo);
     auto* modelPathLayout = new QHBoxLayout;
     modelPathLayout->addWidget(w.modelPathEdit);
@@ -59,17 +102,24 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     colorLayout->setContentsMargins(0, 0, 0, 0);
     colorLayout->setSpacing(7);
     auto* colorForm = new QFormLayout;
+    colorForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     colorForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    colorForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    colorForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
 
-    auto* keyColorRow = new QHBoxLayout;
+    // Duas linhas: amostra da cor (hex visivel) e, abaixo, Detetar +
+    // conta-gotas (Escolher) lado a lado. Numa linha so, os tres
+    // botoes nao cabiam em paineis estreitos.
     w.btnKeyColorSample->setObjectName("colorPickerButton");
     w.btnKeyColorSample->setCursor(Qt::PointingHandCursor);
     w.btnKeyColorSample->setToolTip(TR("Click to choose the color to be removed"));
     w.btnAutoDetectKeyColor->setToolTip(TR("Detects the dominant color in image corners"));
+    auto* keyColorRow = new QHBoxLayout;
     keyColorRow->addWidget(w.btnKeyColorSample, 1);
-    keyColorRow->addWidget(w.btnAutoDetectKeyColor);
     colorForm->addRow(TR("Target color"), keyColorRow);
+    auto* keyColorActionsRow = new QHBoxLayout;
+    keyColorActionsRow->addWidget(w.btnAutoDetectKeyColor, 1);
+    if (w.pickKeyColorFromImage) keyColorActionsRow->addWidget(w.pickKeyColorFromImage, 1);
+    colorForm->addRow(keyColorActionsRow);
 
     w.colorToleranceSpin->setRange(0, 100);
     w.colorToleranceSpin->setValue(0);
@@ -101,8 +151,10 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     auto* secOutput = new CollapsibleSection(
         TR("Output adjustments"), false, parent);
     auto* secOutputLayout = secOutput->contentLayout();
+    persistExpanded(secOutput, "output");
     auto* outputForm = new QFormLayout;
-    outputForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    outputForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    outputForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
     outputForm->addRow(TR("Preset"), w.presetCombo);
     outputForm->addRow(TR("Background on save"),
                        w.bgColorCombo);
@@ -126,6 +178,8 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     sizeRow->addWidget(w.outputHeightSpin);
     outputForm->addRow(TR("Final size"), sizeRow);
     outputForm->addRow(TR("Rotation"), w.rotationCombo);
+    if (w.flipH) outputForm->addRow(w.flipH);
+    if (w.flipV) outputForm->addRow(w.flipV);
     auto* qualitySpin = w.exportQualitySpin;
     auto* compressionSpin = w.pngCompressionSpin;
     const auto updateQualityControls = [qualitySpin, compressionSpin](int index) {
@@ -215,8 +269,10 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
         TR("Actions and Retouch"),
         false, parent);
     auto* secManualLayout = secManual->contentLayout();
+    persistExpanded(secManual, "manual");
     auto* brushForm = new QFormLayout;
-    brushForm->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    brushForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    brushForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
     brushForm->addRow(TR("Brush"), w.brushModeCombo);
     brushForm->addRow(TR("Size"), w.brushRadiusSpin);
     secManualLayout->addLayout(brushForm);
@@ -228,6 +284,7 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     actionRow->addWidget(w.btnAutoCrop);
     actionRow->addWidget(w.btnDragOut);
     secManualLayout->addLayout(actionRow);
+    if (w.revertOriginal) secManualLayout->addWidget(w.revertOriginal);
     auto* brushHint = new QLabel(TR("After removing the background, use the brush to touch up details, auto-crop or drag the result."));
     brushHint->setObjectName("inspectorHint");
     brushHint->setWordWrap(true);
@@ -235,17 +292,38 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     inspectorLayout->addWidget(secManual);
     inspectorLayout->addStretch();
 
-    // O inspector vive dentro de uma area rolavel: com janelas baixas
-    // ele roda em vez de cortar os campos dos formularios. Largura
-    // mínima de 320px garante que os formularios (label + spinbox)
-    // nao ficam cortados; o splitter pode esticar ate 360px.
+    inspector->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    makeShrinkable(inspector);
+
+    // Excecao ao Ignored geral: a fila da cor alvo precisa dos tres
+    // botoes visiveis (amostra, Detetar, Escolher/conta-gotas). Com
+    // Ignored, Detetar/Escolher encolhiam para largura zero e a
+    // ferramenta de escolher a cor na imagem desaparecia.
+    if (w.btnKeyColorSample) {
+        w.btnKeyColorSample->setSizePolicy(QSizePolicy::Preferred,
+                                           QSizePolicy::Preferred);
+        w.btnKeyColorSample->setMinimumWidth(68);
+    }
+    if (w.btnAutoDetectKeyColor) {
+        w.btnAutoDetectKeyColor->setSizePolicy(QSizePolicy::Expanding,
+                                               QSizePolicy::Preferred);
+    }
+    if (w.pickKeyColorFromImage) {
+        w.pickKeyColorFromImage->setSizePolicy(QSizePolicy::Expanding,
+                                               QSizePolicy::Preferred);
+    }
+
+    // O inspector vive dentro de uma area rolavel VERTICAL: rola em vez
+    // de cortar os campos dos formularios. Rolagem horizontal desligada
+    // de vez — os controlos encolhem (makeShrinkable) e as linhas longas
+    // embrulham; o utilizador pode alargar pelo divisor ate 520px.
     auto* inspectorScroll = new QScrollArea(parent);
     inspectorScroll->setObjectName("inspectorScroll");
     inspectorScroll->setWidget(inspector);
     inspectorScroll->setWidgetResizable(true);
     inspectorScroll->setFrameShape(QFrame::NoFrame);
-    inspectorScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    inspectorScroll->setMinimumWidth(320);
-    inspectorScroll->setMaximumWidth(360);
+    inspectorScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    inspectorScroll->setMinimumWidth(260);
+    inspectorScroll->setMaximumWidth(520);
     return inspectorScroll;
 }

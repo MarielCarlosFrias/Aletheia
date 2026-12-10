@@ -20,11 +20,22 @@ public:
     void setBrushRadius(int radius);
     void setDisplaySize(const QSize& size);
     QImage getEditedImage() const;
+    // Estado originalmente carregado (renderizado, antes de pincel).
+    QImage getUneditedImage() const { return originalRgba_; }
     void undo();
     void redo();
     void clearEdits();
     // Limpa a imagem e repoe o canvas vazio (usado ao abrir outra imagem).
     void clearImage();
+    // Define a imagem de origem para o pincel "Restore": tipicamente a
+    // imagem original; sem isto, restaura para o estado ao carregar.
+    void setRestoreSource(const QImage& img);
+
+    // Fundo de preview/output no canvas (independente do checkerboard/cor).
+    enum class BackgroundPreview { CheckerOrColor, BlurOriginal, CustomImage };
+    void setOutputBackground(BackgroundPreview mode,
+                             const QImage& customImage = QImage(),
+                             int blurRadius = 15);
     bool canUndo() const;
     bool canRedo() const;
 
@@ -48,6 +59,10 @@ signals:
 public slots:
     void setMode(Mode mode);
 
+    // Pan / zoom render quality.
+    void setSmoothScaling(bool on);
+    void setPixelGrid(bool on);
+
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
@@ -70,13 +85,24 @@ private:
 
     QImage originalImage_;
     QImage originalRgba_;   // originalImage_ normalizado em RGBA8888
+    QImage restoreSourceRgba_;  // imagem de origem para o pincel Restore
     QImage editBuffer_;
+    // Fundo renderizado no canvas para BgBlurredOriginal / BgCustomImage.
+    BackgroundPreview outputBg_ = BackgroundPreview::CheckerOrColor;
+    QImage customBgImage_;
+    int blurRadius_ = 15;
     QColor bgColor_;
     Mode mode_;
     int brushRadius_;
     bool painting_;
     QPoint lastPoint_;
     QPoint cursorPos_;
+    // Pan (middle-mouse): arrastar canvas com botão do meio.
+    bool panning_ = false;
+    QPoint panLastGlobal_;
+    // Render quality.
+    bool smoothScaling_ = true;
+    bool pixelGrid_ = false;
     QStack<QImage> undoStack_;
     QStack<QImage> redoStack_;
     qint64 undoBytes_ = 0;

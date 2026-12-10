@@ -54,7 +54,7 @@ Na aba Modelos, apague e volte a descarregar — o SHA256 é verificado automati
 
 | Variável | Valores | Descrição |
 |---|---|---|
-| `ALETHEIA_LANG` | `pt`, `en`, `es` | Idioma da interface |
+| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr`, `de`, `it` | Idioma da interface |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | Execution provider ONNX |
 | `ALETHEIA_THEME` | `dark`, `light`, `system` | Tema da GUI |
 | `ALETHEIA_NO_UPDATE_CHECK` | (qualquer) | Desativa verificação de updates |

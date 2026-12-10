@@ -231,6 +231,74 @@ int main()
         return 1;
     }
 
+    // Teste de applyGeometry: espelho horizontal / vertical (flip).
+    {
+        ProcessingOptions flipOpts;
+        QImage flipSrc(20, 10, QImage::Format_RGBA8888);
+        flipSrc.fill(Qt::transparent);
+        flipSrc.setPixel(5, 2, qRgba(255, 255, 255, 255));
+        flipOpts.flipHorizontal = true;
+        const QImage h = ImagePostProcessor::applyGeometry(flipSrc, flipOpts);
+        if (h.pixelColor(14, 2) != QColor(255, 255, 255, 255)) {
+            std::cerr << "FAIL: applyGeometry flip horizontal incorrecto"
+                      << std::endl; return 1;
+        }
+        ProcessingOptions vOpts; vOpts.flipVertical = true;
+        const QImage v = ImagePostProcessor::applyGeometry(flipSrc, vOpts);
+        if (v.pixelColor(5, 7) != QColor(255, 255, 255, 255)) {
+            std::cerr << "FAIL: applyGeometry flip vertical incorrecto"
+                      << std::endl; return 1;
+        }
+    }
+
+    // Teste de applyMaskEdgeOffset: expandir/encolher a máscara alfa.
+    {
+        QImage edgeSrc(9, 9, QImage::Format_RGBA8888);
+        edgeSrc.fill(qRgba(255, 0, 0, 0));
+        edgeSrc.setPixel(4, 4, qRgba(255, 0, 0, 255));
+        const QImage grown = ImagePostProcessor::applyMaskEdgeOffset(edgeSrc, 1);
+        if (qAlpha(grown.pixel(4, 4)) != 255 || qAlpha(grown.pixel(3, 4)) != 255
+            || qAlpha(grown.pixel(5, 5)) != 255 || qAlpha(grown.pixel(2, 4)) != 0) {
+            std::cerr << "FAIL: applyMaskEdgeOffset expand incorrecto" << std::endl;
+            return 1;
+        }
+        const QImage shrunk = ImagePostProcessor::applyMaskEdgeOffset(grown, -1);
+        if (qAlpha(shrunk.pixel(4, 4)) != 255 || qAlpha(shrunk.pixel(3, 4)) != 0) {
+            std::cerr << "FAIL: applyMaskEdgeOffset shrink incorrecto" << std::endl;
+            return 1;
+        }
+        const QImage same = ImagePostProcessor::applyMaskEdgeOffset(edgeSrc, 0);
+        if (same.pixel(4, 4) != edgeSrc.pixel(4, 4)) {
+            std::cerr << "FAIL: applyMaskEdgeOffset 0 deve ser identidade" << std::endl;
+            return 1;
+        }
+        // Via applyMaskEffects: default (0) nao altera o resultado.
+        ProcessingOptions noOffset;
+        const QImage viaOpts = ImagePostProcessor::applyMaskEffects(edgeSrc, noOffset);
+        if (viaOpts.pixel(4, 4) != edgeSrc.pixel(4, 4)) {
+            std::cerr << "FAIL: maskEdgeOffset default nao deve alterar" << std::endl;
+            return 1;
+        }
+    }
+
+    // Teste de autoCrop via apply() (mesmo caminho do CLI/lote).
+    {
+        ProcessingOptions acOpts;
+        acOpts.autoCrop = true;
+        const QImage acResult = ImagePostProcessor::apply(cropSource, acOpts);
+        if (acResult.width() >= 30) {
+            std::cerr << "FAIL: apply() com autoCrop devia recortar, got "
+                      << acResult.width() << "x" << acResult.height() << std::endl;
+            return 1;
+        }
+        ProcessingOptions noAcOpts;
+        const QImage noAcResult = ImagePostProcessor::apply(cropSource, noAcOpts);
+        if (noAcResult.size() != cropSource.size()) {
+            std::cerr << "FAIL: apply() sem autoCrop nao deve recortar" << std::endl;
+            return 1;
+        }
+    }
+
     // Teste de applyGeometry: redimensionamento para largura fixa.
     ProcessingOptions resizeOpts;
     resizeOpts.resizeWidth = 10;

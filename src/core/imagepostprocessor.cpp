@@ -354,6 +354,9 @@ QImage ImagePostProcessor::applyMaskEffects(const QImage& input,
     if (options.cleanNoise) {
         result = applyAlphaThreshold(result, options.alphaThreshold);
     }
+    if (options.maskEdgeOffset != 0) {
+        result = applyMaskEdgeOffset(result, options.maskEdgeOffset);
+    }
     if (options.refineEdges) {
         result = applyEdgeRefinement(result, options.edgeRefinementIntensity);
     }
@@ -387,6 +390,9 @@ QImage ImagePostProcessor::apply(const QImage& input,
     // aplicados primeiro; a geometria (recorte/rotação/redimensionamento)
     // fica para a exportação, para não ser aplicada duas vezes no preview.
     QImage result = applyMaskEffects(input, options, originalImage);
+    if (options.autoCrop) {
+        result = autoCrop(result, 2);
+    }
     result = applyGeometry(result, options);
     return result;
 }
@@ -433,6 +439,45 @@ QImage ImagePostProcessor::applyEdgeRefinement(
         }
     }
     return refined;
+}
+
+QImage ImagePostProcessor::applyMaskEdgeOffset(const QImage& input, int offset)
+{
+    if (input.isNull() || offset == 0) return input.copy();
+    const int steps = std::min(std::abs(offset), 20);
+    const bool dilate = offset > 0;
+    QImage result = input.convertToFormat(QImage::Format_RGBA8888);
+    const int width = result.width();
+    const int height = result.height();
+
+    // Dilatação/erosão do canal alfa, 1 px por passagem (3x3). Só o alfa
+    // muda: o RGB já é o da imagem original, por isso expandir revela
+    // pixels reais em vez de inventar cor.
+    for (int step = 0; step < steps; ++step) {
+        QImage next = result;
+        for (int y = 0; y < height; ++y) {
+            const uchar* top = result.constScanLine(qMax(0, y - 1));
+            const uchar* mid = result.constScanLine(y);
+            const uchar* bot = result.constScanLine(qMin(height - 1, y + 1));
+            uchar* dst = next.scanLine(y);
+            for (int x = 0; x < width; ++x) {
+                const int left = qMax(0, x - 1);
+                const int right = qMin(width - 1, x + 1);
+                int value = mid[x * 4 + 3];
+                const uchar* rows[3] = {top, mid, bot};
+                const int xs[3] = {left, x, right};
+                for (const uchar* row : rows) {
+                    for (int nx : xs) {
+                        const int a = row[nx * 4 + 3];
+                        value = dilate ? qMax(value, a) : qMin(value, a);
+                    }
+                }
+                dst[x * 4 + 3] = static_cast<uchar>(value);
+            }
+        }
+        result = next;
+    }
+    return result;
 }
 
 QImage ImagePostProcessor::compositeBackground(
@@ -1204,6 +1249,12 @@ QImage ImagePostProcessor::applyGeometry(const QImage& input,
             top + 1, result.height());
         const QRect rect(left, top, right - left, bottom - top);
         if (rect.isValid() && rect != result.rect()) result = result.copy(rect);
+    }
+
+    // 1b. Espelho (flip) H / V antes da rotação.
+    if (options.flipHorizontal || options.flipVertical) {
+        result = result.mirrored(options.flipHorizontal,
+                                 options.flipVertical);
     }
 
     // 2. Rotacao (multiplos de 90 no sentido horario).

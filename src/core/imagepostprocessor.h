@@ -43,6 +43,9 @@ public:
                                       float threshold);
     static QImage applyEdgeRefinement(const QImage& input,
                                       float intensity);
+    // Expande (offset > 0) ou contrai (offset < 0) a máscara alfa por
+    // dilatação/erosão sucessiva de 1 px. offset 0 devolve cópia.
+    static QImage applyMaskEdgeOffset(const QImage& input, int offset);
     static QImage compositeBackground(const QImage& input,
                                      const QColor& backgroundColor);
 

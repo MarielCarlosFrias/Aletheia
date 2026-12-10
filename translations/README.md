@@ -1,11 +1,18 @@
 # Traduções (i18n)
 
 O programa usa o macro `TR("texto em inglês")` (ver `src/core/i18n.h`): a
-string no código é sempre a versão **inglesa**, a língua de origem. PT-BR e
-ES carregam dicionários JSON embutidos nos binários:
+string no código é sempre a versão **inglesa**, a língua de origem. PT-BR, ES e FR
+carregam dicionários JSON embutidos nos binários:
 
 - `translations/aletheia_pt_BR.json` — PT-BR (`{"Save image": "Salvar imagem"}`)
 - `translations/aletheia_es.json` — ES
+- `translations/aletheia_fr.json` — FR
+
+DE e IT ainda **não** têm dicionário: a infraestrutura (enum, `fromCode`,
+`i18n_test_de`/`i18n_test_it`) já está no código, mas sem
+`translations/aletheia_de.json` / `aletheia_it.json` esses testes ficam
+marcados como *skipped* e o seletor de idioma não mostra DE/IT. Para ativá-los
+basta adicionar os dicionários (ver "Adicionar um novo idioma" abaixo).
 
 Chave não encontrada (ou dicionário em falta) cai para EN — nunca aparece
 uma chave crua na interface. EN não precisa de dicionário.
@@ -21,7 +28,7 @@ python3 scripts/extract_tr.py
 python3 scripts/extract_tr.py --check   # sai com erro se desatualizado
 
 # Editar no Qt Linguist (opcional)
-linguist translations/aletheia_pt_BR.ts translations/aletheia_en.ts
+linguist translations/aletheia_*.ts
 
 # Compilar para .qm durante o build (Ubuntu/Debian):
 #   sudo apt install qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools
@@ -37,10 +44,12 @@ instalar ficheiros de tradução ao lado do executável.
 
 O idioma ativo vem, nesta ordem, de:
 
-1. variável de ambiente `ALETHEIA_LANG=pt|en|es` (`BG_REMOVER_LANG` ainda
+1. variável de ambiente `ALETHEIA_LANG=pt|en|es|fr|de|it` (`BG_REMOVER_LANG` ainda
    funciona por compatibilidade)
 2. `QSettings` (seletor de idioma na interface)
-3. localidade do sistema (português → PT-BR, espanhol → ES, senão EN)
+3. localidade do sistema (português → PT-BR, espanhol → ES, francês → FR,
+   alemão → DE, italiano → IT, senão EN). Como ainda não há dicionários DE/IT,
+   esses dois idiomas usam inglês até que as traduções sejam adicionadas.
 
 A mudança só é aplicada após reiniciar a aplicação.
 

@@ -8,9 +8,50 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ### Adicionado
 
+- **CLI (paridade com a GUI)**: `--flip-h`/`--flip-v`, `--autocrop`,
+  `--background-image <ficheiro>`, `--background-blur <0-80>`,
+  `--preset standard|ecommerce|sticker|portrait` e `--edge-offset <-20..20>`
+  (expandir/contrair a máscara alfa). Tudo offline, sem dependências novas.
+  Ver `docs/PLANO-OFFLINE.md`.
+- **Corrigido**: o lote/CLI não passava a imagem original ao pós-processamento,
+  por isso o fundo "original desfocado" nunca era aplicado fora da GUI.
+
+- **Idioma FR**: novo dicionário JSON embutido (`translations/aletheia_fr.json`) com
+  tradução completa das 488 chaves; deteção automática pelo locale do sistema,
+  `ALETHEIA_LANG=fr`, opção no seletor da GUI e teste `i18n_test_fr`.
+  (DE/IT: infraestrutura no código — enum, `fromCode`, seletor condicional e
+  testes `i18n_test_de`/`i18n_test_it` como *skip* —, mas os dicionários ainda
+  não existem; serão adicionados numa release futura.)
+
 - Seleção persistente do execution provider (Auto, CPU, CUDA, DirectML e CoreML)
   no cabeçalho da GUI; a variável `ALETHEIA_PROVIDER` continua a ter prioridade.
 - Atalhos `[` e `]` para ajustar rapidamente o raio do pincel durante a edição.
+- **Fundo ao salvar aplicado no output**: Branco, Preto, Personalizado, Original
+  blur, Imagem de fundo (não só no canvas), em Save / Copy / Drag-out; preset
+  E-commerce restaurado. Paridade preview↔output para Blur/Custom.
+- **Edição de máscara**: pincel preservado ao alterar efeitos; undo/redo não é
+  reiniciado por stroke; `Restore` pode recuperar pixéis removidos a partir da
+  original; `Ctrl+Z` em cadeia stroke→remoção→original; botão `Revert to original`.
+- **Batch GUI**: modo Cor / Chroma Key + Pixel Art (tolerância, contíguo,
+  pixel-art, despill, feather, cor alvo) reutilizando o pipeline já existente.
+- **Canvas**: pan com botão do meio; zoom 1:1 + `Ctrl+1`; renderização
+  suave/pixelada; pixel grid.
+- **Geometria**: espelho horizontal / vertical (flip).
+- **Eyedropper**: escolher cor alvo a partir da imagem original.
+- **Persistência**: `output/preserveMetadata`, `output/customBgImage`,
+  `output/flipH`, `output/flipV`; secções colapsáveis por secção.
+- Layout: inspector espaçamento, `Original` i18n, shortcuts da Ajuda corrigida
+  (inclui `[`,`]`,`Ctrl+=`,`Ctrl+1`,`Ctrl+Shift+Z`,`Ctrl+Shift+C`, correção
+  `Ctrl+0` = Fit); empty-state i18n.
+
+### Corrigido
+
+- `preserveMetadata` nunca era gravado em QSettings.
+- `editingDone()` re-renderizava o canvas e limpava histórico a cada stroke.
+- `scheduleEffectsReapply()` perdia edições de pincel ao reaplicar efeitos.
+- `onAutoCropFinished` / `onColorRemovalFinished`: caminhos terminados emitem
+  `jobFinished`; erro em remoção por cor não fica silencioso.
+- Fade `fadeTo` reescrito (0→1, easing, stop/restart, remove-if-current).
 
 ### Alterado
 

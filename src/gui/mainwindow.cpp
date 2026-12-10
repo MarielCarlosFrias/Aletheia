@@ -88,6 +88,57 @@ bool textFieldFocused()
     return w && (qobject_cast<QLineEdit*>(w)
                  || qobject_cast<QPlainTextEdit*>(w));
 }
+// C1: aplica o "Fundo ao salvar" sobre um resultado já renderizado
+// (efeitos de máscara já presentes; apenas o fundo por baixo + geometria
+// continuam). Sem isto o fundo escolhido só aparecia no canvas, não no output.
+QImage applyOutputBackground(const QImage& rendered,
+                             const ProcessingOptions& opts,
+                             const QImage& originalImage)
+{
+    if (opts.backgroundStyle == ProcessingOptions::BgBlurredOriginal
+            && !originalImage.isNull()) {
+        return ImagePostProcessor::compositeBlurredBackground(
+            rendered, originalImage, opts.blurRadius);
+    }
+    if (opts.backgroundStyle == ProcessingOptions::BgCustomImage
+            && !opts.backgroundImagePath.isEmpty()) {
+        QImage bgImg = ImagePostProcessor::loadImage(opts.backgroundImagePath);
+        if (!bgImg.isNull())
+            return ImagePostProcessor::compositeBackgroundImage(rendered, bgImg);
+    } else if (opts.backgroundStyle == ProcessingOptions::BgSolidColor) {
+        return ImagePostProcessor::compositeBackground(rendered, opts.backgroundColor);
+    }
+    return rendered;
+}
+
+// Re-aplica edições de pincel (pixéis onde oldEdited != oldBase) sobre
+// um render novo, para não perder correções manuais ao mudar efeitos.
+QImage mergePincelEdits(const QImage& newRendered,
+                        const QImage& oldBase,
+                        const QImage& oldEdited)
+{
+    if (oldBase.isNull() || oldEdited.isNull() || newRendered.isNull())
+        return newRendered;
+    if (oldBase.size() != oldEdited.size()
+            || oldBase.size() != newRendered.size())
+        return newRendered;
+    QImage merged = newRendered.convertToFormat(QImage::Format_RGBA8888);
+    const QImage base = oldBase.convertToFormat(QImage::Format_RGBA8888);
+    const QImage edited =
+        oldEdited.convertToFormat(QImage::Format_RGBA8888);
+    const int w = merged.width();
+    const int h = merged.height();
+    for (int y = 0; y < h; ++y) {
+        QRgb* out = reinterpret_cast<QRgb*>(merged.scanLine(y));
+        const QRgb* b = reinterpret_cast<const QRgb*>(base.constScanLine(y));
+        const QRgb* e = reinterpret_cast<const QRgb*>(
+            edited.constScanLine(y));
+        for (int x = 0; x < w; ++x)
+            if (e[x] != b[x]) out[x] = e[x];
+    }
+    return merged;
+}
+
 } // namespace
 
 QColor MainWindow::currentBackgroundColor() const {
@@ -139,9 +190,18 @@ ProcessingOptions MainWindow::currentProcessingOptions() const
     options.resizeWidth = outputWidthSpin_->value();
     options.resizeHeight = outputHeightSpin_->value();
     options.rotationDegrees = rotationCombo_->currentData().toInt();
+    options.flipHorizontal = flipHCheckBox_->isChecked();
+    options.flipVertical = flipVCheckBox_->isChecked();
 
     options.chromaDespill = chromaDespillSpin_->value() / 100.0f;
     options.chromaFeather = chromaFeatherSpin_->value();
+
+    // C5: modo Cor/Chroma Key no Lote + detecção do modo de remoção.
+    options.useColorRemoval = removalMethodCombo_->currentIndex() == 1;
+    options.chromaKeyColor = keyColor_;
+    options.chromaKeyTolerance = colorToleranceSpin_->value();
+    options.chromaKeyContiguous = colorContiguousCheckBox_->isChecked();
+    options.chromaKeyPreservePixelArt = colorPixelArtCheckBox_->isChecked();
 
     return options;
 }
@@ -172,6 +232,7 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       btnRedo_(new QPushButton(TR("Redo"))),
       btnAutoCrop_(new QPushButton(TR("Auto-Crop"))),
       btnDragOut_(new QPushButton(TR("Drag result"))),
+      revertOriginal_(new QPushButton(TR("Revert to original"))),
       presetCombo_(new QComboBox),
       bgColorCombo_(new QComboBox),
       brushModeCombo_(new QComboBox),
@@ -339,13 +400,42 @@ void MainWindow::editingDone()
     // engano caso algum evento chegue fora de tempo.
     if (isBusy_) return;
     preview_->setResult(maskEditCanvas_->getEditedImage());
+    // NAO re-setImage: o canvas ja invalidou o renderCache_ e mantem o
+    // historico de undo/redo; re-carregar reiniciava o historico.
+    updatePreviewZoom();
+}
+
+void MainWindow::revertToOriginal()
+{
+    // C4: volta à imagem original; descarta remoção, efeitos + edições.
+    if (isBusy_ || preview_->originalImage().isNull()) return;
+    maskBaseImage_ = QImage();
+    preview_->setResult(preview_->originalImage());
     updateResultDisplay();
+    logEdit_->appendPlainText(
+        "[OK] " + TR("Reverted to original image."));
+    btnAutoCrop_->setEnabled(true);
+    btnDragOut_->setEnabled(true);
 }
 
 void MainWindow::resizeEvent(QResizeEvent* event)
 {
     QMainWindow::resizeEvent(event);
     AppTheme::applySystemWindowEffects(this);
+    // Responsividade: em janelas estreitas esconde controlos secundários
+    // da toolbar de canvas e reduz o inspector, para nada ser recortado.
+    const bool narrow = width() < 1000;
+    static const QStringList kSecondary = {
+        QStringLiteral("pixelatedButton"),
+        QStringLiteral("pixelGridButton"),
+        QStringLiteral("actualSizeButton"),
+    };
+    for (const QString& name : kSecondary)
+        if (QPushButton* b = findChild<QPushButton*>(name)) b->setVisible(!narrow);
+    // O inspector nao tem teto fixo por largura da janela: quem manda e
+    // o divisor (contentSplitter) entre 260 e 520px, com rolagem so
+    // vertical. Limitar aqui a 320/340/360 recortava os campos mesmo
+    // com a janela grande.
     zoomDebounce_->start();
 }
 
@@ -479,6 +569,7 @@ void MainWindow::openPath(const QString& path) {
             sizeStr = QStringLiteral("%1 B").arg(sizeBytes);
         imageNameLabel_->setText(
             QStringLiteral("%1  (%2)").arg(QFileInfo(path).fileName(), sizeStr));
+        imageNameLabel_->setToolTip(imageNameLabel_->text());
     }
     updateWindowTitle();
     addToRecentFiles(path);
@@ -571,6 +662,7 @@ void MainWindow::bgColorChanged(int index) {
     }
     if (!preview_->resultImage().isNull()) {
         maskEditCanvas_->setBackgroundColor(currentBackgroundColor());
+        updateCanvasOutputBackground();
     }
 }
 
@@ -742,6 +834,7 @@ void MainWindow::saveResult() {
     // congelar a interface com imagens grandes.
     pendingSavePath_ = path;
     const QString sourcePath = currentImagePath_;
+    const QImage originalImage = preview_->originalImage();
     setUiBusy(true);
     progressBar_->setRange(0, 0);
     progressBar_->setValue(0);
@@ -752,13 +845,15 @@ void MainWindow::saveResult() {
     saveWatcher_.setFuture(QtConcurrent::run(
         [img = preview_->resultImage(), opts = saveOptions,
          outPath = path,
-         source = sourcePath]() -> SaveOutcome {
+         source = sourcePath,
+         orig = originalImage]() -> SaveOutcome {
             // O resultado do preview ja tem os efeitos de mascara
             // (sticker/sombra/limiar) aplicados pelo worker; no export
-            // aplicamos apenas a geometria (crop/rotacao/resize) para
-            // nao duplicar os efeitos.
+            // aplicamos apenas o fundo escolhido + geometria (crop/rotacao/
+            // resize) para nao duplicar efeitos.
             const QImage processed =
-                ImagePostProcessor::applyGeometry(img, opts);
+                ImagePostProcessor::applyGeometry(
+                    applyOutputBackground(img, opts, orig), opts);
             QString error;
             const bool success = ImagePostProcessor::saveImage(
                 processed, outPath, opts, source, &error);
@@ -810,10 +905,12 @@ void MainWindow::copyResult()
     progressBar_->setRange(0, 0);
     progressBar_->setVisible(true);
     postProcessWatcher_.setFuture(QtConcurrent::run(
-        [img = preview_->resultImage(), opts = pendingPostOptions_]() {
-            // Resultado do preview ja tem efeitos de mascara; so a
-            // geometria (crop/rotacao/resize) falta aplicar.
-            return ImagePostProcessor::applyGeometry(img, opts);
+        [img = preview_->resultImage(), opts = pendingPostOptions_,
+         orig = preview_->originalImage()]() {
+            // Resultado do preview ja tem efeitos de mascara; aplica o
+            // fundo escolhido + geometria (crop/rotacao/resize).
+            return ImagePostProcessor::applyGeometry(
+                applyOutputBackground(img, opts, orig), opts);
         }));
 }
 
@@ -1009,6 +1106,7 @@ void MainWindow::setUiBusy(bool busy)
     brushRadiusSpin_->setEnabled(!busy);
     btnAutoCrop_->setEnabled(!busy && !preview_->resultImage().isNull());
     btnDragOut_->setEnabled(!busy && !preview_->resultImage().isNull());
+    revertOriginal_->setEnabled(!busy && !preview_->originalImage().isNull());
     maskEditCanvas_->setEnabled(!busy);
     btnUndo_->setEnabled(!busy && maskEditCanvas_->canUndo());
     btnRedo_->setEnabled(!busy && maskEditCanvas_->canRedo());
@@ -1186,6 +1284,41 @@ void MainWindow::dropEvent(QDropEvent* event)
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    // Eyedropper: clique na imagem original com "Pick" ativo escolhe cor alvo.
+    if (eyedropperActive_
+            && event->type() == QEvent::MouseButtonPress
+            && watched == originalScroll_->viewport()) {
+        auto* me = static_cast<QMouseEvent*>(event);
+        if (me->button() == Qt::LeftButton) {
+            const QImage orig = preview_->originalImage();
+            const QPoint lp = originalLabel_->mapFromGlobal(
+                me->globalPosition().toPoint());
+            if (!orig.isNull() && originalLabel_->width() > 0
+                    && originalLabel_->height() > 0
+                    && lp.x() >= 0 && lp.y() >= 0
+                    && lp.x() < originalLabel_->width()
+                    && lp.y() < originalLabel_->height()) {
+                const int px = qBound(0, static_cast<int>(
+                        lp.x() * orig.width() / originalLabel_->width()),
+                        orig.width() - 1);
+                const int py = qBound(0, static_cast<int>(
+                        lp.y() * orig.height() / originalLabel_->height()),
+                        orig.height() - 1);
+                const QColor c = orig.pixel(px, py);
+                if (c.isValid()) {
+                    keyColor_ = c;
+                    updateKeyColorButton();
+                    logEdit_->appendPlainText(
+                        "[INFO] " + TR("Picked color: ")
+                        + keyColor_.name().toUpper());
+                }
+            }
+            // Persistente: fica ativo para escolher outra cor com um
+            // novo clique, sem ter de religar o botao/modo. So desliga
+            // ao sair do modo Cor ou ao carregar no Pick outra vez.
+            return true;
+        }
+    }
     if (event->type() == QEvent::Wheel) {
         auto* wheel = static_cast<QWheelEvent*>(event);
         const bool overPreview =
@@ -1224,7 +1357,34 @@ void MainWindow::updateResultDisplay() {
         maskEditCanvas_->setEnabled(true);
         maskEditCanvas_->setImage(preview_->resultImage(), currentBackgroundColor());
     }
+    // Restore pode voltar a pixéis removidos da imagem original.
+    maskEditCanvas_->setRestoreSource(preview_->originalImage());
+    updateCanvasOutputBackground();
     updatePreviewZoom();
+}
+
+void MainWindow::updateCanvasOutputBackground()
+{
+    if (!maskEditCanvas_) return;
+    if (showMaskPreview_) {
+        maskEditCanvas_->setOutputBackground(
+            MaskEditCanvas::BackgroundPreview::CheckerOrColor);
+        return;
+    }
+    const int bgIdx = bgColorCombo_->currentIndex();
+    if (bgIdx == 4) {
+        maskEditCanvas_->setOutputBackground(
+            MaskEditCanvas::BackgroundPreview::BlurOriginal, QImage(), 15);
+    } else if (bgIdx == 5) {
+        QImage customBg;
+        if (!customBgImagePath_.isEmpty())
+            customBg = ImagePostProcessor::loadImage(customBgImagePath_);
+        maskEditCanvas_->setOutputBackground(
+            MaskEditCanvas::BackgroundPreview::CustomImage, customBg, 15);
+    } else {
+        maskEditCanvas_->setOutputBackground(
+            MaskEditCanvas::BackgroundPreview::CheckerOrColor);
+    }
 }
 
 void MainWindow::pasteImageFromClipboard()
@@ -1241,6 +1401,7 @@ void MainWindow::pasteImageFromClipboard()
         currentImagePath_.clear();
         updateWindowTitle();
         imageNameLabel_->setText(TR("Pasted from clipboard"));
+        imageNameLabel_->setToolTip(imageNameLabel_->text());
         maskEditCanvas_->clearImage();
         maskEditCanvas_->setCompareImage(img);
         setOriginal(img);
@@ -1346,6 +1507,7 @@ void MainWindow::presetChanged(int index)
 
     if (!preview_->resultImage().isNull()) {
         maskEditCanvas_->setBackgroundColor(currentBackgroundColor());
+        updateCanvasOutputBackground();
     }
 }
 
@@ -1365,8 +1527,10 @@ void MainWindow::startDragOut()
     progressBar_->setRange(0, 0);
     progressBar_->setVisible(true);
     postProcessWatcher_.setFuture(QtConcurrent::run(
-        [img = preview_->resultImage(), opts = dragOptions]() {
-            return ImagePostProcessor::applyGeometry(img, opts);
+        [img = preview_->resultImage(), opts = dragOptions,
+         orig = preview_->originalImage()]() {
+            return ImagePostProcessor::applyGeometry(
+                applyOutputBackground(img, opts, orig), opts);
         }));
 }
 
@@ -1377,7 +1541,9 @@ void MainWindow::updateKeyColorButton()
     const QString textColor = luminance > 0.5 ? "#000000" : "#FFFFFF";
     const AppTheme::Palette theme = AppTheme::palette(AppTheme::isDark());
 
-    btnKeyColorSample_->setText(QString());
+    // Mostrar o hex detetado/escolhido: so o fundo como botao nao era
+    // identificavel pelo utilizador ("a cor nao vem identificada").
+    btnKeyColorSample_->setText(hex);
     btnKeyColorSample_->setStyleSheet(QString(
         "QPushButton { background-color: %1; color: %2;"
         " border: 1px solid %3; border-radius: 4px;"
@@ -1422,6 +1588,10 @@ void MainWindow::removalMethodChanged(int index)
 {
     aiRemovalWidget_->setVisible(index == 0);
     colorRemovalWidget_->setVisible(index == 1);
+    // Entrar no modo Cor liga logo o conta-gotas: clicar na imagem
+    // original define a cor alvo (sem ter de descobrir o botao Pick).
+    if (btnKeyColorEyedropper_)
+        btnKeyColorEyedropper_->setChecked(index == 1);
 }
 
 void MainWindow::pickKeyColor()
@@ -1540,6 +1710,12 @@ void MainWindow::scheduleEffectsReapply()
     ProcessingOptions opts = currentProcessingOptions();
     opts.backgroundStyle = ProcessingOptions::BgTransparent;
     opts.backgroundColor = QColor();
+    // Snapshot antes de re-renderizar, para re-aplicar edições de pincel.
+    renderedOldBaseSnapshot_ =
+        maskEditCanvas_ ? maskEditCanvas_->getUneditedImage() : QImage();
+    renderedOldEditedSnapshot_ =
+        maskEditCanvas_ ? maskEditCanvas_->getEditedImage() : QImage();
+
     const QImage base = maskBaseImage_;
     const QImage orig = preview_->originalImage();
     effectsWatcher_.setFuture(QtConcurrent::run(
@@ -1553,7 +1729,10 @@ void MainWindow::onEffectsReapplied()
     if (effectsWatcher_.result().isNull()) return;
     // So aplica se a imagem ainda e a mesma (generation unchanged).
     if (effectsGeneration_ == imageGeneration_) {
-        preview_->setResult(effectsWatcher_.result());
+        QImage rendered = effectsWatcher_.result();
+        QImage merged = mergePincelEdits(
+            rendered, renderedOldBaseSnapshot_, renderedOldEditedSnapshot_);
+        preview_->setResult(merged);
         updateResultDisplay();
     }
     if (effectsReapplyPending_) {
@@ -1570,6 +1749,44 @@ void MainWindow::onEffectsReapplied()
 
 void MainWindow::configureWidgets()
 {
+    revertOriginal_->setObjectName("revertOriginalButton");
+    revertOriginal_->setToolTip(
+        TR("Discard the removal and revert to the original image"));
+    revertOriginal_->setAccessibleName(TR("Revert to original image"));
+    revertOriginal_->setEnabled(false);
+
+    // in configureWidgets (flip simples de output):
+    flipHCheckBox_ = new QCheckBox(TR("Mirror horizontal"));
+    flipHCheckBox_->setObjectName("flipHorizontal");
+    flipHCheckBox_->setAccessibleName(TR("Mirror horizontal"));
+    flipVCheckBox_ = new QCheckBox(TR("Mirror vertical"));
+    flipVCheckBox_->setObjectName("flipVertical");
+    flipVCheckBox_->setAccessibleName(TR("Mirror vertical"));
+
+    // Eyedropper: pick key color from original image.
+    btnKeyColorEyedropper_ = new QPushButton(TR("Pick"));
+    btnKeyColorEyedropper_->setObjectName("pickKeyColorFromImage");
+    btnKeyColorEyedropper_->setCheckable(true);
+    btnKeyColorEyedropper_->setToolTip(
+        TR("Pick target color from the original image"));
+    btnKeyColorEyedropper_->setAccessibleName(
+        TR("Pick target color from image"));
+    btnKeyColorEyedropper_->setCursor(Qt::PointingHandCursor);
+    QObject::connect(btnKeyColorEyedropper_, &QPushButton::toggled,
+                     this, [this](bool checked) {
+        eyedropperActive_ = checked;
+        // Cursor de precisao sobre a imagem original enquanto o
+        // conta-gotas estiver ativo, para ser obvio onde clicar.
+        const QCursor cursor = checked ? QCursor(Qt::CrossCursor)
+                                       : QCursor(Qt::ArrowCursor);
+        if (originalLabel_) originalLabel_->setCursor(cursor);
+        if (originalScroll_) originalScroll_->viewport()->setCursor(cursor);
+        if (checked && logEdit_) {
+            logEdit_->appendPlainText(
+                "[INFO] " + TR("Click the original image to pick the color to remove."));
+        }
+    });
+
     presetCombo_->addItem(TR("Custom"));
     presetCombo_->addItem(TR("Standard (Transparent)"));
     presetCombo_->addItem(TR("E-commerce (White + Shadow)"));
@@ -1796,9 +2013,14 @@ QWidget* MainWindow::createHeaderBar()
     // instalado; PT/EN estao sempre disponiveis.
     langCombo_->addItem("\U0001F310 " + I18n::nativeName(I18n::Lang::PtBr), "pt");
     langCombo_->addItem("\U0001F310 " + I18n::nativeName(I18n::Lang::En), "en");
-    if (I18n::dictionaryAvailable(I18n::Lang::Es)) {
-        langCombo_->addItem(
-            "\U0001F310 " + I18n::nativeName(I18n::Lang::Es), "es");
+    const I18n::Lang kExtraLanguages[] = {
+        I18n::Lang::Es, I18n::Lang::Fr, I18n::Lang::De, I18n::Lang::It,
+    };
+    for (const I18n::Lang extra : kExtraLanguages) {
+        if (I18n::dictionaryAvailable(extra)) {
+            langCombo_->addItem(
+                "\U0001F310 " + I18n::nativeName(extra), I18n::code(extra));
+        }
     }
     langCombo_->setToolTip(
         TR("Language (applies after restarting the app)"));
@@ -1853,7 +2075,7 @@ QWidget* MainWindow::createWorkspace()
     originalPanel->setObjectName("previewPanel");
     auto* originalLayout = new QVBoxLayout(originalPanel);
     originalLayout->setContentsMargins(0, 0, 0, 0);
-    auto* originalTitle = new QLabel("Original");
+    auto* originalTitle = new QLabel(TR("Original"));
     originalTitle->setObjectName("previewTitle");
     originalLayout->addWidget(originalTitle);
     originalLayout->addWidget(originalScroll_);
@@ -1891,6 +2113,8 @@ QWidget* MainWindow::createWorkspace()
     auto* workspaceToolbar = new QHBoxLayout;
     workspaceToolbar->setContentsMargins(0, 0, 0, 0);
     imageNameLabel_->setObjectName("imageName");
+    imageNameLabel_->setMinimumWidth(0);
+    imageNameLabel_->setToolTip(imageNameLabel_->text());
     workspaceToolbar->addWidget(imageNameLabel_);
     workspaceToolbar->addStretch();
     auto* btnCompare = new QPushButton(TR("Compare"));
@@ -1909,9 +2133,21 @@ QWidget* MainWindow::createWorkspace()
             : "[INFO] " + TR("Comparison disabled."));
     });
     workspaceToolbar->addWidget(btnCompare);
-    auto* editHint = new QLabel(TR("Edit the mask on the result"));
+    // Inspector toggle (responsividade: reclamar largura no lado direito).
+    auto* inspectorToggle = new QPushButton(TR("Inspector"));
+    inspectorToggle->setObjectName("inspectorToggleButton");
+    inspectorToggle->setCheckable(true);
+    inspectorToggle->setToolTip(TR("Show / hide inspector panel"));
+    inspectorToggle->setAccessibleName(TR("Toggle inspector panel"));
+    workspaceToolbar->addWidget(inspectorToggle);
+    auto* editHint = new QLabel(TR("Edit mask"));
     editHint->setObjectName("workspaceHint");
     workspaceToolbar->addWidget(editHint);
+
+    // Segunda linha: zoom + renderização (não espremidos numa só linha).
+    auto* workspaceToolbarView = new QHBoxLayout;
+    workspaceToolbarView->setContentsMargins(0, 0, 0, 0);
+    workspaceToolbarView->addStretch();
     auto* zoomOutButton = new QPushButton("−");
     zoomOutButton->setObjectName("zoomButton");
     zoomOutButton->setAccessibleName(TR("Zoom out"));
@@ -1927,12 +2163,32 @@ QWidget* MainWindow::createWorkspace()
     fitButton->setToolTip(
         TR("Fit result to the workspace (Ctrl+0)"));
     zoomLabel_->setObjectName("zoomLabel");
-    workspaceToolbar->addSpacing(4);
-    workspaceToolbar->addWidget(zoomOutButton);
-    workspaceToolbar->addWidget(zoomLabel_);
-    workspaceToolbar->addWidget(zoomInButton);
-    workspaceToolbar->addWidget(fitButton);
+    workspaceToolbarView->addSpacing(4);
+    workspaceToolbarView->addWidget(zoomOutButton);
+    workspaceToolbarView->addWidget(zoomLabel_);
+    workspaceToolbarView->addWidget(zoomInButton);
+    workspaceToolbarView->addWidget(fitButton);
+    // 1:1 zoom real (pixels nativos), independente do fit.
+    auto* actualSizeButton = new QPushButton(TR("1:1"));
+    actualSizeButton->setObjectName("actualSizeButton");
+    actualSizeButton->setToolTip(TR("Zoom actual pixels (Ctrl+1)"));
+    actualSizeButton->setAccessibleName(TR("Zoom actual pixels (1:1)"));
+    workspaceToolbarView->addWidget(actualSizeButton);
+    // Render quality + pixel grid.
+    auto* pixelatedButton = new QPushButton(TR("Pixelated"));
+    pixelatedButton->setObjectName("pixelatedButton");
+    pixelatedButton->setCheckable(true);
+    pixelatedButton->setToolTip(TR("Pixelated (no smoothing) vs smooth scaling"));
+    pixelatedButton->setAccessibleName(TR("Pixelated rendering"));
+    workspaceToolbarView->addWidget(pixelatedButton);
+    auto* pixelGridButton = new QPushButton(TR("Grid"));
+    pixelGridButton->setObjectName("pixelGridButton");
+    pixelGridButton->setCheckable(true);
+    pixelGridButton->setToolTip(TR("Pixel grid at high zoom"));
+    pixelGridButton->setAccessibleName(TR("Pixel grid"));
+    workspaceToolbarView->addWidget(pixelGridButton);
     workspaceLayout->addLayout(workspaceToolbar);
+    workspaceLayout->addLayout(workspaceToolbarView);
     workspaceLayout->addWidget(workspaceStack_, 1);
 
     auto* editorFooter = new QFrame;
@@ -1961,6 +2217,12 @@ QWidget* MainWindow::createWorkspace()
     editorFooterLayout->addWidget(btnSave_);
     workspaceLayout->addWidget(editorFooter);
 
+    connect(inspectorToggle, &QPushButton::toggled, this, [this](bool checked) {
+        if (auto* contentSplitter = findChild<QSplitter*>("contentSplitter")) {
+            if (contentSplitter->count() >= 2)
+                contentSplitter->widget(1)->setVisible(!checked);
+        }
+    });
     connect(zoomOutButton, &QPushButton::clicked, this, [this]() {
         setPreviewZoom(preview_->previewZoomPercent() - 25);
     });
@@ -1969,6 +2231,15 @@ QWidget* MainWindow::createWorkspace()
     });
     connect(fitButton, &QPushButton::clicked, this, [this]() {
         setPreviewZoom(100);
+    });
+    connect(actualSizeButton, &QPushButton::clicked, this, [this]() {
+        preview_->setPreviewZoomActualSize();
+    });
+    connect(pixelatedButton, &QPushButton::toggled, this, [this](bool on) {
+        maskEditCanvas_->setSmoothScaling(!on);
+    });
+    connect(pixelGridButton, &QPushButton::toggled, this, [this](bool on) {
+        maskEditCanvas_->setPixelGrid(on);
     });
 
     return workspace;
@@ -1987,6 +2258,7 @@ QWidget* MainWindow::createInspectorSplitter(QWidget* workspace)
     ow.aiRemovalWidget = aiRemovalWidget_;
     ow.colorRemovalWidget = colorRemovalWidget_;
     ow.btnKeyColorSample = btnKeyColorSample_;
+    ow.pickKeyColorFromImage = btnKeyColorEyedropper_;
     ow.btnAutoDetectKeyColor = btnAutoDetectKeyColor_;
     ow.colorToleranceSpin = colorToleranceSpin_;
     ow.colorContiguousCheckBox = colorContiguousCheckBox_;
@@ -2003,6 +2275,8 @@ QWidget* MainWindow::createInspectorSplitter(QWidget* workspace)
     ow.outputWidthSpin = outputWidthSpin_;
     ow.outputHeightSpin = outputHeightSpin_;
     ow.rotationCombo = rotationCombo_;
+    ow.flipH = flipHCheckBox_;
+    ow.flipV = flipVCheckBox_;
     ow.refineCheckBox = refineCheckBox_;
     ow.edgeRefinementSpin = edgeRefinementSpin_;
     ow.noiseCheckBox = noiseCheckBox_;
@@ -2021,6 +2295,7 @@ QWidget* MainWindow::createInspectorSplitter(QWidget* workspace)
     ow.btnRedo = btnRedo_;
     ow.btnAutoCrop = btnAutoCrop_;
     ow.btnDragOut = btnDragOut_;
+    ow.revertOriginal = revertOriginal_;
     QWidget* inspectorScroll = OptionsPanel::buildInspector(
         ow, static_cast<int>(kAlphaThreshold), this);
 
@@ -2149,6 +2424,8 @@ void MainWindow::connectSignals()
             this,              &MainWindow::autoCropResult);
     connect(btnDragOut_,       &QPushButton::clicked,
             this,              &MainWindow::startDragOut);
+    connect(revertOriginal_,   &QPushButton::clicked,
+            this,              &MainWindow::revertToOriginal);
     connect(presetCombo_, QOverload<int>::of(
                 &QComboBox::currentIndexChanged),
             this,              &MainWindow::presetChanged);
@@ -2243,7 +2520,10 @@ void MainWindow::connectSignals()
     connect(scPaste, &QShortcut::activated, this, &MainWindow::pasteImageFromClipboard);
     auto* scUndo = new QShortcut(QKeySequence::Undo, this);
     connect(scUndo, &QShortcut::activated, this, [this]() {
-        if (!isBusy_) maskEditCanvas_->undo();
+        if (isBusy_) return;
+        // Cadeia de undo: strokes do pincel → remoção → original.
+        if (maskEditCanvas_->canUndo()) maskEditCanvas_->undo();
+        else revertToOriginal();
     });
     auto* scRedo = new QShortcut(QKeySequence::Redo, this);
     connect(scRedo, &QShortcut::activated, this, [this]() {
@@ -2269,6 +2549,9 @@ void MainWindow::connectSignals()
     auto* scZoomInEq = new QShortcut(QKeySequence("Ctrl+="), this);
     connect(scZoomInEq, &QShortcut::activated, this,
             [this]() { setPreviewZoom(preview_->previewZoomPercent() + 25); });
+    auto* scZoomActual = new QShortcut(QKeySequence("Ctrl+1"), this);
+    connect(scZoomActual, &QShortcut::activated, this,
+            [this]() { preview_->setPreviewZoomActualSize(); });
     auto* scZoomOut = new QShortcut(QKeySequence("Ctrl+-"), this);
     connect(scZoomOut, &QShortcut::activated, this,
             [this]() { setPreviewZoom(preview_->previewZoomPercent() - 25); });

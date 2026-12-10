@@ -42,7 +42,10 @@ bool isKnownCode(const QString& value)
     const QString prefix = normalizedCode(value).section(QLatin1Char('_'), 0, 0);
     return prefix == QLatin1String("pt")
         || prefix == QLatin1String("en")
-        || prefix == QLatin1String("es");
+        || prefix == QLatin1String("es")
+        || prefix == QLatin1String("fr")
+        || prefix == QLatin1String("de")
+        || prefix == QLatin1String("it");
 }
 
 // Nome do ficheiro de dicionario para cada idioma. PT usa pt_BR porque
@@ -52,6 +55,9 @@ QString dictionaryFileName(Lang language)
     switch (language) {
     case Lang::PtBr: return QStringLiteral("aletheia_pt_BR.json");
     case Lang::Es:   return QStringLiteral("aletheia_es.json");
+    case Lang::Fr:   return QStringLiteral("aletheia_fr.json");
+    case Lang::De:   return QStringLiteral("aletheia_de.json");
+    case Lang::It:   return QStringLiteral("aletheia_it.json");
     case Lang::En:   return QStringLiteral("aletheia_en.json");
     }
     return {};
@@ -117,6 +123,9 @@ QString code(Lang language)
     switch (language) {
     case Lang::PtBr: return QStringLiteral("pt");
     case Lang::Es:   return QStringLiteral("es");
+    case Lang::Fr:   return QStringLiteral("fr");
+    case Lang::De:   return QStringLiteral("de");
+    case Lang::It:   return QStringLiteral("it");
     case Lang::En:
     default:         return QStringLiteral("en");
     }
@@ -131,6 +140,9 @@ Lang fromCode(const QString& value, Lang fallback)
     if (prefix == QLatin1String("pt")) return Lang::PtBr;
     if (prefix == QLatin1String("en")) return Lang::En;
     if (prefix == QLatin1String("es")) return Lang::Es;
+    if (prefix == QLatin1String("fr")) return Lang::Fr;
+    if (prefix == QLatin1String("de")) return Lang::De;
+    if (prefix == QLatin1String("it")) return Lang::It;
     return fallback;
 }
 
@@ -150,6 +162,9 @@ Lang detectLang()
     switch (QLocale::system().language()) {
     case QLocale::Portuguese: return Lang::PtBr;
     case QLocale::Spanish:    return Lang::Es;
+    case QLocale::French:     return Lang::Fr;
+    case QLocale::German:     return Lang::De;
+    case QLocale::Italian:    return Lang::It;
     case QLocale::English:    return Lang::En;
     default:                  return Lang::En;
     }
@@ -166,6 +181,9 @@ QString nativeName(Lang language)
     switch (language) {
     case Lang::PtBr: return QStringLiteral("Portugu\u00eas");
     case Lang::Es:   return QStringLiteral("Espa\u00f1ol");
+    case Lang::Fr:   return QStringLiteral("Fran\u00e7ais");
+    case Lang::De:   return QStringLiteral("Deutsch");
+    case Lang::It:   return QStringLiteral("Italiano");
     case Lang::En:
     default:         return QStringLiteral("English");
     }

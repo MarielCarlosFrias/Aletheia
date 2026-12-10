@@ -1,12 +1,15 @@
 #include "maskeditcanvas.h"
 #include "apptheme.h"
 #include "i18n.h"
+#include "imagepostprocessor.h"
 #include <QPainter>
 #include <QMouseEvent>
 #include <QResizeEvent>
 #include <QColorDialog>
 #include <QLineF>
 #include <QCursor>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <algorithm>
 #include <cmath>
 
@@ -27,6 +30,7 @@ void MaskEditCanvas::setImage(
 {
     originalImage_ = image;
     originalRgba_ = image.convertToFormat(QImage::Format_RGBA8888);
+    restoreSourceRgba_ = QImage();   // sem restore source próprio
     bgColor_ = bgColor;
     editBuffer_ = originalRgba_.copy();
     undoStack_.clear();
@@ -52,6 +56,18 @@ void MaskEditCanvas::setMode(Mode mode)
     mode_ = mode;
     // Cursor de precisão no modo de pincel (o divisor usa outro cursor).
     if (!compareEnabled_) setCursor(Qt::CrossCursor);
+    update();
+}
+
+void MaskEditCanvas::setSmoothScaling(bool on)
+{
+    smoothScaling_ = on;
+    update();
+}
+
+void MaskEditCanvas::setPixelGrid(bool on)
+{
+    pixelGrid_ = on;
     update();
 }
 
@@ -138,6 +154,24 @@ void MaskEditCanvas::trimStack(QStack<QImage>& stack, qint64& bytes)
     }
 }
 
+void MaskEditCanvas::setRestoreSource(const QImage& img)
+{
+    restoreSourceRgba_ = img.isNull()
+        ? QImage()
+        : img.convertToFormat(QImage::Format_RGBA8888);
+}
+
+void MaskEditCanvas::setOutputBackground(BackgroundPreview mode,
+                                         const QImage& customImage,
+                                         int blurRadius)
+{
+    outputBg_ = mode;
+    customBgImage_ = customImage;
+    blurRadius_ = qMax(1, blurRadius);
+    renderCacheValid_ = false;
+    update();
+}
+
 void MaskEditCanvas::clearEdits()
 {
     if (originalImage_.isNull()) return;
@@ -157,6 +191,7 @@ void MaskEditCanvas::clearImage()
 {
     originalImage_ = QImage();
     originalRgba_ = QImage();
+    restoreSourceRgba_ = QImage();
     editBuffer_ = QImage();
     undoStack_.clear();
     redoStack_.clear();
@@ -275,8 +310,15 @@ void MaskEditCanvas::applyBrush(const QPoint& imgPos)
         QRgb* dst = reinterpret_cast<QRgb*>(
             editBuffer_.scanLine(py));
         if (mode_ == Restore) {
+            // Restaura do restoreSourceRgba_ (original) quando disponível
+            // e com tamanho; senão restaura o estado ao carregar.
+            const bool useRestoreSource =
+                restoreSourceRgba_.width() == w
+                && restoreSourceRgba_.height() == h;
+            const QImage& restoreSrc =
+                useRestoreSource ? restoreSourceRgba_ : originalRgba_;
             const QRgb* src = reinterpret_cast<const QRgb*>(
-                originalRgba_.constScanLine(py));
+                restoreSrc.constScanLine(py));
             for (int x = x0; x <= x1; ++x) dst[x] = src[x];
         } else {
             for (int x = x0; x <= x1; ++x) {
@@ -361,10 +403,44 @@ void MaskEditCanvas::paintEvent(QPaintEvent*)
     // So recompoem quando ha edicoes novas/mudanca de fundo; movimentos
     // do rato (cursor do pincel) reutilizam a imagem em cache.
     if (!renderCacheValid_) {
-        renderCache_ = renderWithBackground(editBuffer_, bgColor_);
+        // Compõe o render com o fundo de output escolhido, em vez de
+        // checkerboard/cor, quando BgBlurredOriginal / BgCustomImage.
+        if (outputBg_ == BackgroundPreview::BlurOriginal
+                && !restoreSourceRgba_.isNull()) {
+            renderCache_ = ImagePostProcessor::compositeBlurredBackground(
+                editBuffer_, restoreSourceRgba_, blurRadius_);
+        } else if (outputBg_ == BackgroundPreview::CustomImage
+                && !customBgImage_.isNull()) {
+            renderCache_ = ImagePostProcessor::compositeBackgroundImage(
+                editBuffer_, customBgImage_);
+        } else {
+            renderCache_ = renderWithBackground(editBuffer_, bgColor_);
+        }
         renderCacheValid_ = true;
     }
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, smoothScaling_);
     painter.drawImage(destRect, renderCache_);
+
+    // Pixel grid (widget space) quando há zoom suficiente.
+    if (pixelGrid_ && !editBuffer_.isNull()) {
+        const float scale = scaleFactor();
+        if (scale >= 4.0f && destRect.width() > 0 && destRect.height() > 0) {
+            QPen pen(QColor(255, 255, 255, 70));
+            pen.setWidth(1);
+            pen.setCosmetic(true);
+            painter.setPen(pen);
+            const int imgW = editBuffer_.width();
+            const int imgH = editBuffer_.height();
+            for (int i = 0; i <= imgW; ++i) {
+                const int x = destRect.left() + qRound(i * scale);
+                painter.drawLine(x, destRect.top(), x, destRect.bottom());
+            }
+            for (int i = 0; i <= imgH; ++i) {
+                const int y = destRect.top() + qRound(i * scale);
+                painter.drawLine(destRect.left(), y, destRect.right(), y);
+            }
+        }
+    }
 
     // Modo comparacao: a area a esquerda do divisor mostra o original.
     if (compareEnabled_ && !compareImage_.isNull()
@@ -414,6 +490,13 @@ void MaskEditCanvas::paintEvent(QPaintEvent*)
 void MaskEditCanvas::mousePressEvent(
     QMouseEvent* event)
 {
+    // Pan com o botão do meio do rato (não dispara pincel/comparação).
+    if (event->button() == Qt::MiddleButton) {
+        panning_ = true;
+        panLastGlobal_ = event->globalPosition().toPoint();
+        event->accept();
+        return;
+    }
     if (event->button() != Qt::LeftButton) return;
 
     // Em modo comparacao o rato controla o divisor, nao o pincel.
@@ -447,6 +530,22 @@ void MaskEditCanvas::mousePressEvent(
 void MaskEditCanvas::mouseMoveEvent(
     QMouseEvent* event)
 {
+    if (panning_) {
+        QScrollArea* scroll = nullptr;
+        for (QWidget* p = parentWidget(); p; p = p->parentWidget())
+            if ((scroll = qobject_cast<QScrollArea*>(p))) break;
+        const QPoint gp = event->globalPosition().toPoint();
+        const QPoint delta = gp - panLastGlobal_;
+        if (scroll) {
+            QScrollBar* h = scroll->horizontalScrollBar();
+            QScrollBar* v = scroll->verticalScrollBar();
+            h->setValue(h->value() - delta.x());
+            v->setValue(v->value() - delta.y());
+        }
+        panLastGlobal_ = gp;
+        event->accept();
+        return;
+    }
     if (compareEnabled_) {
         if (draggingDivider_) {
             const QRect pr = getPixmapRect();
@@ -486,8 +585,13 @@ void MaskEditCanvas::mouseMoveEvent(
 }
 
 void MaskEditCanvas::mouseReleaseEvent(
-    QMouseEvent*)
+    QMouseEvent* event)
 {
+    if (panning_) {
+        panning_ = false;
+        event->accept();
+        return;
+    }
     if (draggingDivider_) {
         draggingDivider_ = false;
         update();

@@ -62,6 +62,10 @@ struct ProcessingOptions {
     int resizeWidth = 0;
     int resizeHeight = 0;
 
+    // Espelho horizontal / vertical (flip) antes da rotação.
+    bool flipHorizontal = false;
+    bool flipVertical = false;
+
     // ------------------------------------------------------------------
     // Chroma Key / remoção por cor.
     // ------------------------------------------------------------------
@@ -78,6 +82,16 @@ struct ProcessingOptions {
     float chromaDespill = 0.0f;
     // 0..5: raio (em pixels) de suavização da máscara gerada por cor.
     int chromaFeather = 0;
+
+    // Auto-recorte: remove margens transparentes à volta do assunto.
+    // Aplicado em apply() depois dos efeitos de máscara e antes da
+    // geometria (padding de 2%, igual ao botão Auto-Crop da GUI).
+    bool autoCrop = false;
+
+    // Deslocamento da borda da máscara alfa, em pixels (-20..20):
+    // positivo expande a máscara (tapa resíduos transparentes na borda),
+    // negativo contrai (remove halo/franja da cor de fundo original).
+    int maskEdgeOffset = 0;
 
     // Preservar, tanto quanto possível, metadados e perfil de cor da
     // imagem de origem durante a exportação.

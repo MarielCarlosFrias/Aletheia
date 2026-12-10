@@ -18,7 +18,10 @@
 #include <QPixmap>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
+#include <QSpinBox>
+#include <QTest>
 #include <QStackedWidget>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -150,11 +153,14 @@ int main(int argc, char* argv[])
     }
 
     // ---- 2. Idioma e seletor ----
-    // PT e EN estao sempre presentes; ES aparece quando o dicionario
-    // espanhol esta embutido (como no binario de producao).
+    // PT e EN estao sempre presentes; X aparece quando o dicionario X
+    // esta embutido (ES/FR/DE/IT conforme existirem em translations/).
     auto* lang = window.findChild<QComboBox*>("langCombo");
-    CHECK(lang && (lang->count() == 2 || lang->count() == 3),
-          "seletor de idioma tem PT e EN (e ES quando ha dicionario)");
+    CHECK(lang && lang->count() >= 2,
+          "seletor de idioma tem pelo menos PT e EN");
+    CHECK(lang && lang->findData(QStringLiteral("pt")) >= 0
+              && lang->findData(QStringLiteral("en")) >= 0,
+          "seletor de idioma inclui PT e EN");
     CHECK(lang && lang->currentIndex() == (english ? 1 : 0),
           "idioma inicial segue ALETHEIA_LANG");
     CHECK(tabs && tabs->tabText(1) == (english ? "Batch" : "Lote"),
@@ -479,6 +485,182 @@ int main(int argc, char* argv[])
                       english ? "Color removal completed"
                               : "Remoção por cor concluída"),
                   "caso13: o log confirma a remocao por cor");
+        }
+    }
+
+    // ---- 14. Pincel Restaurar/Apagar + Desfazer/Refazer (regressao) ----
+    // Na release 1.4.4, editingDone() re-setava a imagem a cada traco e
+    // limpava o historico; e o Restore restaurava a partir da propria
+    // imagem recortada (transparente) — pintar nao fazia nada visivel.
+    {
+        auto* inspectorScroll =
+            window.findChild<QScrollArea*>("inspectorScroll");
+        CHECK(inspectorScroll
+                  && inspectorScroll->horizontalScrollBarPolicy()
+                      == Qt::ScrollBarAlwaysOff,
+              "inspector sem rolagem horizontal");
+        // Campos com politica Ignored encolhem de verdade: sem isto, o
+        // sizeHint do texto (ex.: "Arrastar resultado" em PT) forca
+        // largura minima e recorta o lado direito do painel.
+        {
+            auto* undoProbe = window.findChild<QPushButton*>("undoButton");
+            CHECK(undoProbe
+                      && undoProbe->sizePolicy().horizontalPolicy()
+                          == QSizePolicy::Ignored,
+                  "inspector: campos encolhem (Ignored) sem recortar");
+        }
+
+        // Cor alvo do chroma: ao abrir a imagem, o botao mostra o hex
+        // detetado nos cantos (nao apenas um fundo de cor anonimo).
+        window.openPath(firstPath);
+        spin();
+        auto* keyColorBtn =
+            window.findChild<QPushButton*>("colorPickerButton");
+        CHECK(keyColorBtn && keyColorBtn->text().startsWith(QLatin1Char('#'))
+                  && keyColorBtn->text().size() == 7
+                  && keyColorBtn->text()
+                      != QStringLiteral("#FF00FF"),
+              "caso14: cor alvo mostra o hex detetado ao abrir");
+        auto* brushCombo = window.findChild<QComboBox*>("brushMode");
+        auto* brushRadius = window.findChild<QSpinBox*>("brushRadius");
+        auto* undoBtn = window.findChild<QPushButton*>("undoButton");
+        auto* redoBtn = window.findChild<QPushButton*>("redoButton");
+        // Cenario deterministico (igual a updateResultDisplay): corte
+        // transparente + fonte de restauracao = imagem original magenta.
+        QImage before(100, 100, QImage::Format_RGBA8888);
+        before.fill(qRgba(255, 0, 255, 0));
+        if (canvas) {
+            QImage orig = before;
+            orig.fill(qRgba(255, 0, 255, 255));
+            canvas->setImage(before, QColor());
+            canvas->setRestoreSource(orig);
+            canvas->setDisplaySize(QSize(200, 200));
+            before = canvas->getEditedImage();
+        }
+        CHECK(canvas && brushCombo && brushRadius && undoBtn && redoBtn
+                  && !before.isNull(),
+              "canvas/pincel/undo existem para o caso 14");
+        if (canvas && brushCombo && brushRadius && undoBtn && redoBtn
+            && !before.isNull()) {
+            brushCombo->setCurrentIndex(0);  // Restore
+            brushRadius->setValue(3);
+            spin();
+            const int tx = qMax(0, before.width() * 8 / 100);
+            const int ty = qMax(0, before.height() * 8 / 100);
+            const QPoint pressPos(canvas->width() * 8 / 100,
+                                  canvas->height() * 8 / 100);
+            CHECK(qAlpha(before.pixel(tx, ty)) == 0,
+                  "caso14: pixel alvo comeca removido (alfa 0)");
+            QTest::mousePress(canvas, Qt::LeftButton, Qt::NoModifier, pressPos);
+            QTest::mouseMove(canvas, pressPos + QPoint(4, 0));
+            QTest::mouseRelease(canvas, Qt::LeftButton, Qt::NoModifier,
+                                pressPos + QPoint(4, 0));
+            spin();
+            CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 255,
+                  "caso14: Restaurar repinta o pixel removido");
+            CHECK(undoBtn->isEnabled(), "caso14: Desfazer fica ativo apos pintar");
+            undoBtn->click();
+            spin();
+            CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 0,
+                  "caso14: Desfazer anula o traco");
+            CHECK(redoBtn->isEnabled(), "caso14: Refazer fica ativo apos desfazer");
+            redoBtn->click();
+            spin();
+            CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 255,
+                  "caso14: Refazer reaplica o traco");
+
+            // Modo Apagar sobre o pixel restaurado acima. A posicao e
+            // recalculada: o editingDone pode ter reajustado o tamanho
+            // do canvas ao zoom do preview.
+            brushCombo->setCurrentIndex(1);
+            spin();
+            const QPoint pressPos2(canvas->width() * 8 / 100,
+                                   canvas->height() * 8 / 100);
+            QTest::mousePress(canvas, Qt::LeftButton, Qt::NoModifier, pressPos2);
+            QTest::mouseRelease(canvas, Qt::LeftButton, Qt::NoModifier, pressPos2);
+            spin();
+            CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 0,
+                  "caso14: Apagar apaga pixel restaurado");
+            undoBtn->click();
+            spin();
+            CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 255,
+                  "caso14: Desfazer restaura apos Apagar");
+        }
+    }
+
+    // ---- 15. Trocar de tema em runtime (incl. Sistema) sem fantasmas ----
+    // Regressao: o modo Sistema ligava WA_TranslucentBackground a cada
+    // resize e apply() nao fazia re-polish: header duplicado/sobreposto.
+    {
+        auto* themeCombo = window.findChild<QComboBox*>("themeModeCombo");
+        auto* langCombo15 = window.findChild<QComboBox*>("langCombo");
+        CHECK(themeCombo != nullptr, "combo de tema existe");
+        if (themeCombo) {
+            for (const char* mode : {"system", "light", "dark", "system"}) {
+                const int idx = themeCombo->findData(QString::fromLatin1(mode));
+                if (idx >= 0) themeCombo->setCurrentIndex(idx);
+                spin();
+                CHECK(window.isVisible() && langCombo15
+                          && langCombo15->width() > 0,
+                      "tema alternado: janela e header continuam validos");
+                CHECK(!window.testAttribute(Qt::WA_TranslucentBackground),
+                      "tema sistema: janela opaca (sem translucidez)");
+            }
+            const int darkIdx = themeCombo->findData(QStringLiteral("dark"));
+            if (darkIdx >= 0) themeCombo->setCurrentIndex(darkIdx);
+            spin();
+        }
+    }
+
+    // ---- 16. Conta-gotas do modo Cor (clicar na imagem escolhe a cor) ----
+    {
+        window.openPath(firstPath);
+        spin();
+        auto* pickBtn = window.findChild<QPushButton*>("pickKeyColorFromImage");
+        auto* keyBtn = window.findChild<QPushButton*>("colorPickerButton");
+        auto* origLabel = window.findChild<QLabel*>("originalPreview");
+        QComboBox* methodCombo = nullptr;
+        for (QComboBox* c : window.findChildren<QComboBox*>()) {
+            if (c->count() > 1 && c->itemText(1).contains(QStringLiteral("Chroma"))) {
+                methodCombo = c;
+                break;
+            }
+        }
+        CHECK(pickBtn && keyBtn && origLabel && methodCombo,
+              "caso16: ferramentas de cor do chroma existem");
+        if (pickBtn && keyBtn && origLabel && methodCombo) {
+            methodCombo->setCurrentIndex(1);  // Cor / Chroma Key
+            spin();
+            CHECK(pickBtn->isChecked() && pickBtn->width() > 0,
+                  "caso16: entrar no modo Cor liga o conta-gotas visivel");
+            CHECK(keyBtn->text().startsWith(QLatin1Char('#')),
+                  "caso16: cor alvo identificada (hex) no modo Cor");
+            QTest::mouseClick(origLabel, Qt::LeftButton, Qt::NoModifier,
+                              QPoint(origLabel->width() / 2,
+                                     origLabel->height() / 2));
+            spin();
+            CHECK(pickBtn->isChecked(),
+                  "caso16: conta-gotas fica ativo apos escolher");
+            // Segundo clique direto, sem religar botao nem trocar de modo.
+            QTest::mouseClick(origLabel, Qt::LeftButton, Qt::NoModifier,
+                              QPoint(origLabel->width() / 2,
+                                     origLabel->height() / 2));
+            spin();
+            CHECK(pickBtn->isChecked()
+                      && keyBtn->text().startsWith(QLatin1Char('#')),
+                  "caso16: segundo clique volta a escolher a cor");
+            // Desliga ao voltar ao modo IA...
+            methodCombo->setCurrentIndex(0);
+            spin();
+            CHECK(!pickBtn->isChecked(),
+                  "caso16: sair do modo Cor desliga o conta-gotas");
+            // ...e pelo botao Pick no modo Cor.
+            methodCombo->setCurrentIndex(1);
+            spin();
+            pickBtn->click();
+            spin();
+            CHECK(!pickBtn->isChecked(),
+                  "caso16: botao Pick desliga manualmente");
         }
     }
 

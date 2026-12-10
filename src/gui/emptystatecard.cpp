@@ -41,7 +41,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     titleFont.setWeight(QFont::Bold);
     titleLabel->setFont(titleFont);
 
-    auto* subLabel = new QLabel(TR("Supported formats: PNG, JPG, WebP, BMP\nor use the quick buttons below"));
+    auto* subLabel = new QLabel(TR("Supported formats: PNG, JPG, WebP, BMP, TIFF\nor use the quick buttons below"));
     subLabel->setObjectName(QStringLiteral("dropZoneSubtitle"));
     subLabel->setAlignment(Qt::AlignCenter);
     subLabel->setWordWrap(true);
@@ -58,7 +58,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     btnPick->setCursor(Qt::PointingHandCursor);
     connect(btnPick, &QPushButton::clicked, this, &EmptyStateCard::openRequested);
 
-    auto* btnPaste = new QPushButton(TR("Paste from clipboard (Ctrl+V)"));
+    auto* btnPaste = new QPushButton(TR("Paste (Ctrl+V)"));
     btnPaste->setObjectName(QStringLiteral("dropZonePasteBtn"));
     btnPaste->setCursor(Qt::PointingHandCursor);
     connect(btnPaste, &QPushButton::clicked, this, &EmptyStateCard::pasteRequested);

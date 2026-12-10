@@ -319,17 +319,30 @@ void BatchTabController::processBatchStep()
                 const QImage img = ImagePostProcessor::loadImageExif(in);
                 if (img.isNull())
                     return errLoad;
-                QString modelError;
-                const std::shared_ptr<BackgroundRemover> r =
-                    InferenceWorker::obtainRemover(cache, options.modelPath,
-                                                 &modelError);
-                if (!r) {
-                    return modelError.isEmpty()
-                        ? errModel
-                        : errModel + QStringLiteral(": ") + modelError;
+                QImage processed;
+                if (options.useColorRemoval) {
+                    // C5: Lote em modo Cor / Chroma Key (Pixel Art):
+                    // mesmo pipeline da imagem única + CLI; não usa ONNX.
+                    const QImage removed = ImagePostProcessor::removeByColor(
+                        img, options.chromaKeyColor,
+                        options.chromaKeyTolerance,
+                        options.chromaKeyContiguous,
+                        options.chromaKeyPreservePixelArt,
+                        options.chromaDespill, options.chromaFeather);
+                    processed = ImagePostProcessor::apply(removed, options, img);
+                } else {
+                    QString modelError;
+                    const std::shared_ptr<BackgroundRemover> r =
+                        InferenceWorker::obtainRemover(
+                            cache, options.modelPath, &modelError);
+                    if (!r) {
+                        return modelError.isEmpty()
+                            ? errModel
+                            : errModel + QStringLiteral(": ") + modelError;
+                    }
+                    processed = ImagePostProcessor::apply(
+                        r->removeBackground(img), options, img);
                 }
-                const QImage processed = ImagePostProcessor::apply(
-                    r->removeBackground(img), options);
                 QString saveError;
                 if (!ImagePostProcessor::saveImage(
                         processed, out, options, in, &saveError)) {

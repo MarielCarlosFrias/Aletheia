@@ -43,6 +43,8 @@ public:
 
     void setPreviewZoom(int percent);
     void zoomAt(int percent, const QPoint& globalPos);
+    // 1:1 zoom real (pixels nativos) em vez de `fitted`.
+    void setPreviewZoomActualSize();
     void updatePreviewZoom();
     void updateWorkspaceStack();
 

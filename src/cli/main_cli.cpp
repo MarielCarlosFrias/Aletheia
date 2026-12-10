@@ -121,8 +121,7 @@ QString singleFileOutputPath(const QString& inputPath,
 
 void printOptionError(const QString& optionName, const QString& expected)
 {
-    std::cerr << I18n::tr("Invalid value for %1: ").toStdString()
-              << optionName.toStdString() << ". "
+    std::cerr << I18n::tr("Invalid value for %1: ").arg(optionName).toStdString()
               << expected.toStdString() << "\n";
 }
 
@@ -252,6 +251,31 @@ int main(int argc, char* argv[]) {
     const QCommandLineOption noMetadataOption(
         QStringLiteral("no-metadata"),
         I18n::tr("Do not copy EXIF, GPS or other metadata."));
+    const QCommandLineOption flipHOption(
+        QStringList() << QStringLiteral("flip-h") << QStringLiteral("flip-horizontal"),
+        I18n::tr("Mirror horizontally."));
+    const QCommandLineOption flipVOption(
+        QStringList() << QStringLiteral("flip-v") << QStringLiteral("flip-vertical"),
+        I18n::tr("Mirror vertically."));
+    const QCommandLineOption autocropOption(
+        QStringList() << QStringLiteral("autocrop") << QStringLiteral("auto-crop"),
+        I18n::tr("Crop transparent margins around the subject."));
+    const QCommandLineOption backgroundImageOption(
+        QStringLiteral("background-image"),
+        I18n::tr("Background image file (PNG/JPG)."),
+        I18n::tr("image"));
+    const QCommandLineOption backgroundBlurOption(
+        QStringLiteral("background-blur"),
+        I18n::tr("Blurred original as background (radius 0-80 px)."),
+        I18n::tr("radius"));
+    const QCommandLineOption presetOption(
+        QStringLiteral("preset"),
+        I18n::tr("Preset: standard, ecommerce, sticker or portrait."),
+        I18n::tr("name"));
+    const QCommandLineOption edgeOffsetOption(
+        QStringLiteral("edge-offset"),
+        I18n::tr("Expand (+) or shrink (-) the alpha mask edge (-20 to 20 px)."),
+        I18n::tr("N"), QStringLiteral("0"));
 
     parser.addOption(helpOption);
     parser.addOption(versionOption);
@@ -283,6 +307,13 @@ int main(int argc, char* argv[]) {
     parser.addOption(despillOption);
     parser.addOption(featherOption);
     parser.addOption(noMetadataOption);
+    parser.addOption(flipHOption);
+    parser.addOption(flipVOption);
+    parser.addOption(autocropOption);
+    parser.addOption(backgroundImageOption);
+    parser.addOption(backgroundBlurOption);
+    parser.addOption(presetOption);
+    parser.addOption(edgeOffsetOption);
     parser.addPositionalArgument(
         I18n::tr("input"),
         I18n::tr("Image file or directory."));
@@ -367,6 +398,38 @@ int main(int argc, char* argv[]) {
     }
 
     ProcessingOptions options;
+
+    // Preset (primeiro; as flags explicitas abaixo tem prioridade).
+    // Mesma tabela da GUI (src/core/presets.h), sem combo.
+    if (parser.isSet(presetOption)) {
+        const QString preset = parser.value(presetOption).trimmed().toLower()
+            .remove(QLatin1Char('-')).remove(QLatin1Char('_'))
+            .remove(QLatin1Char(' '));
+        if (preset == QStringLiteral("standard")) {
+            options.refineEdges = true;
+        } else if (preset == QStringLiteral("ecommerce")) {
+            options.backgroundStyle = ProcessingOptions::BgSolidColor;
+            options.backgroundColor = QColor(Qt::white);
+            options.dropShadow = true;
+            options.refineEdges = true;
+            options.cleanNoise = true;
+            options.alphaThreshold = 25.0f;
+        } else if (preset == QStringLiteral("sticker")) {
+            options.stickerOutline = true;
+            options.refineEdges = true;
+        } else if (preset == QStringLiteral("portrait")) {
+            options.backgroundStyle = ProcessingOptions::BgBlurredOriginal;
+            options.blurRadius = 15;
+            options.refineEdges = true;
+            options.cleanNoise = true;
+            options.alphaThreshold = 20.0f;
+        } else {
+            printOptionError(QStringLiteral("--preset"),
+                             I18n::tr("use standard, ecommerce, sticker or portrait."));
+            return 1;
+        }
+    }
+
     options.outputFormat = parser.value(formatOption).trimmed().toLower();
     if (options.outputFormat.isEmpty()) options.outputFormat = QStringLiteral("png");
     if (options.outputFormat != "png" && options.outputFormat != "jpg"
@@ -401,8 +464,9 @@ int main(int argc, char* argv[]) {
                          I18n::tr("use an integer between 0 and 255."));
         return 1;
     }
-    options.alphaThreshold = threshold;
-    options.cleanNoise = parser.isSet(cleanNoiseOption);
+    // So sobrescreve o limiar (do preset) se o utilizador o deu.
+    if (parser.isSet(thresholdOption)) options.alphaThreshold = threshold;
+    options.cleanNoise = parser.isSet(cleanNoiseOption) || options.cleanNoise;
 
     if (parser.isSet(refineOption)) {
         int intensity = 50;
@@ -453,6 +517,18 @@ int main(int argc, char* argv[]) {
         options.shadowOpacity = opacity / 100.0f;
     }
 
+    {
+        const int bgChoices = (parser.isSet(backgroundOption) ? 1 : 0)
+            + (parser.isSet(backgroundImageOption) ? 1 : 0)
+            + (parser.isSet(backgroundBlurOption) ? 1 : 0);
+        if (bgChoices > 1) {
+            std::cerr << I18n::tr("Background options are mutually exclusive.")
+                             .toStdString()
+                      << "\n";
+            return 1;
+        }
+    }
+
     if (parser.isSet(backgroundOption)) {
         QColor color;
         if (!parseColor(parser.value(backgroundOption), color)) {
@@ -462,6 +538,28 @@ int main(int argc, char* argv[]) {
         }
         options.backgroundStyle = ProcessingOptions::BgSolidColor;
         options.backgroundColor = color;
+    }
+
+    if (parser.isSet(backgroundImageOption)) {
+        const QString bgPath = parser.value(backgroundImageOption);
+        if (!QFileInfo(bgPath).isFile()) {
+            printOptionError(QStringLiteral("--background-image"),
+                             I18n::tr("use an existing image file."));
+            return 1;
+        }
+        options.backgroundStyle = ProcessingOptions::BgCustomImage;
+        options.backgroundImagePath = bgPath;
+    }
+
+    if (parser.isSet(backgroundBlurOption)) {
+        int radius = 15;
+        if (!parseInteger(parser.value(backgroundBlurOption), 0, 80, radius)) {
+            printOptionError(QStringLiteral("--background-blur"),
+                             I18n::tr("use an integer between 0 and 80."));
+            return 1;
+        }
+        options.backgroundStyle = ProcessingOptions::BgBlurredOriginal;
+        options.blurRadius = radius;
     }
 
     if (parser.isSet(resizeOption)) {
@@ -491,6 +589,20 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         options.hasCrop = true;
+    }
+
+    options.flipHorizontal = parser.isSet(flipHOption);
+    options.flipVertical = parser.isSet(flipVOption);
+    options.autoCrop = parser.isSet(autocropOption);
+
+    {
+        int edgeOffset = 0;
+        if (!parseInteger(parser.value(edgeOffsetOption), -20, 20, edgeOffset)) {
+            printOptionError(QStringLiteral("--edge-offset"),
+                             I18n::tr("use an integer between -20 and 20."));
+            return 1;
+        }
+        options.maskEdgeOffset = edgeOffset;
     }
 
     if (parser.isSet(chromaKeyOption)) {

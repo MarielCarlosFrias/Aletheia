@@ -141,6 +141,27 @@ Mask feather radius (0-5 px). Defaults to 0.
 .TP
 .B \-\-no-metadata
 Do not copy EXIF, GPS or other text metadata from the source.
+.TP
+.BI \-\-flip-h,\ \-\-flip-horizontal
+Mirror horizontally.
+.TP
+.BI \-\-flip-v,\ \-\-flip-vertical
+Mirror vertically.
+.TP
+.B \-\-autocrop,\ \-\-auto-crop
+Crop transparent margins around the subject.
+.TP
+.BI \-\-background-image " " image
+Background image file. Mutually exclusive with \-\-background and \-\-background-blur.
+.TP
+.BI \-\-background-blur " " radius
+Blurred original as background (radius 0-80 px).
+.TP
+.BI \-\-preset " " name
+Preset: standard, ecommerce, sticker or portrait. Explicit flags override the preset.
+.TP
+.BI \-\-edge-offset " " N
+Expand (+) or shrink (-) the alpha mask edge (-20 to 20 px). Defaults to 0.
 .SH EXAMPLES
 Process a folder with the default model:
 .PP
@@ -204,7 +225,7 @@ least one image fails. Returns 130 when interrupted by Ctrl+C (SIGINT/SIGTERM).
 .SH ENVIRONMENT
 .TP
 .B ALETHEIA_LANG
-Interface language: pt, en or es (default: system locale).
+Interface language: pt, en, es, fr, de or it (default: system locale).
 .TP
 .B ALETHEIA_PROVIDER
 ONNX execution provider: auto, cpu, cuda, dml or coreml (default: auto).

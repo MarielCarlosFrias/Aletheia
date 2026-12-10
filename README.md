@@ -48,7 +48,7 @@ No cloud uploads, no API subscriptions, no telemetry. Your photos and data never
 
 Ready-to-use binaries are automatically generated and tested for every release on GitHub:
 
-👉 [**Download the Latest Release (v1.4.3)**](https://github.com/MarielCarlosFrias/Aletheia/releases/latest)
+👉 [**Download the Latest Release**](https://github.com/MarielCarlosFrias/Aletheia/releases/latest)
 
 | Platform | Package | Description |
 | :--- | :--- | :--- |
@@ -134,19 +134,19 @@ Press `F1` or open the **Help** tab for a quickstart guide, tool explanations, a
 
 ## 🌐 Idiomas / Languages
 
-O programa está disponível em **Português do Brasil**, **English** e **Español**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es` também pode ser usada para forçar um idioma.
+O programa está disponível em **Português do Brasil**, **English**, **Español** e **Français**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr` também pode ser usada para forçar um idioma. Alemão e italiano ainda não têm tradução incluída e, se selecionados pela variável de ambiente ou pela localidade do sistema, a interface usa inglês.
 
-The app is available in **Brazilian Portuguese**, **English** and **Spanish**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es` can also be used to force a language.
+The app is available in **Brazilian Portuguese**, **English**, **Spanish** and **French**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr` can also be used to select a language. German and Italian translations are not included yet; if selected through the environment variable or system locale, the interface falls back to English.
 
 Novos idiomas podem ser adicionados em `translations/`: dicionários JSON embutidos para idiomas extra (ex.: `aletheia_es.json`) e ficheiros `.ts` gerados para o Qt Linguist (veja `translations/README.md`).
 
-New languages can be added in `translations/`: embedded JSON dictionaries for extra languages (e.g. `aletheia_es.json`) and generated `.ts` files for Qt Linguist (see `translations/README.md`).
+New languages can be added in `translations/`: embedded JSON dictionaries for extra languages (e.g. `aletheia_fr.json`) and generated `.ts` files for Qt Linguist (see `translations/README.md`).
 
 ## 🔧 Environment Variables
 
 | Variable | Values | Description |
 |---|---|---|
-| `ALETHEIA_LANG` | `pt`, `en`, `es` | Interface language |
+| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr` | Interface language (`de` and `it` fall back to English; translations not included yet) |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | ONNX execution provider (GPU if available) |
 | `ALETHEIA_THEME` | `dark`, `light`, `system` | GUI theme |
 | `ALETHEIA_NO_UPDATE_CHECK` | any | Disable update check (GUI) |
@@ -226,6 +226,12 @@ Full CLI options:
 - `--despill N` — chroma key despill (0-100)
 - `--feather N` — mask feather radius (0-5)
 - `--no-metadata` — do not copy EXIF/GPS/text metadata
+- `--flip-h` / `--flip-v` — mirror horizontally / vertically
+- `--autocrop` — crop transparent margins around the subject
+- `--background-image <file>` — output background from an image file
+- `--background-blur N` — blurred original as background (radius 0-80)
+- `--preset <name>` — `standard`, `ecommerce`, `sticker` or `portrait` (explicit flags override)
+- `--edge-offset N` — expand (+) or shrink (-) the alpha mask edge (-20 to 20 px)
 
 ---
 

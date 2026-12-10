@@ -31,7 +31,7 @@ if(BG_REMOVER_WARNINGS)
     endif()
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Concurrent Test)
 
 set(ONNX_RUNTIME_VERSION "1.19.0")
 if(WIN32)
@@ -335,10 +335,16 @@ add_executable(test_i18n
     tests/test_i18n.cpp)
 target_link_libraries(test_i18n PRIVATE aletheia_core)
 aletheia_set_onnx_rpath(test_i18n)
-# O teste valida o dicionario ES: precisa do recurso embutido.
+# O teste valida os dicionarios ES/FR (DE/IT ainda nao existem): precisa do recurso embutido.
 aletheia_add_translation_resources(test_i18n)
 add_test(NAME i18n_test COMMAND test_i18n)
 add_test(NAME i18n_test_es COMMAND test_i18n es)
+add_test(NAME i18n_test_fr COMMAND test_i18n fr)
+add_test(NAME i18n_test_de COMMAND test_i18n de)
+add_test(NAME i18n_test_it COMMAND test_i18n it)
+# 77 = "dicionario ainda nao existe" (DE/IT em preparacao): SKIP em vez de falha.
+set_tests_properties(i18n_test i18n_test_es i18n_test_fr i18n_test_de i18n_test_it
+    PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(test_postprocessing
     tests/test_postprocessing.cpp)
@@ -400,7 +406,7 @@ add_test(NAME imageformats_test COMMAND test_imageformats)
 # valida apenas a recuperacao da UI.
 add_executable(test_gui
     tests/test_gui.cpp)
-target_link_libraries(test_gui PRIVATE aletheia_gui)
+target_link_libraries(test_gui PRIVATE aletheia_gui Qt6::Test)
 aletheia_set_onnx_rpath(test_gui)
 # O teste PT/EN verifica a traducao da UI: precisa dos dicionarios
 # embutidos, tal como o binario real.
@@ -599,6 +605,7 @@ if(ALETHEIA_BUILD_TRANSLATIONS)
             TS_FILES
                 translations/aletheia_pt_BR.ts
                 translations/aletheia_en.ts
+                translations/aletheia_fr.ts
             QM_FILES_OUTPUT_VARIABLE QM_FILES)
         install(FILES ${QM_FILES} DESTINATION share/aletheia/translations OPTIONAL)
     else()

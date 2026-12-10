@@ -81,6 +81,7 @@ private slots:
     void modelIndexChanged(int index);
     void bgColorChanged(int index);
     void editingDone();
+    void revertToOriginal();
     void onSaveFormatChanged(int index);
     void showUpdateBanner(const QString& version);
     void pasteImageFromClipboard();
@@ -112,6 +113,8 @@ private:
     void setOriginal(const QImage& img);
     void setResult(const QImage& img);
     void updateResultDisplay();
+    // Sincroniza fundo renderizado no canvas com o combo Fundo ao salvar.
+    void updateCanvasOutputBackground();
     void setUiBusy(bool busy);
     // Realça (ou não) o cartão de arrastar e soltar durante um drag.
     void setDropZoneActive(bool active);
@@ -162,6 +165,7 @@ private:
     QPushButton* btnRedo_;
     QPushButton* btnAutoCrop_;
     QPushButton* btnDragOut_;
+    QPushButton* revertOriginal_;
     QComboBox* presetCombo_;
     QComboBox* bgColorCombo_;
     QComboBox* brushModeCombo_;
@@ -171,6 +175,8 @@ private:
     QDoubleSpinBox* edgeRefinementSpin_;
     QCheckBox* noiseCheckBox_;
     QCheckBox* stickerCheckBox_;
+    QCheckBox* flipHCheckBox_ = nullptr;
+    QCheckBox* flipVCheckBox_ = nullptr;
     QSpinBox* stickerWidthSpin_;
     QPushButton* stickerColorButton_;
     QCheckBox* shadowCheckBox_;
@@ -182,6 +188,7 @@ private:
     QWidget* aiRemovalWidget_;
     QWidget* colorRemovalWidget_;
     QPushButton* btnKeyColorSample_;
+    QPushButton* btnKeyColorEyedropper_ = nullptr;
     QPushButton* btnAutoDetectKeyColor_;
     QSpinBox* colorToleranceSpin_;
     QCheckBox* colorContiguousCheckBox_;
@@ -214,6 +221,7 @@ private:
     bool closeRequested_ = false;
     QColor customBgColor_;
     QColor stickerColor_ = Qt::white;
+    bool eyedropperActive_ = false;
     bool showMaskPreview_ = false;
     QAction *actionShowMaskPreview_ = nullptr;
 
@@ -259,6 +267,10 @@ private:
     // Mascara base (sem efeitos) guardada apos a inferencia/cor, para
     // o live preview reaplicar applyMaskEffects quando as opcoes mudam.
     QImage maskBaseImage_;
+    // Snapshot do render antes de pincel, para re-aplicar edições pintadas
+    // sobre o novo render quando os efeitos mudam.
+    QImage renderedOldBaseSnapshot_;
+    QImage renderedOldEditedSnapshot_;
     QFutureWatcher<QImage> effectsWatcher_;
     quint64 effectsGeneration_ = 0;
     bool effectsReapplyPending_ = false;

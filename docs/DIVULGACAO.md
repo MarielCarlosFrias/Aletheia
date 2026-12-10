@@ -1,7 +1,8 @@
-# 📣 Kit de Divulgação — Aletheia v1.4.3
+# 📣 Kit de Divulgação — Aletheia v1.4.3 (arquivo)
 
-Textos prontos a copiar/colar para divulgar o Aletheia. Personaliza à vontade.
-Versão atual: **v1.4.3** (2026-11-25). CI verde em Linux, macOS e Windows.
+Textos preparados para a divulgação da release v1.4.3. Este material é histórico: os números de versão e links diretos abaixo pertencem àquela release e não devem ser usados para anunciar a versão atual. Para downloads, use sempre [a página de releases](https://github.com/MarielCarlosFrias/Aletheia/releases/latest).
+
+Estado da release v1.4.3 em 2026-11-25: CI verde em Linux, macOS e Windows.
 
 ## 🟢 Modo simples — SEM tokens, SEM código (só cliques + copiar texto)
 
@@ -62,7 +63,7 @@ CI is green on Linux, macOS and Windows. Feedback, issues and PRs very welcome! 
 | O quê | URL |
 |---|---|
 | Repositório | https://github.com/MarielCarlosFrias/Aletheia |
-| Última release (v1.4.3) | https://github.com/MarielCarlosFrias/Aletheia/releases/latest |
+| Página da versão mais recente | https://github.com/MarielCarlosFrias/Aletheia/releases/latest |
 | Release v1.4.3 direta | https://github.com/MarielCarlosFrias/Aletheia/releases/tag/v1.4.3 |
 | Windows (zip) | https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_win64.zip |
 | macOS (universal2) | https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_macos_universal2.zip |
@@ -147,7 +148,7 @@ Highlights:
 - Chroma key / pixel-art mode (exact color, tolerance, contiguous flood-fill) for sprites
   and green screen
 - Batch processing of whole folders, GUI + CLI (`aletheia_cli`), parallel jobs
-- PT/EN/ES interface, GPU providers (CUDA/DML/CoreML) when available, CPU fallback
+- PT/EN/ES/FR interface, GPU providers (CUDA/DML/CoreML) when available, CPU fallback
 - Pre-built binaries: AppImage, .deb, macOS universal2, Windows zip (CI-built, SHA256SUMS)
 
 Links: repo https://github.com/MarielCarlosFrias/Aletheia · downloads
@@ -168,7 +169,7 @@ Corpo (PT):
 Criei o Aletheia: app desktop que remove o fundo de fotos localmente com IA, sem enviar
 nada para a cloud — sem conta, sem telemetria. C++17/Qt 6 nativo, modelos ONNX (U²-Net,
 BRIA RMBG, BiRefNet) com verificação SHA256, modo chroma key para pixel art, lote de pastas
-via GUI ou CLI, interface em PT/EN/ES.
+via GUI ou CLI, interface em PT/EN/ES/FR.
 
 Licença MIT. Binários prontos (AppImage, .deb, macOS universal2, Windows zip):
 https://github.com/MarielCarlosFrias/Aletheia/releases/latest

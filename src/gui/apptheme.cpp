@@ -14,6 +14,22 @@ namespace {
 QString nativeStyleName;
 QPalette nativePalette;
 bool nativeAppearanceCaptured = false;
+
+// Re-polish apos trocar de QStyle/folha: sem isto, widgets ja visiveis
+// mantem o aspeto antigo por cima do novo (fantasmas/duplicados no
+// header ao mudar de tema em runtime).
+void repolishAllWidgets()
+{
+    if (!qApp) return;
+    const QList<QWidget*> widgets = qApp->allWidgets();
+    for (QWidget* w : widgets) {
+        if (!w) continue;
+        w->style()->unpolish(w);
+        w->style()->polish(w);
+        w->updateGeometry();
+        w->update();
+    }
+}
 }
 
 Palette palette(bool dark)
@@ -395,6 +411,7 @@ void apply(ThemeMode mode)
             "QPushButton#processBatchButton:hover { background: %3; }\n")
             .arg(accent.accent.name(), accent.accentText.name(),
                  accent.accentHover.name()));
+        repolishAllWidgets();
         return;
     }
 
@@ -420,6 +437,7 @@ void apply(ThemeMode mode)
     pal.setColor(QPalette::Disabled, QPalette::Window, p.surface);
     QApplication::setPalette(pal);
     qApp->setStyleSheet(stylesheet(dark));
+    repolishAllWidgets();
 }
 
 bool isDark()
@@ -440,15 +458,15 @@ bool toggle()
 void applySystemWindowEffects(QWidget* window)
 {
     if (!window) return;
-    const bool system = currentMode() == ThemeMode::System;
-    window->setAttribute(Qt::WA_TranslucentBackground, system);
-    window->setProperty("_KDE_NET_WM_BLUR_BEHIND_REGION",
-                        system ? QVariant::fromValue(QRegion(window->rect()))
-                               : QVariant());
-    if (system && window->windowHandle()) {
+    // Sem translucidez: alternar WA_TranslucentBackground numa janela
+    // ja mostrada (era feito a cada resize) deixa fantasmas/duplicados
+    // e um veu de blur sobre toda a janela em vez de redesenhar limpo.
+    // O modo Sistema fica com estilo/paleta nativos opacos (ver apply()).
+    window->setAttribute(Qt::WA_TranslucentBackground, false);
+    window->setProperty("_KDE_NET_WM_BLUR_BEHIND_REGION", QVariant());
+    if (window->windowHandle()) {
         window->windowHandle()->setProperty(
-            "_KDE_NET_WM_BLUR_BEHIND_REGION",
-            QVariant::fromValue(QRegion(window->rect())));
+            "_KDE_NET_WM_BLUR_BEHIND_REGION", QVariant());
     }
 }
 

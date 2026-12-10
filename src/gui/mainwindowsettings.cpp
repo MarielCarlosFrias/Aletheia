@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "batchtabcontroller.h"
+#include "maskeditcanvas.h"
 
 #include <QSplitter>
 #include <QSettings>
@@ -12,6 +13,7 @@
 #include <QLineEdit>
 #include <QColor>
 #include <QVariant>
+#include <QFileInfo>
 
 // Implementacao de MainWindow::restoreSettings/saveSettings, extraida
 // do mainwindow.cpp. Historico QSettings em ambos os sentidos;
@@ -33,6 +35,16 @@ void MainWindow::restoreSettings()
     if (auto* cs = findChild<QSplitter*>("contentSplitter")) {
         const QByteArray st = settings.value("ui/contentSplitter").toByteArray();
         if (!st.isEmpty()) cs->restoreState(st);
+        // Estados guardados por versoes antigas podem pedir um painel
+        // inspector fora dos limites atuais (260..520px) ou maior que a
+        // janela visivel: limitar, mantendo o workspace com o resto.
+        if (cs->count() >= 2) {
+            // No construtor a largura ainda e 0: limitar so o painel;
+            // o splitter renormaliza o workspace ao mostrar/redimensionar.
+            QList<int> sizes = cs->sizes();
+            sizes[1] = qBound(260, sizes.at(1), 520);
+            cs->setSizes(sizes);
+        }
     }
 
     batch_->folderEdit()->setText(settings.value("batch/inputDir").toString());
@@ -51,6 +63,10 @@ void MainWindow::restoreSettings()
         const int bm = settings.value("brush/mode", 0).toInt();
         if (bm >= 0 && bm < brushModeCombo_->count())
             brushModeCombo_->setCurrentIndex(bm);
+        // O blocker impede o sinal: sincronizar o canvas manualmente,
+        // senao a combo mostra um modo e o pincel usa o outro.
+        maskEditCanvas_->setMode(bm == 1 ? MaskEditCanvas::Erase
+                                         : MaskEditCanvas::Restore);
     }
     refineCheckBox_->setChecked(
         settings.value("options/refineEdges", false).toBool());
@@ -86,6 +102,8 @@ void MainWindow::restoreSettings()
         const int rm = settings.value("removal/method", 0).toInt();
         if (rm >= 0 && rm < removalMethodCombo_->count())
             removalMethodCombo_->setCurrentIndex(rm);
+        // Idem: mostrar/esconder os paineis IA/Cor manualmente.
+        removalMethodChanged(removalMethodCombo_->currentIndex());
     }
     {
         const QSignalBlocker blocker(presetCombo_);
@@ -132,6 +150,10 @@ void MainWindow::restoreSettings()
         const int index = rotationCombo_->findData(rotation);
         if (index >= 0) rotationCombo_->setCurrentIndex(index);
     }
+    if (flipHCheckBox_)
+        flipHCheckBox_->setChecked(settings.value("output/flipH", false).toBool());
+    if (flipVCheckBox_)
+        flipVCheckBox_->setChecked(settings.value("output/flipV", false).toBool());
 
     // Lista de ficheiros recentes (menu Ficheiro > Abrir recente).
     recentFiles_.reload();
@@ -145,6 +167,13 @@ void MainWindow::restoreSettings()
             bgColorCombo_->setItemData(3, QVariant::fromValue(color));
             bgColorCombo_->setItemText(3, color.name());
         }
+    }
+    // Restaura fundo personalizado (imagem), se ainda existir.
+    const QString customBgImage =
+        settings.value("output/customBgImage").toString();
+    if (!customBgImage.isEmpty() && QFileInfo(customBgImage).isFile()) {
+        customBgImagePath_ = customBgImage;
+        bgColorCombo_->setItemText(5, QFileInfo(customBgImage).fileName());
     }
     {
         // Sem o QSignalBlocker, o indice 3 dispararia o dialogo de cor.
@@ -194,13 +223,22 @@ void MainWindow::saveSettings()
     settings.setValue("color/keyColor", keyColor_);
     settings.setValue("output/bgIndex", bgColorCombo_->currentIndex());
     settings.setValue("output/customColor", customBgColor_);
+    // Fundo personalizado (imagem) escolhido pelo utilizador.
+    settings.setValue("output/customBgImage", customBgImagePath_);
     settings.setValue("output/saveFormat",
                      saveFormatCombo_->currentIndex());
     settings.setValue("output/quality", exportQualitySpin_->value());
     settings.setValue("output/pngCompression", pngCompressionSpin_->value());
+    // C10: persistência verificada (antes output/preserveMetadata só era lido).
+    settings.setValue("output/preserveMetadata",
+                     preserveMetadataCheckBox_->isChecked());
     settings.setValue("output/width", outputWidthSpin_->value());
     settings.setValue("output/height", outputHeightSpin_->value());
     settings.setValue("output/rotation", rotationCombo_->currentData().toInt());
+    if (flipHCheckBox_)
+        settings.setValue("output/flipH", flipHCheckBox_->isChecked());
+    if (flipVCheckBox_)
+        settings.setValue("output/flipV", flipVCheckBox_->isChecked());
     if (!modelPathEdit_->text().isEmpty())
         settings.setValue("model/path", modelPathEdit_->text());
 }

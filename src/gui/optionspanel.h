@@ -26,6 +26,7 @@ struct OptionWidgets {
     QWidget* colorRemovalWidget = nullptr;
     QPushButton* btnKeyColorSample = nullptr;
     QPushButton* btnAutoDetectKeyColor = nullptr;
+    QPushButton* pickKeyColorFromImage = nullptr;
     QSpinBox* colorToleranceSpin = nullptr;
     QCheckBox* colorContiguousCheckBox = nullptr;
     QCheckBox* colorPixelArtCheckBox = nullptr;
@@ -41,6 +42,8 @@ struct OptionWidgets {
     QCheckBox* preserveMetadataCheckBox = nullptr;
     QSpinBox* outputWidthSpin = nullptr;
     QSpinBox* outputHeightSpin = nullptr;
+    QCheckBox* flipH = nullptr;
+    QCheckBox* flipV = nullptr;
     QComboBox* rotationCombo = nullptr;
     QCheckBox* refineCheckBox = nullptr;
     QDoubleSpinBox* edgeRefinementSpin = nullptr;
@@ -61,6 +64,7 @@ struct OptionWidgets {
     QPushButton* btnRedo = nullptr;
     QPushButton* btnAutoCrop = nullptr;
     QPushButton* btnDragOut = nullptr;
+    QPushButton* revertOriginal = nullptr;
 };
 
 // Constroi o painel inspector completo (3 seccoes colapsaveis dentro

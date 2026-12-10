@@ -48,7 +48,7 @@ Sem envio de fotos para a nuvem, sem assinaturas ou APIs pagas, sem necessidade 
 
 Binários prontos para uso são gerados e testados automaticamente em cada versão:
 
-👉 [**Baixar a Versão Mais Recente (v1.4.3)**](https://github.com/MarielCarlosFrias/Aletheia/releases/latest)
+👉 [**Baixar a Versão Mais Recente**](https://github.com/MarielCarlosFrias/Aletheia/releases/latest)
 
 | Plataforma | Pacote | Descrição |
 | :--- | :--- | :--- |
@@ -134,21 +134,21 @@ Pressione `F1` ou abra a aba **Ajuda** para acessar o manual rápido, explicaç�
 
 ## 🌐 Idiomas / Languages
 
-O programa está disponível em **Português do Brasil**, **English** e **Español**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es` também pode ser usada para forçar um idioma.
+O programa está disponível em **Português do Brasil**, **English**, **Español** e **Français**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr` também pode ser usada para forçar um idioma. Alemão e italiano ainda não têm tradução incluída e, se selecionados pela variável de ambiente ou pela localidade do sistema, a interface usa inglês.
 
-The app is available in **Brazilian Portuguese**, **English** and **Spanish**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es` can also be used to force a language.
+The app is available in **Brazilian Portuguese**, **English**, **Spanish** and **French**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr` can also be used to select a language. German and Italian translations are not included yet; if selected through the environment variable or system locale, the interface falls back to English.
 
 Novos idiomas podem ser adicionados em `translations/`: dicionários JSON embutidos para idiomas extra (ex.: `aletheia_es.json`) e ficheiros `.ts` gerados para o Qt Linguist (veja `translations/README.md`).
 
-New languages can be added in `translations/`: embedded JSON dictionaries for extra languages (e.g. `aletheia_es.json`) and generated `.ts` files for Qt Linguist (see `translations/README.md`).
+New languages can be added in `translations/`: embedded JSON dictionaries for extra languages (e.g. `aletheia_fr.json`) and generated `.ts` files for Qt Linguist (see `translations/README.md`).
 
 ## 🔧 Variáveis de Ambiente
 
 | Variável | Valores | Descrição |
 |---|---|---|
-| `ALETHEIA_LANG` | `pt`, `en`, `es` | Idioma da interface |
+| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr` | Idioma da interface (`de` e `it` usam inglês; traduções ainda não incluídas) |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | Provider de execução ONNX (GPU se disponível) |
-| `ALETHEIA_THEME` | `dark`, `light` | Tema da GUI |
+| `ALETHEIA_THEME` | `dark`, `light`, `system` | Tema da GUI |
 | `ALETHEIA_NO_UPDATE_CHECK` | qualquer | Desativa verificação de atualizações (GUI) |
 | `ALETHEIA_ONNX_DIR` | caminho | Diretório personalizado do ONNX Runtime (build) |
 | `BG_REMOVER_LANG` / `BG_REMOVER_THEME` | (legacy) | Aliases antigos, ainda funcionam |
@@ -219,6 +219,12 @@ Opções completas da CLI:
 - `--despill N` — descontaminação da cor-chave (0-100)
 - `--feather N` — raio de suavização da máscara (0-5)
 - `--no-metadata` — não copia EXIF/GPS/texto dos metadados
+- `--flip-h` / `--flip-v` — espelhar horizontal / vertical
+- `--autocrop` — recortar margens transparentes à volta do assunto
+- `--background-image <ficheiro>` — fundo de saída a partir de uma imagem
+- `--background-blur N` — original desfocado como fundo (raio 0-80)
+- `--preset <nome>` — `standard`, `ecommerce`, `sticker` ou `portrait` (flags explícitas têm prioridade)
+- `--edge-offset N` — expandir (+) ou contrair (-) a borda da máscara alfa (-20 a 20 px)
 
 ---
 

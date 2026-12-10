@@ -10,7 +10,9 @@
 #include <QPixmap>
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
+#include <QEasingCurve>
 #include <QPointer>
+#include <QApplication>
 
 PreviewInspector::PreviewInspector(QObject* parent)
     : QObject(parent)
@@ -58,11 +60,25 @@ void PreviewInspector::clearResult()
 
 void PreviewInspector::setPreviewZoom(int percent)
 {
-    m_previewZoomPercent = qBound(50, percent, 400);
+    m_previewZoomPercent = qBound(50, percent, 3200);
     if (m_zoomLabel)
         m_zoomLabel->setText(QString::number(m_previewZoomPercent) + "%");
     updatePreviewZoom();
     updateWorkspaceStack();
+}
+
+void PreviewInspector::setPreviewZoomActualSize()
+{
+    if (m_resultImage.isNull() || !m_resultScroll) return;
+    const QSize viewport = m_resultScroll->viewport()->size();
+    const QSize imgSize = m_resultImage.size();
+    if (imgSize.width() <= 0 || viewport.isEmpty()) return;
+    // `fitted` = imagem escalada para caber no viewport; precisamos
+    // `resultDisplay == imgSize`, i.e. `percent = 100 / fittedScale`.
+    const QSize fitted = imgSize.scaled(viewport, Qt::KeepAspectRatio);
+    if (fitted.width() <= 0) return;
+    const double percent = 100.0 * imgSize.width() / fitted.width();
+    setPreviewZoom(qRound(percent));
 }
 
 void PreviewInspector::zoomAt(int percent, const QPoint& globalPos)
@@ -144,7 +160,7 @@ void PreviewInspector::updatePreviewZoom()
     m_maskEditCanvas->setDisplaySize(resultDisplay);
 }
 
-void PreviewInspector::fadeTo(QWidget* widget, double opacity)
+void PreviewInspector::fadeTo(QWidget* widget, double /*opacity*/)
 {
     if (!widget) return;
     QGraphicsOpacityEffect* effect =
@@ -152,14 +168,26 @@ void PreviewInspector::fadeTo(QWidget* widget, double opacity)
     if (!effect) {
         effect = new QGraphicsOpacityEffect(widget);
         widget->setGraphicsEffect(effect);
-        effect->setOpacity(opacity);
+    } else {
+        // Stop/restart: reinicia uma animação em curso nesta página.
+        const QList<QPropertyAnimation*> all =
+            QApplication::instance()->findChildren<QPropertyAnimation*>();
+        for (QPropertyAnimation* a : all) {
+            if (a->targetObject() == effect) {
+                a->disconnect();   // não remover efeito ao parar
+                a->stop();
+            }
+        }
     }
+    effect->setOpacity(0.0);
     QPropertyAnimation* anim = new QPropertyAnimation(effect, "opacity");
-    anim->setDuration(220);
-    anim->setStartValue(effect->opacity());
-    anim->setEndValue(opacity);
+    anim->setDuration(180);
+    anim->setStartValue(0.0);      // fade-in 0→1
+    anim->setEndValue(1.0);
+    anim->setEasingCurve(QEasingCurve::OutCubic);
     // Remove o efeito no fim: composição permanente em páginas com
-    // scroll areas grandes é dispendiosa e não é necessária.
+    // scroll areas grandes é dispendiosa e não é necessária. Só remove
+    // se não houver uma animação mais recente a usar o mesmo efeito.
     QPointer<QGraphicsOpacityEffect> guard(effect);
     QObject::connect(anim, &QAbstractAnimation::finished, widget,
                      [widget, guard]() {

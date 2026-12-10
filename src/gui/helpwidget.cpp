@@ -197,21 +197,26 @@ void HelpWidget::rebuildHtml()
 
     // ===== Atalhos completos =====
     html += QString("<h3>\u2328 %1</h3>").arg(TR("Keyboard Shortcuts (complete)"));
-    html += QString("<table cellpadding=\"5\" cellspacing=\"4\">%1%2%3%4%5%6%7</table><br>")
+    html += QString("<table cellpadding=\"5\" cellspacing=\"4\">%1</table><br>")
         .arg(
             shortcutRow("Ctrl+O", TR("open image"),
-                        "Ctrl+V", TR("paste from clipboard")),
+                        "Ctrl+V", TR("paste from clipboard")) +
             shortcutRow("Ctrl+D", TR("remove background (AI or Color)"),
-                        "Ctrl+S", TR("save result")),
+                        "Ctrl+S", TR("save result")) +
             shortcutRow("Ctrl+C", TR("copy result"),
-                        "Ctrl+Shift+C", TR("copy (alternate)")),
-            shortcutRow("Ctrl+Z / Ctrl+Y", TR("undo / redo brush"),
-                        "Ctrl+M", TR("toggle alpha mask view")),
+                        "Ctrl+Shift+C", TR("copy (alternate)")) +
+            shortcutRow("Ctrl+Z", TR("undo brush / removal"),
+                        "Ctrl+Y", TR("redo")) +
+            shortcutRow("Ctrl+Shift+Z", TR("redo (alternate)"),
+                        "Ctrl+M", TR("toggle alpha mask view")) +
             shortcutRow("Ctrl + roda", TR("zoom at cursor"),
-                        "Ctrl++ / Ctrl+-", TR("zoom in / out")),
-            shortcutRow("Ctrl+0", TR("zoom 100% (fit)"),
-                        "F1", TR("open this Help tab")),
-            shortcutRow("Ctrl+Q", TR("quit"), "", ""));
+                        "Ctrl++ / Ctrl+-", TR("zoom in / out")) +
+            shortcutRow("Ctrl+=", TR("zoom in"),
+                        "Ctrl+1", TR("zoom actual pixels (1:1)")) +
+            shortcutRow("Ctrl+0", TR("fit to workspace"),
+                        "[ / ]", TR("brush smaller / larger")) +
+            shortcutRow("F1", TR("open this Help tab"),
+                        "Ctrl+Q", TR("quit")));
 
     // ===== Formatos suportados =====
     html += QString("<h3>\U0001F4C4 %1</h3>").arg(TR("Image Formats"));
