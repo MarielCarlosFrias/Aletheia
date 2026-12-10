@@ -6,6 +6,8 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-10
+
 ### Adicionado
 
 - **CLI (paridade com a GUI)**: `--flip-h`/`--flip-v`, `--autocrop`,
@@ -56,7 +58,7 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 ### Alterado
 
 - Tema `system` documentado nas variáveis de ambiente.
-- Versão de desenvolvimento atualizada para 1.4.4.
+- Versão atualizada para 1.4.5.
 
 ### Corrigido
 
