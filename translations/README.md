@@ -1,18 +1,14 @@
 # Traduções (i18n)
 
 O programa usa o macro `TR("texto em inglês")` (ver `src/core/i18n.h`): a
-string no código é sempre a versão **inglesa**, a língua de origem. PT-BR, ES e FR
+string no código é sempre a versão **inglesa**, a língua de origem. PT-BR, ES, FR, DE e IT
 carregam dicionários JSON embutidos nos binários:
 
 - `translations/aletheia_pt_BR.json` — PT-BR (`{"Save image": "Salvar imagem"}`)
 - `translations/aletheia_es.json` — ES
 - `translations/aletheia_fr.json` — FR
-
-DE e IT ainda **não** têm dicionário: a infraestrutura (enum, `fromCode`,
-`i18n_test_de`/`i18n_test_it`) já está no código, mas sem
-`translations/aletheia_de.json` / `aletheia_it.json` esses testes ficam
-marcados como *skipped* e o seletor de idioma não mostra DE/IT. Para ativá-los
-basta adicionar os dicionários (ver "Adicionar um novo idioma" abaixo).
+- `translations/aletheia_de.json` — DE
+- `translations/aletheia_it.json` — IT
 
 Chave não encontrada (ou dicionário em falta) cai para EN — nunca aparece
 uma chave crua na interface. EN não precisa de dicionário.
@@ -48,8 +44,7 @@ O idioma ativo vem, nesta ordem, de:
    funciona por compatibilidade)
 2. `QSettings` (seletor de idioma na interface)
 3. localidade do sistema (português → PT-BR, espanhol → ES, francês → FR,
-   alemão → DE, italiano → IT, senão EN). Como ainda não há dicionários DE/IT,
-   esses dois idiomas usam inglês até que as traduções sejam adicionadas.
+   alemão → DE, italiano → IT, senão EN).
 
 A mudança só é aplicada após reiniciar a aplicação.
 
