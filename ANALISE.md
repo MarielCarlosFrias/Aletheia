@@ -1,5 +1,16 @@
 # Analise do projeto Aletheia (bg-remover)
 
+> **Estado em 2026-12-13 (v1.4.5+)**: auditoria completa refeitos os seguintes
+> pontos: correção do cancelamento fantasma em `backgroundremover.cpp`
+> (flag nunca reposto no caminho pós-`Run()`), download de modelos deteta
+> falha de escrita no disco (mensagem correta em vez de "SHA256 inválido"),
+> EXIF APP1 inserido após o segmento JFIF APP0 e falha de EXIF logada e
+> reportada na GUI, fundo personalizado ilegível avisa em vez de sair em
+> silêncio, CI (`extract_tr.py --check` verde), `.deb` com `libqt6concurrent6`
+> em `Depends` + `/etc/ld.so.conf.d/aletheia.conf` (ldconfig deixa de ser
+> no-op), CHANGELOG com secção 1.4.4 reconstituída, README/manpage/docs
+> sincronizados, e os dicionários DE/IT adicionados. Build com zero warnings.
+>
 > **Nota**: documento histórico da auditoria feita na v1.2.3 (2026-11-10).
 > O projeto já vai na v1.4.3 — para o histórico atual de versões ver
 > [CHANGELOG.md](CHANGELOG.md).

@@ -565,6 +565,11 @@ else()
         DESTINATION share/icons/hicolor/512x512/apps)
     install(FILES "${CMAKE_SOURCE_DIR}/assets/aletheia_cli.1"
         DESTINATION share/man/man1)
+    # Regista /usr/lib/aletheia no cache do ldconfig (o postinst corre
+    # ldconfig; sem este ficheiro era um no-op para o diretorio).
+    install(FILES "${CMAKE_SOURCE_DIR}/debian/aletheia.ld.so.conf"
+        DESTINATION /etc/ld.so.conf.d
+        RENAME aletheia.conf)
 
     set(CPACK_GENERATOR "DEB")
     set(CPACK_PACKAGE_NAME "aletheia")
@@ -575,17 +580,19 @@ else()
         "Mariel Carlos Frias <MarielCarlosFrias@users.noreply.github.com>")
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE
         "https://github.com/MarielCarlosFrias/aletheia")
+    # libqt6concurrent6: Linkado publicamente (Qt6::Concurrent);
+    # sem ele o binario nem arranca em sistemas so com widgets/network.
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "libqt6widgets6, libqt6network6")
+        "libqt6widgets6, libqt6network6, libqt6concurrent6")
     # WebP e opcional: sem o plugin o programa continua a funcionar
     # com PNG/JPEG e avisa o utilizador.
     set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-image-formats-plugins")
     set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-    # O binario usa RPATH ($ORIGIN/../lib/aletheia), mas registar a
-    # biblioteca no cache do linker e o que faz um "postinst" com
-    # ldconfig: sem ele o /usr/lib/aletheia/libonnxruntime.so* nao fica
-    # no cache do sistema.
+    # O binario usa RPATH ($ORIGIN/../lib/aletheia) para encontrar o
+    # onnxruntime; alem disso o pacote instala /etc/ld.so.conf.d/aletheia.conf
+    # para que /usr/lib/aletheia fique no cache do ldconfig (o postinst
+    # chama-o apos a instalacao).
     set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
         "${CMAKE_SOURCE_DIR}/debian/postinst;${CMAKE_SOURCE_DIR}/debian/postrm")
     # Uma unica string: varios argumentos viram uma lista CMake e o

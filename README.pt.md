@@ -54,7 +54,7 @@ Binários prontos para uso são gerados e testados automaticamente em cada vers�
 | :--- | :--- | :--- |
 | **Windows** | `aletheia_*_win64.zip` | Pacote portátil standalone. Extraia e execute `aletheia.exe` (Qt, ONNX Runtime e modelo padrão inclusos). |
 | **macOS** | `aletheia_*_macos_universal2.zip` | Pacote universal2 `Aletheia.app` para **Apple Silicon (M1/M2/M3/M4)** e Macs **Intel**. Arraste para `/Applications`. CLI incluso. |
-| **Linux (Universal)** | `aletheia_*_x86_64.AppImage` | Executável único compatível com as principais distribuições Linux. Dê `chmod +x` e execute. |
+| **Linux (Universal)** | `aletheia_*_amd64.AppImage` | Executável único compatível com as principais distribuições Linux. Dê `chmod +x` e execute. |
 | **Ubuntu / Debian** | `aletheia_*_amd64.deb` | Pacote nativo Debian com integração no menu de aplicativos, ícones e manual man. |
 
 Para verificar a integridade de qualquer download usando as somas SHA256 oficiais:
@@ -128,15 +128,16 @@ Pressione `F1` ou abra a aba **Ajuda** para acessar o manual rápido, explicaç�
 | `Ctrl+D` | Processar / Recalcular recorte |
 | `Ctrl + Roda` / `Ctrl+±` | Aumentar / Diminuir zoom |
 | `Ctrl+0` | Ajustar imagem à janela |
+| `Ctrl+1` | Zoom 1:1 (100%) |
 | `F1` | Abrir aba de Ajuda |
 
 ---
 
 ## 🌐 Idiomas / Languages
 
-O programa está disponível em **Português do Brasil**, **English**, **Español** e **Français**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr` também pode ser usada para forçar um idioma. Alemão e italiano ainda não têm tradução incluída e, se selecionados pela variável de ambiente ou pela localidade do sistema, a interface usa inglês.
+O programa está disponível em **Português do Brasil**, **English**, **Español**, **Français**, **Deutsch** e **Italiano**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr|de|it` também pode ser usada para forçar um idioma.
 
-The app is available in **Brazilian Portuguese**, **English**, **Spanish** and **French**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr` can also be used to select a language. German and Italian translations are not included yet; if selected through the environment variable or system locale, the interface falls back to English.
+The app is available in **Brazilian Portuguese**, **English**, **Spanish**, **French**, **German** and **Italian**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr|de|it` can also be used to select a language.
 
 Novos idiomas podem ser adicionados em `translations/`: dicionários JSON embutidos para idiomas extra (ex.: `aletheia_es.json`) e ficheiros `.ts` gerados para o Qt Linguist (veja `translations/README.md`).
 
@@ -146,7 +147,7 @@ New languages can be added in `translations/`: embedded JSON dictionaries for ex
 
 | Variável | Valores | Descrição |
 |---|---|---|
-| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr` | Idioma da interface (`de` e `it` usam inglês; traduções ainda não incluídas) |
+| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr`, `de`, `it` | Idioma da interface |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | Provider de execução ONNX (GPU se disponível) |
 | `ALETHEIA_THEME` | `dark`, `light`, `system` | Tema da GUI |
 | `ALETHEIA_NO_UPDATE_CHECK` | qualquer | Desativa verificação de atualizações (GUI) |
@@ -232,7 +233,7 @@ Opções completas da CLI:
 
 ### Pré-requisitos
 - Compilador C++17 (GCC 11+, Clang 14+ ou MSVC 2022)
-- **CMake 3.20+**
+- **CMake 3.16+**
 - **Qt 6** (`QtCore`, `QtGui`, `QtWidgets`, `QtNetwork`, `QtConcurrent`)
 - Opcional: `qt6-image-formats-plugins` para suporte ao formato WebP
 

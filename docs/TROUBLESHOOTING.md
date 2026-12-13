@@ -33,7 +33,7 @@ O programa avisa quais os formatos em falta.
 Coloque `u2netp.onnx` em:
 - **Linux**: `~/.local/share/aletheia/models/`
 - **macOS**: `~/Library/Application Support/aletheia/models/`
-- **Windows**: `%LOCALAPPDATA%\aletheia\models\`
+- **Windows**: `%APPDATA%\aletheia\models\`
 
 Ou indique o caminho: GUI → aba Modelos → descarregar, ou CLI `-m caminho.onnx`.
 

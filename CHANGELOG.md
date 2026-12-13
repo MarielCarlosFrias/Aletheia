@@ -6,6 +6,76 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ## [Unreleased]
 
+### Corrigido
+
+- **Cancelamento**: a flag `cancelRequested_` não era reposta no caminho
+  pós-`Run()`, pelo que o pedido de cancelamento seguinte falhava com um erro
+  fantasma de "Inferência cancelada"; agora usa `exchange` em todos os pontos.
+- **Download de modelos**: falha de escrita no disco (disco cheio / permissões)
+  é detetada durante o download e reportada como erro de escrita, em vez de
+  "SHA256 inválido".
+- **Batch GUI**: pré-verificação do modelo antes de iniciar o lote; modo
+  Cor/Chroma Key continua sem precisar de modelo.
+- **CLI**: `-o` a apontar para um ficheiro existente é reportado como erro
+  ("não é um diretório") em vez de "Nenhuma imagem encontrada".
+- **EXIF/JPEG**: o segmento APP1 (EXIF) passa a ser inserido depois do APP0
+  (JFIF), respeitando a ordem do formato; falha na preservação de metadados é
+  agora logada e mostrada na GUI (antes era silenciosa).
+- **Fundo personalizado ilegível**: mantém-se transparente mas agora avisa o
+  utilizador (GUI, CLI e batch) em vez de falhar silenciosamente.
+- **Drag-out**: ficheiros temporários são únicos e os antigos (>24h) são
+  removidos; falha ao escrever o PNG gera aviso em vez de arrasto inválido.
+- **Modelo**: o pool do lote fica limitado ao nº de CPUs (antes podia
+  exceder-se ~2x, competindo com intra-op do ONNX Runtime).
+- **Geometria**: `QImage::mirrored` substituído por
+  `flipped(Qt::Orientations)` no flip H/V (deprecated no Qt 6.9+).
+
+### Corrigido (empacotamento/CI/docs)
+
+- **CI verde**: `translations/*.ts` regenerados; `extract_tr.py --check` passa.
+- **`.deb`**: `Depends` inclui `libqt6concurrent6` (o binário linka
+  `Qt6::Concurrent`); novo `/etc/ld.so.conf.d/aletheia.conf` para o `ldconfig`
+  do postinst deixar de ser no-op; comentários do `postinst` corrigidos.
+- **CHANGELOG**: secção `[1.4.4]` reconstituída e bullets movidos de 1.4.5;
+  secção duplicada de "Corrigido" fundida.
+- **README**: AppImage real (`*_amd64.AppImage`), requisito CMake ≥ 3.16,
+  shortcut `Ctrl+1` na tabela; **man page** atualizada para 1.4.5;
+  **TROUBLESHOOTING.md**: caminho do modelo no Windows é `%APPDATA%` (roaming).
+- **i18n**: novos dicionários `de` e `it` (antes só infra/testes-skip).
+
+## [1.4.4] - 2026-12-07
+
+### Adicionado
+
+- **Tema nativo do sistema**: modo `system` que segue o tema claro/escuro do SO.
+- **Provider de execução persistente**: seletor no cabeçalho da GUI (Auto, CPU,
+  CUDA, DirectML e CoreML), persistido entre sessões; a variável
+  `ALETHEIA_PROVIDER` continua a ter prioridade.
+- **Atalhos `[` e `]`** para ajustar rapidamente o raio do pincel durante a edição.
+- **Gestor de modelos no empty state**: entrada direta para a aba de modelos.
+
+### Alterado
+
+- **i18n: fonte EN + dicionários JSON embutidos** (`translations/*.json`): os
+  `TR()` passam a usar o inglês como língua de origem; PT-BR e ES carregados como
+  dicionários JSON embutidos; `.ts` regenerados por `scripts/extract_tr.py`
+  (verificação `--check` no CI).
+- **Refactor**: extração do núcleo testável (`core/`) e decomposição do
+  `MainWindow` (Painter/Preview/Inspector/…), mantendo o comportamento.
+
+### CI e documentação
+
+- CI passou a verificar a sincronização das traduções (`extract_tr.py --check`)
+  e as releases podem assinar o `SHA256SUMS` via GPG opcional; guia de
+  verificação e assinatura de releases (`docs/RELEASING.md`).
+- Windows CI: correção do `aqt --archives` (espaço em vez de vírgula — antes o
+  `aqt` procurava um arquivo literal `qtbase,qttools`, instalava 0 pacotes e o
+  CMake falhava com `Qt6Config.cmake not found`), agora com verificação do
+  `Qt6Config.cmake` após a instalação e `-DCMAKE_PREFIX_PATH` explícito.
+- **README**: badges de CI/Release que mostravam "failing" removidas; a badge de
+  CI foi readicionada depois de o CI voltar a passar (todas as plataformas verdes).
+- Material de divulgação (kit HN/Reddit/X/Mastodon/LinkedIn/Dev.to/Product Hunt).
+
 ## [1.4.5] - 2026-12-10
 
 ### Adicionado
@@ -22,12 +92,9 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
   tradução completa das 488 chaves; deteção automática pelo locale do sistema,
   `ALETHEIA_LANG=fr`, opção no seletor da GUI e teste `i18n_test_fr`.
   (DE/IT: infraestrutura no código — enum, `fromCode`, seletor condicional e
-  testes `i18n_test_de`/`i18n_test_it` como *skip* —, mas os dicionários ainda
-  não existem; serão adicionados numa release futura.)
+  testes `i18n_test_de`/`i18n_test_it` —; os dicionários foram adicionados
+  posteriormente, ver [Unreleased].)
 
-- Seleção persistente do execution provider (Auto, CPU, CUDA, DirectML e CoreML)
-  no cabeçalho da GUI; a variável `ALETHEIA_PROVIDER` continua a ter prioridade.
-- Atalhos `[` e `]` para ajustar rapidamente o raio do pincel durante a edição.
 - **Fundo ao salvar aplicado no output**: Branco, Preto, Personalizado, Original
   blur, Imagem de fundo (não só no canvas), em Save / Copy / Drag-out; preset
   E-commerce restaurado. Paridade preview↔output para Blur/Custom.
@@ -59,16 +126,6 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 - Tema `system` documentado nas variáveis de ambiente.
 - Versão atualizada para 1.4.5.
-
-### Corrigido
-
-- **CI (Windows)**: `--archives qtbase,qttools` (vírgula) fazia o `aqt` procurar um
-  arquivo literal chamado `qtbase,qttools`, instalar 0 pacotes e sair com exit 0 —
-  o CMake falhava depois com `Qt6Config.cmake not found`. Corrigido para
-  `--archives qtbase qttools` (separado por espaço), com verificação de
-  `Qt6Config.cmake` após a instalação e `-DCMAKE_PREFIX_PATH` explícito no Configure.
-- **README**: removidas as badges de CI/Release que mostravam "failing"; a badge de
-  CI foi readicionada depois de o CI voltar a passar (todas as plataformas verdes).
 
 ## [1.4.3] - 2026-11-25
 

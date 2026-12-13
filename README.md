@@ -54,7 +54,7 @@ Ready-to-use binaries are automatically generated and tested for every release o
 | :--- | :--- | :--- |
 | **Windows** | `aletheia_*_win64.zip` | Portable standalone package. Extract and run `aletheia.exe` (Qt, ONNX Runtime and default model included). |
 | **macOS** | `aletheia_*_macos_universal2.zip` | Universal2 `Aletheia.app` bundle for both **Apple Silicon (M1/M2/M3/M4)** and **Intel** Macs. Drag to `/Applications`. CLI included. |
-| **Linux (Universal)** | `aletheia_*_x86_64.AppImage` | Standalone executable for any modern Linux distro. Run `chmod +x` and execute. |
+| **Linux (Universal)** | `aletheia_*_amd64.AppImage` | Standalone executable for any modern Linux distro. Run `chmod +x` and execute. |
 | **Ubuntu / Debian** | `aletheia_*_amd64.deb` | Native Debian package integrating desktop launchers, man page, and system icons. |
 
 To verify the integrity of any downloaded asset against the official release checksums:
@@ -128,15 +128,16 @@ Press `F1` or open the **Help** tab for a quickstart guide, tool explanations, a
 | `Ctrl+D` | Run background removal |
 | `Ctrl + Wheel` / `Ctrl+±` | Zoom in / Zoom out |
 | `Ctrl+0` | Fit image to window |
+| `Ctrl+1` | Zoom 1:1 (100%) |
 | `F1` | Open Help tab |
 
 ---
 
 ## 🌐 Idiomas / Languages
 
-O programa está disponível em **Português do Brasil**, **English**, **Español** e **Français**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr` também pode ser usada para forçar um idioma. Alemão e italiano ainda não têm tradução incluída e, se selecionados pela variável de ambiente ou pela localidade do sistema, a interface usa inglês.
+O programa está disponível em **Português do Brasil**, **English**, **Español**, **Français**, **Deutsch** e **Italiano**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr|de|it` também pode ser usada para forçar um idioma.
 
-The app is available in **Brazilian Portuguese**, **English**, **Spanish** and **French**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr` can also be used to select a language. German and Italian translations are not included yet; if selected through the environment variable or system locale, the interface falls back to English.
+The app is available in **Brazilian Portuguese**, **English**, **Spanish**, **French**, **German** and **Italian**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr|de|it` can also be used to select a language.
 
 Novos idiomas podem ser adicionados em `translations/`: dicionários JSON embutidos para idiomas extra (ex.: `aletheia_es.json`) e ficheiros `.ts` gerados para o Qt Linguist (veja `translations/README.md`).
 
@@ -146,7 +147,7 @@ New languages can be added in `translations/`: embedded JSON dictionaries for ex
 
 | Variable | Values | Description |
 |---|---|---|
-| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr` | Interface language (`de` and `it` fall back to English; translations not included yet) |
+| `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr`, `de`, `it` | Interface language |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | ONNX execution provider (GPU if available) |
 | `ALETHEIA_THEME` | `dark`, `light`, `system` | GUI theme |
 | `ALETHEIA_NO_UPDATE_CHECK` | any | Disable update check (GUI) |
@@ -239,7 +240,7 @@ Full CLI options:
 
 ### Prerequisites
 - Modern C++17 compiler (GCC 11+, Clang 14+, or MSVC 2022)
-- **CMake 3.20+**
+- **CMake 3.16+**
 - **Qt 6** (`QtCore`, `QtGui`, `QtWidgets`, `QtNetwork`, `QtConcurrent`)
 - Optional: `qt6-image-formats-plugins` for WebP read/write support
 
