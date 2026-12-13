@@ -35,6 +35,14 @@ BatchProcessor::Result BatchProcessor::processDirectory(
     }
 
     QDir outDir(outputDir);
+    const QFileInfo outInfo(outputDir);
+    if (outInfo.exists() && !outInfo.isDir()) {
+        std::cerr << I18n::tr("Output path exists and is not a directory: ")
+                         .toStdString()
+                  << outputDir.toStdString() << std::endl;
+        result.fatal = true;
+        return result;
+    }
     if (!outDir.exists() && !outDir.mkpath(".")) {
         std::cerr << I18n::tr("Could not create output directory: ").toStdString()
                   << outputDir.toStdString() << std::endl;
@@ -113,12 +121,15 @@ BatchProcessor::Result BatchProcessor::processDirectory(
         }
 
         // Limite superior de workers: evita criar milhares de threads
-        // com -j 10000 (cada uma com ativacoes ONNX em memoria).
+        // com -j 10000 (cada uma com ativacoes ONNX em memoria). Cada
+        // sessao ONNX usa ate hwThreads threads intra-operativas, por
+        // isso limitamos a concorrencia a hwThreads para nao exceder
+        // as CPUs disponiveis (sobrescricao 2x tornava lotes mais lentos).
         const int hwThreads = std::max(
             1, static_cast<int>(std::thread::hardware_concurrency()));
         const int concurrency = std::clamp(
             options_.maxConcurrentImages, 1,
-            std::min<int>(static_cast<int>(plan.size()), 2 * hwThreads));
+            std::min<int>(static_cast<int>(plan.size()), hwThreads));
         QMutex resultMutex;
         QMutex coutMutex;
 

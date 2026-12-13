@@ -250,16 +250,14 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
     if (input.isNull()) {
         throw std::invalid_argument("A imagem de entrada e invalida");
     }
-    if (cancelRequested_.load()) {
-        cancelRequested_.store(false);
+    if (cancelRequested_.exchange(false)) {
         throw std::runtime_error("Inferência cancelada pelo usuário");
     }
 
     const int size = input_size_;
     std::vector<float> blob = buildInputBlob(input);
 
-    if (cancelRequested_.load()) {
-        cancelRequested_.store(false);
+    if (cancelRequested_.exchange(false)) {
         throw std::runtime_error("Inferência cancelada pelo usuário");
     }
 
@@ -301,7 +299,7 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
         v.erase(std::remove(v.begin(), v.end(), runOptions), v.end());
     }
 
-    if (cancelRequested_.load()) {
+    if (cancelRequested_.exchange(false)) {
         throw std::runtime_error("Inferência cancelada pelo usuário");
     }
 

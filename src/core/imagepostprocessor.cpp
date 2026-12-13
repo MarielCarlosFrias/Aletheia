@@ -304,7 +304,20 @@ bool injectJpegExif(const QString& outputPath, const QByteArray& sourceTiff,
     segment.append(static_cast<char>((length >> 8) & 0xff));
     segment.append(static_cast<char>(length & 0xff));
     segment.append(payload);
-    output.insert(2, segment);
+    // O segmento APP0 (JFIF) deve continuar a ser o primeiro a seguir ao
+    // SOI; o APP1 (EXIF) entra logo depois dele. Se nao houver APP0,
+    // insere logo a seguir ao SOI (posicao 2).
+    qsizetype insertAt = 2;
+    if (output.size() >= 4
+        && static_cast<quint8>(output.at(2)) == 0xff
+        && static_cast<quint8>(output.at(3)) == 0xe0) {
+        const quint16 app0Len = readUint16(output, 4, false);
+        if (app0Len >= 2 && 2 + 2 + static_cast<qsizetype>(app0Len)
+                             <= output.size()) {
+            insertAt = 2 + 2 + static_cast<qsizetype>(app0Len);
+        }
+    }
+    output.insert(insertAt, segment);
     return writeBinaryFile(outputPath, output);
 }
 
@@ -374,6 +387,11 @@ QImage ImagePostProcessor::applyMaskEffects(const QImage& input,
         QImage bgImg = loadImage(options.backgroundImagePath);
         if (!bgImg.isNull()) {
             result = compositeBackgroundImage(result, bgImg);
+        } else {
+            qWarning().noquote() << "[ImagePostProcessor]"
+                << "background image could not be loaded:"
+                << options.backgroundImagePath
+                << "- output keeps a transparent background";
         }
     } else if (options.backgroundStyle == ProcessingOptions::BgSolidColor) {
         result = compositeBackground(result, options.backgroundColor);
@@ -1253,8 +1271,15 @@ QImage ImagePostProcessor::applyGeometry(const QImage& input,
 
     // 1b. Espelho (flip) H / V antes da rotação.
     if (options.flipHorizontal || options.flipVertical) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+        Qt::Orientations o;
+        if (options.flipHorizontal) o |= Qt::Horizontal;
+        if (options.flipVertical)   o |= Qt::Vertical;
+        result = result.flipped(o);
+#else
         result = result.mirrored(options.flipHorizontal,
                                  options.flipVertical);
+#endif
     }
 
     // 2. Rotacao (multiplos de 90 no sentido horario).
@@ -1423,8 +1448,10 @@ bool ImagePostProcessor::saveImage(const QImage& image,
         if (!metadataWritten) {
             // O ficheiro de imagem existe e e valido; a falha de
             // metadados e apenas um aviso, nao um erro de escrita.
-            if (error) *error = QStringLiteral(
+            const QString warning = QStringLiteral(
                 "image written, but EXIF metadata could not be preserved");
+            qWarning().noquote() << "[ImagePostProcessor]" << warning;
+            if (error) *error = warning;
             return true;
         }
     }

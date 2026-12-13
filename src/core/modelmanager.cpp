@@ -379,6 +379,7 @@ void ModelManagerWidget::downloadSelected()
     pendingSha256Hex_ = e.sha256Hex;
     pendingSizeBytes_ = e.sizeBytes;
 
+    writeFailed_ = false;
     outFile_.setFileName(ModelPathResolver::userModelsDir()
                          + "/" + e.fileName + ".part");
     if (!outFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -430,7 +431,19 @@ void ModelManagerWidget::onReadyRead()
 {
     if (!reply_) return;
     const QByteArray data = reply_->readAll();
-    outFile_.write(data);
+    if (writeFailed_) return;
+    const qint64 written = outFile_.write(data);
+    if (written != data.size()) {
+        // Disco cheio ou sem permissao de escrita: aborta o download e
+        // reporta como erro de escrita (nao como hash invalido).
+        writeFailed_ = true;
+        statusLabel_->setText(
+            TR("Error: could not write to ")
+            + outFile_.fileName()
+            + TR(" — disk full or permission denied."));
+        reply_->abort();
+        return;
+    }
     if (hasher_) hasher_->addData(data);
 }
 
@@ -438,6 +451,8 @@ void ModelManagerWidget::onDownloadFinished()
 {
     if (!reply_) return;
     outFile_.close();
+    const bool failedWrites = writeFailed_;
+    writeFailed_ = false;
 
     const QNetworkReply::NetworkError err = reply_->error();
     const QString errorString = reply_->errorString();
@@ -456,13 +471,14 @@ void ModelManagerWidget::onDownloadFinished()
     const QString finalPath = ModelPathResolver::userModelsDir()
         + "/" + fileName;
 
-    if (err != QNetworkReply::NoError) {
+    if (err != QNetworkReply::NoError || failedWrites) {
         QFile::remove(partPath);
         statusLabel_->setText(
-            err == QNetworkReply::OperationCanceledError
-                ? TR("Download cancelled.")
-                : TR("Download error: ")
-                      + errorString);
+            failedWrites
+                ? TR("Error: could not write to ") + partPath
+                : (err == QNetworkReply::OperationCanceledError
+                    ? TR("Download cancelled.")
+                    : TR("Download error: ") + errorString));
         refreshList();
         return;
     }

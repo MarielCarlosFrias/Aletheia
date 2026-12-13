@@ -57,6 +57,8 @@
 #include <QDesktopServices>
 #include <QFontDatabase>
 #include <QFontMetrics>
+#include <QUuid>
+#include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -93,7 +95,8 @@ bool textFieldFocused()
 // continuam). Sem isto o fundo escolhido só aparecia no canvas, não no output.
 QImage applyOutputBackground(const QImage& rendered,
                              const ProcessingOptions& opts,
-                             const QImage& originalImage)
+                             const QImage& originalImage,
+                             QString* warning = nullptr)
 {
     if (opts.backgroundStyle == ProcessingOptions::BgBlurredOriginal
             && !originalImage.isNull()) {
@@ -105,6 +108,11 @@ QImage applyOutputBackground(const QImage& rendered,
         QImage bgImg = ImagePostProcessor::loadImage(opts.backgroundImagePath);
         if (!bgImg.isNull())
             return ImagePostProcessor::compositeBackgroundImage(rendered, bgImg);
+        const QString msg = QStringLiteral(
+            "background image could not be loaded: %1 - output keeps a transparent background")
+            .arg(opts.backgroundImagePath);
+        qWarning().noquote() << "[MainWindow]" << msg;
+        if (warning) *warning = msg;
     } else if (opts.backgroundStyle == ProcessingOptions::BgSolidColor) {
         return ImagePostProcessor::compositeBackground(rendered, opts.backgroundColor);
     }
@@ -851,12 +859,15 @@ void MainWindow::saveResult() {
             // (sticker/sombra/limiar) aplicados pelo worker; no export
             // aplicamos apenas o fundo escolhido + geometria (crop/rotacao/
             // resize) para nao duplicar efeitos.
+            QString bgWarning;
             const QImage processed =
                 ImagePostProcessor::applyGeometry(
-                    applyOutputBackground(img, opts, orig), opts);
+                    applyOutputBackground(img, opts, orig, &bgWarning), opts);
             QString error;
             const bool success = ImagePostProcessor::saveImage(
                 processed, outPath, opts, source, &error);
+            if (success && error.isEmpty())
+                error = bgWarning; // aviso nao-fatal (ex.: fundo customizado ilegivel)
             return { success, error };
         }));
 }
@@ -879,6 +890,9 @@ void MainWindow::onSaveProcessingFinished()
     } else {
         settings.setValue("output/lastSaveDir",
                           QFileInfo(path).absolutePath());
+        if (!outcome.error.isEmpty())
+            logEdit_->appendPlainText(
+                "[WARN] " + outcome.error);
         QMessageBox::information(this, TR("OK"),
             TR("Saved:\n") + path);
         logEdit_->appendPlainText(
@@ -951,21 +965,37 @@ void MainWindow::onPostProcessFinished()
             ? QStringLiteral("bg_removed")
             : QFileInfo(currentImagePath_).completeBaseName()
                   + QStringLiteral("_rembg");
+        // Nome unico para nao colidir com arrastos anteriores nem entre
+        // instancias; limpa arrastos com mais de 24h para nao acumular.
+        const QDir tempDirObj(tempDir);
+        const QDateTime maxAge = QDateTime::currentDateTime().addDays(-1);
+        for (const QFileInfo& stale : tempDirObj.entryInfoList(
+                 QStringList{QStringLiteral("*_rembg_*.png"),
+                             QStringLiteral("bg_removed_*.png")},
+                 QDir::Files)) {
+            if (stale.lastModified() < maxAge)
+                QFile::remove(stale.absoluteFilePath());
+        }
         const QString tempPath = QDir(tempDir).filePath(
-            baseName + QStringLiteral(".png"));
-        result.save(tempPath, "PNG");
-
-        auto* drag = new QDrag(this);
-        auto* mimeData = new QMimeData;
-        mimeData->setImageData(result);
-        mimeData->setUrls({QUrl::fromLocalFile(tempPath)});
-        drag->setMimeData(mimeData);
-        const QPixmap preview = QPixmap::fromImage(
-            result.scaled(128, 128, Qt::KeepAspectRatio,
-                          Qt::SmoothTransformation));
-        drag->setPixmap(preview);
-        drag->setHotSpot(QPoint(preview.width() / 2, preview.height() / 2));
-        drag->exec(Qt::CopyAction);
+            baseName + QStringLiteral("_")
+            + QUuid::createUuid().toString(QUuid::Id128).left(8)
+            + QStringLiteral(".png"));
+        if (!result.save(tempPath, "PNG")) {
+            QMessageBox::warning(this, TR("Warning"),
+                TR("Could not write the temporary file:\n") + tempPath);
+        } else {
+            auto* drag = new QDrag(this);
+            auto* mimeData = new QMimeData;
+            mimeData->setImageData(result);
+            mimeData->setUrls({QUrl::fromLocalFile(tempPath)});
+            drag->setMimeData(mimeData);
+            const QPixmap preview = QPixmap::fromImage(
+                result.scaled(128, 128, Qt::KeepAspectRatio,
+                              Qt::SmoothTransformation));
+            drag->setPixmap(preview);
+            drag->setHotSpot(QPoint(preview.width() / 2, preview.height() / 2));
+            drag->exec(Qt::CopyAction);
+        }
     }
     emit jobFinished();
     maybeCloseAfterJobs();

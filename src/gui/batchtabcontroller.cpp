@@ -2,6 +2,7 @@
 #include "backgroundremover.h"
 #include "imagepostprocessor.h"
 #include "inferenceworker.h"
+#include "modelpathresolver.h"
 #include "i18n.h"
 
 #include <QDir>
@@ -269,6 +270,20 @@ void BatchTabController::processBatch()
     batchRunning_ = true;
     batchOptions_ = config_.optionsProvider ? config_.optionsProvider()
                                             : ProcessingOptions();
+    // Pre-verificacao do modelo (fora do modo Cor/Chroma Key): falhar
+    // uma unica vez com uma mensagem clara em vez de N erros (um por
+    // imagem) no meio do lote.
+    if (!batchOptions_.useColorRemoval) {
+        QString modelPath = batchOptions_.modelPath;
+        if (modelPath.isEmpty())
+            modelPath = ModelPathResolver::resolve(QStringLiteral("u2netp.onnx"));
+        if (!QFile::exists(modelPath)) {
+            QMessageBox::warning(nullptr, TR("Warning"),
+                TR("The model file could not be found:\n") + modelPath);
+            return;
+        }
+        batchOptions_.modelPath = modelPath;
+    }
     batchOptions_.outputFormat = batchOutputExtension_;
     // JPEG nao tem canal alfa: compor sobre branco quando o fundo
     // escolhido e transparente. PNG/WebP mantem o alfa.

@@ -84,6 +84,9 @@ private:
     QNetworkAccessManager* nam_;
     QNetworkReply* reply_ = nullptr;
     std::unique_ptr<QCryptographicHash> hasher_;
+    // true quando uma escrita do .part falhou (disco cheio/sem permissao):
+    // o erro e reportado como erro de escrita, nao como hash invalido.
+    bool writeFailed_ = false;
     QFile outFile_;
     QString pendingFileName_;   // nome final do modelo em descarga
     QString pendingSha256Hex_;  // hash esperado (vazio = sem verificacao)
