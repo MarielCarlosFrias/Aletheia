@@ -201,22 +201,22 @@
   <message>
     <location filename="src/cli/main_cli.cpp" line="256"/>
     <source>Mirror horizontally.</source>
-    <translation>Mirror horizontally.</translation>
+    <translation>Miroir horizontal.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="259"/>
     <source>Mirror vertically.</source>
-    <translation>Mirror vertically.</translation>
+    <translation>Miroir vertical.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="262"/>
     <source>Crop transparent margins around the subject.</source>
-    <translation>Crop transparent margins around the subject.</translation>
+    <translation>Recadre les marges transparentes autour du sujet.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="265"/>
     <source>Background image file (PNG/JPG).</source>
-    <translation>Background image file (PNG/JPG).</translation>
+    <translation>Fichier image d'arrière-plan (PNG/JPG).</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="266"/>
@@ -226,27 +226,27 @@
   <message>
     <location filename="src/cli/main_cli.cpp" line="269"/>
     <source>Blurred original as background (radius 0-80 px).</source>
-    <translation>Blurred original as background (radius 0-80 px).</translation>
+    <translation>Original flou en arrière-plan (rayon 0-80 px).</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="270"/>
     <source>radius</source>
-    <translation>radius</translation>
+    <translation>rayon</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="273"/>
     <source>Preset: standard, ecommerce, sticker or portrait.</source>
-    <translation>Preset: standard, ecommerce, sticker or portrait.</translation>
+    <translation>Préréglage : standard, ecommerce, sticker ou portrait.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="274"/>
     <source>name</source>
-    <translation>name</translation>
+    <translation>nom</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="277"/>
     <source>Expand (+) or shrink (-) the alpha mask edge (-20 to 20 px).</source>
-    <translation>Expand (+) or shrink (-) the alpha mask edge (-20 to 20 px).</translation>
+    <translation>Étend (+) ou réduit (-) le bord du masque alpha (-20 à 20 px).</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="318"/>
@@ -332,7 +332,7 @@ Exemples :
   <message>
     <location filename="src/cli/main_cli.cpp" line="428"/>
     <source>use standard, ecommerce, sticker or portrait.</source>
-    <translation>use standard, ecommerce, sticker or portrait.</translation>
+    <translation>utilisez standard, ecommerce, sticker ou portrait.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="437"/>
@@ -382,17 +382,17 @@ Exemples :
   <message>
     <location filename="src/cli/main_cli.cpp" line="525"/>
     <source>Background options are mutually exclusive.</source>
-    <translation>Background options are mutually exclusive.</translation>
+    <translation>Les options d'arrière-plan sont mutuellement exclusives.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="547"/>
     <source>use an existing image file.</source>
-    <translation>use an existing image file.</translation>
+    <translation>utilisez un fichier image existant.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="558"/>
     <source>use an integer between 0 and 80.</source>
-    <translation>use an integer between 0 and 80.</translation>
+    <translation>utilisez un entier entre 0 et 80.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="569"/>
@@ -412,7 +412,7 @@ Exemples :
   <message>
     <location filename="src/cli/main_cli.cpp" line="602"/>
     <source>use an integer between -20 and 20.</source>
-    <translation>use an integer between -20 and 20.</translation>
+    <translation>utilisez un entier entre -20 et 20.</translation>
   </message>
   <message>
     <location filename="src/cli/main_cli.cpp" line="639"/>
@@ -495,7 +495,7 @@ Exemples :
   <message>
     <location filename="src/core/batchprocessor.cpp" line="40"/>
     <source>Output path exists and is not a directory: </source>
-    <translation>Output path exists and is not a directory: </translation>
+    <translation>Le chemin de sortie existe et n'est pas un dossier : </translation>
   </message>
   <message>
     <location filename="src/core/batchprocessor.cpp" line="47"/>
@@ -1004,8 +1004,8 @@ Exemples :
     <location filename="src/gui/emptystatecard.cpp" line="44"/>
     <source>Supported formats: PNG, JPG, WebP, BMP, TIFF
 or use the quick buttons below</source>
-    <translation>Supported formats: PNG, JPG, WebP, BMP, TIFF
-or use the quick buttons below</translation>
+    <translation>Formats pris en charge : PNG, JPG, WebP, BMP, TIFF
+ou utilisez les boutons rapides ci-dessous</translation>
   </message>
   <message>
     <location filename="src/gui/emptystatecard.cpp" line="56"/>
@@ -1850,7 +1850,7 @@ Le format .%1 nécessite le paquet 'qt6-image-formats-plugins' (HEIC/AVIF/WebP).
   <message>
     <location filename="src/gui/mainwindow.cpp" line="1816"/>
     <source>Click the original image to pick the color to remove.</source>
-    <translation>Click the original image to pick the color to remove.</translation>
+    <translation>Cliquez sur l'image d'origine pour choisir la couleur à supprimer.</translation>
   </message>
   <message>
     <location filename="src/gui/mainwindow.cpp" line="1820"/>
