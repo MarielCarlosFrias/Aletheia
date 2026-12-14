@@ -26,7 +26,7 @@ The application runs natively and locally with C++17, Qt 6 and ONNX Runtime. Its
 
 Aletheia is a desktop application for Linux, Windows and macOS. Users can open images through file dialogs, drag and drop, clipboard paste and recent files; they can export through save dialogs, clipboard copy and direct drag-out to other applications. Batch processing works with local input and output folders. A standalone CLI shares the same core engine.
 
-The interface is available in Brazilian Portuguese, English and other bundled dictionaries. Dark, light and system appearance modes are supported. Users may work with large images, large model downloads, long-running CPU inference and displays with different sizes and pixel densities.
+The interface is available in Brazilian Portuguese, English and other bundled dictionaries. System, Light and Dark appearance modes are established; the user also approved Midnight, Ocean, Sand and High contrast themes for this redesign. Users may work with large images, large model downloads, long-running CPU inference and displays with different sizes and pixel densities.
 
 ## Capabilities and Constraints
 

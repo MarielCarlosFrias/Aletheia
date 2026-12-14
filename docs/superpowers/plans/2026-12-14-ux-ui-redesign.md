@@ -17,6 +17,7 @@
 - Keep existing QSettings keys, shortcuts, translations and test-facing object names unless a test is deliberately updated for a behavior-preserving move.
 - Route every new visible string through `TR()`; do not invent performance measurements or product claims.
 - Use shared `AppTheme` tokens and the new icon helper rather than ad-hoc colors or emoji toolbar icons.
+- Support stable appearance IDs `system`, `light`, `dark`, `midnight`, `ocean`, `sand` and `contrast`; preserve legacy settings and validate every theme's semantic colors.
 - No horizontal scrolling in the inspector; primary actions must remain usable at 900×600 and 1320×860.
 - Existing engine and GUI tests must pass after every task. Run focused tests before the complete suite.
 
@@ -42,20 +43,21 @@
 **Interfaces:**
 - Produces: `enum class UIIcons::Name { Open, Settings, Compare, PanelRight, ZoomIn, ZoomOut, Fit, More, Copy, Save, Undo, Redo, Crop, Folder, Play, Cancel, Download, Refresh, Trash, Check, Info };`
 - Produces: `QIcon UIIcons::get(UIIcons::Name name);` returning a theme-aware 24 px SVG icon from `:/icons/`.
-- Produces: additional `AppTheme::Palette` roles `surfaceSubtle`, `textDisabled`, `borderStrong`, `focus`, `warning`, `info`, `onSuccess`, `onWarning`, `onDanger`, `onInfo`, plus readable existing roles in both themes.
+- Produces: additional `AppTheme::Palette` roles `surfaceSubtle`, `textDisabled`, `borderStrong`, `focus`, `warning`, `info`, `onSuccess`, `onWarning`, `onDanger`, `onInfo`, plus readable existing roles in every theme.
+- Produces: `enum class ThemeMode { Dark, Light, System, Midnight, Ocean, Sand, HighContrast }`, `Palette palette(ThemeMode)`, `QString stylesheet(ThemeMode)`, `QString themeId(ThemeMode)`, `ThemeMode themeFromId(const QString&)` and `QList<ThemeMode> themeModes()`; existing bool palette/stylesheet/apply APIs remain compatibility wrappers.
 
 - [ ] **Step 1: Write failing theme/icon tests**
 
-Create a QApplication-based test that computes WCAG relative luminance and asserts, for dark and light palettes: `text`/`bg`, `text`/`surface`, `textMuted`/`surface`, and `accentText`/`accent` are at least 4.5:1; `focus`/`bg` is at least 3:1. Iterate every `UIIcons::Name` and assert `!UIIcons::get(name).isNull()` and a non-null 24 px pixmap. Add `theme_test` to CTest with `QT_QPA_PLATFORM=offscreen`.
+Create a QApplication-based test that computes WCAG relative luminance and asserts, for every non-System theme: `text`/`bg`, `text`/`surface`, `textMuted`/`surface`, and `accentText`/`accent` are at least 4.5:1; `focus`/`bg` is at least 3:1. Assert `themeModes()` contains exactly Light, Dark, Midnight, Ocean, Sand and HighContrast, IDs round-trip through `themeFromId`, and legacy `theme/dark` settings still resolve correctly. Iterate every `UIIcons::Name` and assert `!UIIcons::get(name).isNull()` and a non-null 24 px pixmap. Add `theme_test` to CTest with `QT_QPA_PLATFORM=offscreen`.
 
 - [ ] **Step 2: Verify the test fails before implementation**
 
 Run: `cmake --build build-release --target test_theme -j2 && QT_QPA_PLATFORM=offscreen ./build-release/test_theme`
 Expected: compilation fails because the new palette roles/icon API do not exist, or icon assertions fail before resources are installed.
 
-- [ ] **Step 3: Implement tokens, SVG resources and icon lookup**
+- [ ] **Step 3: Implement seven appearance modes, tokens, SVG resources and icon lookup**
 
-Use one 24×24 viewBox, rounded 1.8 px strokes and no embedded text/emoji. Keep the existing green identity while correcting contrast. Extend `stylesheet(bool dark)` with semantic button variants (`primaryAction`, `secondaryAction`, `dangerAction`), navigation, inputs, status chips, tables, menus and focus states. Register the icon directory in both the app and relevant test resource targets; retain System mode’s native palette behavior.
+Use one 24×24 viewBox, rounded 1.8 px strokes and no embedded text/emoji. Keep the existing green identity in Light/Dark; implement Midnight navy/cyan, Ocean cool-light/teal, Sand warm-light/terracotta and High-contrast black/white/yellow with complete semantic roles. Extend the theme-aware stylesheet with button variants (`primaryAction`, `secondaryAction`, `dangerAction`), navigation, inputs, status chips, tables, menus and focus states. Persist/parse all IDs in QSettings and `ALETHEIA_THEME`, retaining legacy boolean migration and System mode’s native palette behavior. Register the icon directory in both the app and relevant test resource targets.
 
 - [ ] **Step 4: Verify foundation and existing GUI behavior**
 
@@ -298,7 +300,7 @@ git commit -m "feat: tornar ajuda navegavel e responsiva"
 
 - [ ] **Step 1: Write the failing rendered-state harness**
 
-Use deterministic settings, disabled update checks and a generated magenta-background test image. Render dark/light themes at 900×600 and 1320×860 for: Editor empty, Editor real color-removal result, Batch ready/running/completed, Models available/downloading, and Help. Representative busy/download states may be composed through visible child widgets for screenshots; their behavior is already covered by Tasks 5–6. Assert the window/tab geometry fits, inspector never enables horizontal scrolling and primary buttons have positive visible size.
+Use deterministic settings, disabled update checks and a generated magenta-background test image. Render the complete Editor/Batch/Models/Help state set in Light and Dark at 900×600 and 1320×860: Editor empty, Editor real color-removal result, Batch ready/running/completed, Models available/downloading, and Help. Also render the Editor result and Preferences in Midnight, Ocean, Sand and High contrast at 1320×860, and assert all theme IDs apply and persist. Representative busy/download states may be composed through visible child widgets for screenshots; their behavior is already covered by Tasks 5–6. Assert the window/tab geometry fits, inspector never enables horizontal scrolling and primary buttons have positive visible size.
 
 - [ ] **Step 2: Verify the harness fails before its implementation**
 

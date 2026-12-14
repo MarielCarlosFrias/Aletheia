@@ -83,6 +83,18 @@ Rebuild the interface for more flexible styling and animation while reusing the 
 
 ### 7.2 Design system
 
+The user explicitly requested additional themes during execution handoff. Provide seven appearance choices through the existing Preferences control:
+
+- **System** (`system`): native platform appearance;
+- **Light** (`light`): the existing neutral light surface and Aletheia green;
+- **Dark** (`dark`): the existing neutral dark surface and Aletheia green;
+- **Midnight** (`midnight`): low-glare navy surfaces with a cool cyan accent;
+- **Ocean** (`ocean`): cool light blue-gray surfaces with a deep teal accent;
+- **Sand** (`sand`): warm light neutral surfaces with a restrained terracotta accent;
+- **High contrast** (`contrast`): near-black surfaces, near-white text and a bright yellow focus/accent, with especially strong borders and focus indicators.
+
+The default remains the existing Aletheia green identity. Alternative accents are user-selected appearance variants, not a rebrand. Each theme defines every semantic role—no theme may inherit a foreground or state color that becomes unreadable against its own surfaces. Theme IDs are stable in `ALETHEIA_THEME` and `QSettings`; legacy dark/light boolean settings continue to migrate correctly. All seven choices use the same spacing, typography, icons and component geometry.
+
 Extend the current `AppTheme::Palette` into semantic roles rather than introducing isolated colors:
 
 - window/background, surface, elevated/subtle surface;
@@ -103,7 +115,7 @@ Visual direction:
 - subtle hover/pressed/checked states and short transitions only where Qt Widgets can do them reliably;
 - replace emoji used as interface icons with coherent symbols/SVG assets; retain emoji only in existing documentary content if removal would require unnecessary translation churn, while new UI does not add them.
 
-Both dark and light themes receive the same hierarchy. System mode must remain functional and legible, using native styling with compatible custom components.
+Every appearance theme receives the same hierarchy and complete semantic token set. System mode must remain functional and legible, using native styling with compatible custom components. Theme changes apply at runtime without ghosting or stale widget polishing and persist across restarts.
 
 ### 7.3 Editor — canvas and toolbar
 
@@ -214,7 +226,7 @@ The builder may choose exact widget composition, SVG path geometry, dialog imple
 
 1. The project configures and builds successfully with the existing CMake workflow.
 2. The complete existing CTest suite passes; focused GUI tests cover new preferences, toolbar, inspector, batch and model states where practical.
-3. Rendered screenshots are inspected for Editor empty/loaded/processing/result states, Batch empty/running/complete states, Models available/installed/downloading states and Help at minimum/default window sizes in dark and light themes.
+3. Rendered screenshots are inspected for Editor empty/loaded/processing/result states, Batch empty/running/complete states, Models available/installed/downloading states and Help at minimum/default window sizes in Light and Dark. Editor result and Preferences are additionally inspected in Midnight, Ocean, Sand and High contrast; automated contrast checks cover every non-System theme.
 4. No horizontal overflow or clipped primary controls at 900×600 and 1320×860; long PT-BR strings remain usable.
 5. Keyboard navigation, focus, accessible names and shortcuts remain operational.
 6. All existing model downloads/validation, image processing, save/copy/drag-out and batch safety behavior remains intact.
