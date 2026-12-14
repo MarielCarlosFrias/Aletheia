@@ -96,6 +96,10 @@ No macOS, o CI valida o bundle com `macdeployqt` e o CLI dentro de
 3. Atualize README/CHANGELOG/man page quando a alteração for visível ao
    utilizador.
 4. Garanta que `ctest` passa e que o CI fica verde.
+   - Se alterar textos `TR(...)`/`I18n::tr(...)` no código, corra
+     `python3 scripts/extract_tr.py` antes de commitar — o CI falha no
+     passo "Check translations are in sync" se os `.ts` ficarem
+     desatualizados (`--check` deteta isso localmente).
 5. Descreva o problema, a solução e como testou no template do PR.
 
 Ao contribuir, você concorda que a sua contribuição é licenciada sob a licença
