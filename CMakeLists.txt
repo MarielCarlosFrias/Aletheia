@@ -283,7 +283,7 @@ endfunction()
 add_executable(aletheia
     src/gui/main.cpp)
 target_link_libraries(aletheia PRIVATE aletheia_gui)
-qt_add_resources(aletheia "aletheia_icon"
+qt_add_resources(aletheia "aletheia_icon_aletheia"
     PREFIX "/"
     FILES assets/aletheia.svg)
 aletheia_add_translation_resources(aletheia)
@@ -451,7 +451,7 @@ aletheia_add_translation_resources(test_gui)
 aletheia_add_ui_icon_resources(test_gui)
 # O icone do cabecalho vive no recurso Qt: sem ele a janela mostra
 # "qt.svg: Cannot open file ':/assets/aletheia.svg'".
-qt_add_resources(test_gui "aletheia_icon"
+qt_add_resources(test_gui "aletheia_icon_test_gui"
     PREFIX "/"
     FILES assets/aletheia.svg)
 add_test(NAME gui_test_pt
@@ -530,7 +530,7 @@ target_link_libraries(test_ui_visuals PRIVATE aletheia_gui Qt6::Test)
 aletheia_set_onnx_rpath(test_ui_visuals)
 aletheia_add_translation_resources(test_ui_visuals)
 aletheia_add_ui_icon_resources(test_ui_visuals)
-qt_add_resources(test_ui_visuals "aletheia_icon"
+qt_add_resources(test_ui_visuals "aletheia_icon_test_ui_visuals"
     PREFIX "/"
     FILES assets/aletheia.svg)
 add_test(NAME ui_visuals_test COMMAND test_ui_visuals)
