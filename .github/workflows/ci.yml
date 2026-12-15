@@ -183,16 +183,18 @@ jobs:
       - name: Download Qt 6.7.3 (aqt)
         shell: pwsh
         run: |
-          # Baixa apenas qtbase + qttools: Core/Gui/Widgets/Network/Concurrent
-          # e windeployqt.exe estao todos no arquivo qtbase; qttools cobre
-          # LinguistTools se ALETHEIA_BUILD_TRANSLATIONS=ON.
+          # Baixa apenas qtbase + qtsvg + qttools: Core/Gui/Widgets/Network/
+          # Concurrent e windeployqt.exe estao no arquivo qtbase; qtsvg traz
+          # o plugin qsvgicon (icones SVG da app e do theme_test — sem ele
+          # o pixmap fica nulo e o theme_test falha no Windows); qttools
+          # cobre LinguistTools se ALETHEIA_BUILD_TRANSLATIONS=ON.
           # ATENCAO: --archives recebe valores separados por ESPACO.
           # "--archives qtbase,qttools" (virgula) nao separa nada: o aqt
           # procura um arquivo chamado "qtbase,qttools", instala 0 pacotes
           # e sai com exit 0 — o CMake falha depois com "Qt6Config.cmake
           # not found".
           python -m aqt install-qt windows desktop 6.7.3 win64_msvc2019_64 -O Qt `
-            --archives qtbase qttools
+            --archives qtbase qtsvg qttools
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $qtDir = "$PWD\Qt\6.7.3\msvc2019_64"
           if (-not (Test-Path "$qtDir\lib\cmake\Qt6\Qt6Config.cmake")) {
