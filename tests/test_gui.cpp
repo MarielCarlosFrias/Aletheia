@@ -45,6 +45,7 @@
 #include "mainwindow.h"
 #include "maskeditcanvas.h"
 #include "helpwidget.h"
+#include "elidelabel.h"
 
 static int failures = 0;
 
@@ -56,6 +57,17 @@ static int failures = 0;
 static void spin()
 {
     QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+}
+
+// Texto completo de um rotulo: ElideLabel expoe a versao elidida em
+// text() (depende da largura/fonte, ex.: Windows), por isso os checks
+// de conteudo usam fullText() quando disponivel.
+static QString labelFullText(QLabel* label)
+{
+    if (!label) return QString();
+    if (auto* elide = qobject_cast<ElideLabel*>(label))
+        return elide->fullText();
+    return label->text();
 }
 
 static QPushButton* zoomButton(MainWindow& window, const QString& text)
@@ -416,7 +428,8 @@ int main(int argc, char* argv[])
     spin();
     // O nome inclui o tamanho do ficheiro: "foto.png  (1.2 MB)".
     CHECK(imageName
-              && imageName->text().startsWith(QFileInfo(firstPath).fileName()),
+              && labelFullText(imageName).startsWith(
+                     QFileInfo(firstPath).fileName()),
           "nome da imagem aberta aparece na barra");
     // O titulo da janela passa a incluir o nome do ficheiro.
     CHECK(window.windowTitle().contains(QFileInfo(firstPath).fileName()),
@@ -445,8 +458,8 @@ int main(int argc, char* argv[])
               && initialCopy && !initialCopy->isEnabled(),
           "abrir imagem sem resultado nao ativa Salvar nem Copiar");
     auto* status = window.findChild<QLabel*>("imageStatusLabel");
-    CHECK(status && status->text().contains("160")
-              && status->text().contains("100"),
+    CHECK(status && labelFullText(status).contains("160")
+              && labelFullText(status).contains("100"),
           "rodape mostra as dimensoes da imagem");
     if (original) {
         const QPixmap preview = original->pixmap();
@@ -459,7 +472,8 @@ int main(int argc, char* argv[])
     window.openPath(secondPath);
     spin();
     CHECK(imageName
-              && imageName->text().startsWith(QFileInfo(secondPath).fileName()),
+              && labelFullText(imageName).startsWith(
+                     QFileInfo(secondPath).fileName()),
           "segunda imagem substitui a primeira");
     CHECK(canvas && canvas->getEditedImage().isNull(),
           "canvas continua vazio depois da troca");

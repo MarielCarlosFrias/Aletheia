@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <cstdio>
 #include <QIcon>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -148,5 +149,14 @@ void ThemeTest::cleanupTestCase()
 
 } // namespace
 
-QTEST_MAIN(ThemeTest)
+// Main explicito (em vez de QTEST_MAIN) com stdout sem buffer: no
+// Windows o stdout redirecionado pelo ctest e totalmente bufferizado
+// e uma falha/abort perdia toda a saida do QtTest (teste mudo).
+int main(int argc, char* argv[])
+{
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    QApplication app(argc, argv);
+    ThemeTest test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "test_theme.moc"

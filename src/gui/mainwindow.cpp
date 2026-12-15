@@ -2279,7 +2279,9 @@ QWidget* MainWindow::createWorkspace()
     btnCopyTransparent_->setObjectName("copyTransparentButton");
     btnCopyTransparent_->setToolTip(
         TR("Copy transparent PNG to clipboard"));
-    btnCopyTransparent_->setText(TR("Copy transparent PNG"));
+    // Rotulo curto: "Copy transparent PNG" nao cabia no rodape a 900px
+    // em fontes mais largas (Windows) e o botao era comprimido.
+    btnCopyTransparent_->setText(TR("Copy PNG"));
     editorFooterLayout->addWidget(btnCopyTransparent_);
     btnSave_->setObjectName("saveButton");
     btnSave_->setIcon(UIIcons::get(UIIcons::Name::Save));

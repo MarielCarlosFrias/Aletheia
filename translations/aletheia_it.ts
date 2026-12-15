@@ -2516,79 +2516,84 @@ Il formato .%1 richiede il pacchetto 'qt6-image-formats-plugins' (HEIC/AVIF/WebP
     <translation>Copia PNG trasparente negli appunti</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2386"/>
+    <location filename="src/gui/mainwindow.cpp" line="2284"/>
+    <source>Copy PNG</source>
+    <translation>Copia PNG</translation>
+  </message>
+  <message>
+    <location filename="src/gui/mainwindow.cpp" line="2388"/>
     <source>Editor</source>
     <translation>Editor</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2430"/>
+    <location filename="src/gui/mainwindow.cpp" line="2432"/>
     <source>Batch finished with errors</source>
     <translation>Batch completato con errori</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2431"/>
+    <location filename="src/gui/mainwindow.cpp" line="2433"/>
     <source>Processed: %1 OK, %2 failed.
 See the log for details.</source>
     <translation>Elaborate: %1 OK, %2 non riuscite.
 Vedi il registro per i dettagli.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2435"/>
+    <location filename="src/gui/mainwindow.cpp" line="2437"/>
     <source>Batch completed</source>
     <translation>Batch completato</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2436"/>
+    <location filename="src/gui/mainwindow.cpp" line="2438"/>
     <source>%1 images processed successfully.</source>
     <translation>%1 immagini elaborate con successo.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2449"/>
+    <location filename="src/gui/mainwindow.cpp" line="2451"/>
     <source>Batch</source>
     <translation>Batch</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2451"/>
+    <location filename="src/gui/mainwindow.cpp" line="2453"/>
     <source>Models</source>
     <translation>Modelli</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2452"/>
+    <location filename="src/gui/mainwindow.cpp" line="2454"/>
     <source>Help</source>
     <translation>Aiuto</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2479"/>
+    <location filename="src/gui/mainwindow.cpp" line="2481"/>
     <source>Execution provider changed; model will reload.</source>
     <translation>Provider di esecuzione modificato; il modello verrà ricaricato.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2692"/>
+    <location filename="src/gui/mainwindow.cpp" line="2694"/>
     <source>Show alpha mask</source>
     <translation>Mostra maschera alfa</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2695"/>
+    <location filename="src/gui/mainwindow.cpp" line="2697"/>
     <source>Toggle alpha mask visualization (alpha-only)</source>
     <translation>Attiva/disattiva visualizzazione maschera alfa (solo alfa)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2701"/>
+    <location filename="src/gui/mainwindow.cpp" line="2703"/>
     <source>File</source>
     <translation>File</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2702"/>
+    <location filename="src/gui/mainwindow.cpp" line="2704"/>
     <source>Open...</source>
     <translation>Apri...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2705"/>
+    <location filename="src/gui/mainwindow.cpp" line="2707"/>
     <source>Open recent</source>
     <translation>Apri recenti</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2707"/>
+    <location filename="src/gui/mainwindow.cpp" line="2709"/>
     <source>Quit</source>
     <translation>Esci</translation>
   </message>

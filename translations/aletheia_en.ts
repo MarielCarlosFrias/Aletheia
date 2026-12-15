@@ -2516,79 +2516,84 @@ The .%1 format requires the 'qt6-image-formats-plugins' package (HEIC/AVIF/WebP)
     <translation>Copy transparent PNG to clipboard</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2386"/>
+    <location filename="src/gui/mainwindow.cpp" line="2284"/>
+    <source>Copy PNG</source>
+    <translation>Copy PNG</translation>
+  </message>
+  <message>
+    <location filename="src/gui/mainwindow.cpp" line="2388"/>
     <source>Editor</source>
     <translation>Editor</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2430"/>
+    <location filename="src/gui/mainwindow.cpp" line="2432"/>
     <source>Batch finished with errors</source>
     <translation>Batch finished with errors</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2431"/>
+    <location filename="src/gui/mainwindow.cpp" line="2433"/>
     <source>Processed: %1 OK, %2 failed.
 See the log for details.</source>
     <translation>Processed: %1 OK, %2 failed.
 See the log for details.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2435"/>
+    <location filename="src/gui/mainwindow.cpp" line="2437"/>
     <source>Batch completed</source>
     <translation>Batch completed</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2436"/>
+    <location filename="src/gui/mainwindow.cpp" line="2438"/>
     <source>%1 images processed successfully.</source>
     <translation>%1 images processed successfully.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2449"/>
+    <location filename="src/gui/mainwindow.cpp" line="2451"/>
     <source>Batch</source>
     <translation>Batch</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2451"/>
+    <location filename="src/gui/mainwindow.cpp" line="2453"/>
     <source>Models</source>
     <translation>Models</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2452"/>
+    <location filename="src/gui/mainwindow.cpp" line="2454"/>
     <source>Help</source>
     <translation>Help</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2479"/>
+    <location filename="src/gui/mainwindow.cpp" line="2481"/>
     <source>Execution provider changed; model will reload.</source>
     <translation>Execution provider changed; model will reload.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2692"/>
+    <location filename="src/gui/mainwindow.cpp" line="2694"/>
     <source>Show alpha mask</source>
     <translation>Show alpha mask</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2695"/>
+    <location filename="src/gui/mainwindow.cpp" line="2697"/>
     <source>Toggle alpha mask visualization (alpha-only)</source>
     <translation>Toggle alpha mask visualization (alpha-only)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2701"/>
+    <location filename="src/gui/mainwindow.cpp" line="2703"/>
     <source>File</source>
     <translation>File</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2702"/>
+    <location filename="src/gui/mainwindow.cpp" line="2704"/>
     <source>Open...</source>
     <translation>Open...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2705"/>
+    <location filename="src/gui/mainwindow.cpp" line="2707"/>
     <source>Open recent</source>
     <translation>Open recent</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2707"/>
+    <location filename="src/gui/mainwindow.cpp" line="2709"/>
     <source>Quit</source>
     <translation>Quit</translation>
   </message>

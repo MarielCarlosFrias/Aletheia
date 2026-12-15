@@ -2516,79 +2516,84 @@ Le format .%1 nécessite le paquet 'qt6-image-formats-plugins' (HEIC/AVIF/WebP).
     <translation>Copier le PNG transparent dans le presse-papier</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2386"/>
+    <location filename="src/gui/mainwindow.cpp" line="2284"/>
+    <source>Copy PNG</source>
+    <translation>Copier le PNG</translation>
+  </message>
+  <message>
+    <location filename="src/gui/mainwindow.cpp" line="2388"/>
     <source>Editor</source>
     <translation>Éditeur</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2430"/>
+    <location filename="src/gui/mainwindow.cpp" line="2432"/>
     <source>Batch finished with errors</source>
     <translation>Lot terminé avec des erreurs</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2431"/>
+    <location filename="src/gui/mainwindow.cpp" line="2433"/>
     <source>Processed: %1 OK, %2 failed.
 See the log for details.</source>
     <translation>Traitées : %1 OK, %2 en échec.
 Consultez le journal pour plus de détails.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2435"/>
+    <location filename="src/gui/mainwindow.cpp" line="2437"/>
     <source>Batch completed</source>
     <translation>Lot terminé</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2436"/>
+    <location filename="src/gui/mainwindow.cpp" line="2438"/>
     <source>%1 images processed successfully.</source>
     <translation>%1 images traitées avec succès.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2449"/>
+    <location filename="src/gui/mainwindow.cpp" line="2451"/>
     <source>Batch</source>
     <translation>Lot</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2451"/>
+    <location filename="src/gui/mainwindow.cpp" line="2453"/>
     <source>Models</source>
     <translation>Modèles</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2452"/>
+    <location filename="src/gui/mainwindow.cpp" line="2454"/>
     <source>Help</source>
     <translation>Aide</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2479"/>
+    <location filename="src/gui/mainwindow.cpp" line="2481"/>
     <source>Execution provider changed; model will reload.</source>
     <translation>Fournisseur d'exécution modifié ; le modèle sera rechargé.</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2692"/>
+    <location filename="src/gui/mainwindow.cpp" line="2694"/>
     <source>Show alpha mask</source>
     <translation>Afficher le masque alpha</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2695"/>
+    <location filename="src/gui/mainwindow.cpp" line="2697"/>
     <source>Toggle alpha mask visualization (alpha-only)</source>
     <translation>Basculer l'affichage du masque alpha (alpha seul)</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2701"/>
+    <location filename="src/gui/mainwindow.cpp" line="2703"/>
     <source>File</source>
     <translation>Fichier</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2702"/>
+    <location filename="src/gui/mainwindow.cpp" line="2704"/>
     <source>Open...</source>
     <translation>Ouvrir...</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2705"/>
+    <location filename="src/gui/mainwindow.cpp" line="2707"/>
     <source>Open recent</source>
     <translation>Ouvrir récent</translation>
   </message>
   <message>
-    <location filename="src/gui/mainwindow.cpp" line="2707"/>
+    <location filename="src/gui/mainwindow.cpp" line="2709"/>
     <source>Quit</source>
     <translation>Quitter</translation>
   </message>
