@@ -237,6 +237,8 @@ add_library(aletheia_gui STATIC
     src/gui/collapsiblesection.h
     src/gui/apptheme.cpp
     src/gui/apptheme.h
+    src/gui/uiicons.cpp
+    src/gui/uiicons.h
     src/gui/updatechecker.cpp
     src/gui/updatechecker.h
     src/gui/optionspanel.cpp
@@ -260,6 +262,18 @@ function(aletheia_add_translation_resources target)
     endif()
 endfunction()
 
+# Icones SVG recoloridos pela palette ativa atraves de UIIcons.
+function(aletheia_add_ui_icon_resources target)
+    file(GLOB aletheia_ui_icon_files CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/assets/icons/*.svg")
+    if(aletheia_ui_icon_files)
+        qt_add_resources(${target} "aletheia_ui_icons_${target}"
+            PREFIX "/icons"
+            BASE "${CMAKE_SOURCE_DIR}/assets/icons"
+            FILES ${aletheia_ui_icon_files})
+    endif()
+endfunction()
+
 add_executable(aletheia
     src/gui/main.cpp)
 target_link_libraries(aletheia PRIVATE aletheia_gui)
@@ -267,6 +281,7 @@ qt_add_resources(aletheia "aletheia_icon"
     PREFIX "/"
     FILES assets/aletheia.svg)
 aletheia_add_translation_resources(aletheia)
+aletheia_add_ui_icon_resources(aletheia)
 target_compile_definitions(aletheia PRIVATE
     ALETHEIA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
@@ -400,6 +415,16 @@ target_link_libraries(test_imageformats PRIVATE aletheia_core)
 aletheia_set_onnx_rpath(test_imageformats)
 add_test(NAME imageformats_test COMMAND test_imageformats)
 
+# Contraste, persistencia dos temas e recursos vetoriais partilhados.
+add_executable(test_theme
+    tests/test_theme.cpp)
+target_link_libraries(test_theme PRIVATE aletheia_gui Qt6::Test)
+aletheia_set_onnx_rpath(test_theme)
+aletheia_add_ui_icon_resources(test_theme)
+add_test(NAME theme_test COMMAND test_theme)
+set_tests_properties(theme_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ALETHEIA_NO_UPDATE_CHECK=1")
+
 # Teste de fumo da GUI: constroi a janela real em modo offscreen,
 # abre imagens, verifica atalhos/controlos e (quando o modelo existe)
 # corre uma inferencia completa. Sem modelo, o caso de inferencia
@@ -411,6 +436,7 @@ aletheia_set_onnx_rpath(test_gui)
 # O teste PT/EN verifica a traducao da UI: precisa dos dicionarios
 # embutidos, tal como o binario real.
 aletheia_add_translation_resources(test_gui)
+aletheia_add_ui_icon_resources(test_gui)
 # O icone do cabecalho vive no recurso Qt: sem ele a janela mostra
 # "qt.svg: Cannot open file ':/assets/aletheia.svg'".
 qt_add_resources(test_gui "aletheia_icon"

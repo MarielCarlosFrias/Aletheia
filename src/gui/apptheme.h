@@ -2,6 +2,7 @@
 #define APPTHEME_H
 
 #include <QColor>
+#include <QList>
 #include <QString>
 #include <QWidget>
 
@@ -11,7 +12,20 @@ class QApplication;
 // para os modos escuro e claro, com persistencia via QSettings.
 namespace AppTheme {
 
-enum class ThemeMode { Dark, Light, System };
+enum class ThemeMode {
+    Dark,
+    Light,
+    System,
+    Midnight,
+    Ocean,
+    Sand,
+    HighContrast
+};
+
+// IDs estaveis para QSettings, ALETHEIA_THEME e integracao com o CLI.
+QList<ThemeMode> themeModes(); // Todos os temas personalizados, sem Sistema.
+QString themeId(ThemeMode mode);
+ThemeMode themeFromId(const QString& id);
 
 struct Palette {
     QColor bg;             // fundo da janela
@@ -32,10 +46,22 @@ struct Palette {
     QColor success;        // verde para accoes/positivo
     QColor danger;         // vermelho de erro/destrutivo
     QColor hoverBody;      // hover de linhas/corpo (menos intenso)
+    QColor surfaceSubtle;  // superficie terciaria, sem competir com cards
+    QColor textDisabled;
+    QColor borderStrong;
+    QColor focus;
+    QColor warning;
+    QColor info;
+    QColor onSuccess;
+    QColor onWarning;
+    QColor onDanger;
+    QColor onInfo;
 };
 
-Palette palette(bool dark);
-QString stylesheet(bool dark);
+Palette palette(bool dark); // Compatibilidade: Dark/Light.
+Palette palette(ThemeMode mode);
+QString stylesheet(bool dark); // Compatibilidade: Dark/Light.
+QString stylesheet(ThemeMode mode);
 ThemeMode currentMode();
 bool effectiveDark();
 

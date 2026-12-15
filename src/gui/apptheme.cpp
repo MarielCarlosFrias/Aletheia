@@ -32,54 +32,222 @@ void repolishAllWidgets()
 }
 }
 
-Palette palette(bool dark)
+QList<ThemeMode> themeModes()
 {
+    return {ThemeMode::Light, ThemeMode::Dark, ThemeMode::Midnight,
+            ThemeMode::Ocean, ThemeMode::Sand, ThemeMode::HighContrast};
+}
+
+QString themeId(ThemeMode mode)
+{
+    switch (mode) {
+    case ThemeMode::Light: return QStringLiteral("light");
+    case ThemeMode::Dark: return QStringLiteral("dark");
+    case ThemeMode::System: return QStringLiteral("system");
+    case ThemeMode::Midnight: return QStringLiteral("midnight");
+    case ThemeMode::Ocean: return QStringLiteral("ocean");
+    case ThemeMode::Sand: return QStringLiteral("sand");
+    case ThemeMode::HighContrast: return QStringLiteral("contrast");
+    }
+    return QStringLiteral("dark");
+}
+
+ThemeMode themeFromId(const QString& id)
+{
+    const QString normalized = id.trimmed().toLower();
+    if (normalized == QStringLiteral("light")) return ThemeMode::Light;
+    if (normalized == QStringLiteral("system")) return ThemeMode::System;
+    if (normalized == QStringLiteral("midnight")) return ThemeMode::Midnight;
+    if (normalized == QStringLiteral("ocean")) return ThemeMode::Ocean;
+    if (normalized == QStringLiteral("sand")) return ThemeMode::Sand;
+    if (normalized == QStringLiteral("contrast")
+        || normalized == QStringLiteral("high-contrast"))
+        return ThemeMode::HighContrast;
+    return ThemeMode::Dark;
+}
+
+Palette palette(ThemeMode mode)
+{
+    const bool dark = mode != ThemeMode::Light && mode != ThemeMode::Ocean
+        && mode != ThemeMode::Sand;
     Palette p;
     if (dark) {
-        p.bg                 = QColor(0x17, 0x1a, 0x1d);
-        p.surface            = QColor(0x20, 0x25, 0x2a);
-        p.surfaceHover       = QColor(0x38, 0x41, 0x49);
-        p.border             = QColor(0x38, 0x40, 0x47);
-        p.text               = QColor(0xed, 0xf2, 0xf7);
-        p.textMuted          = QColor(0x9b, 0xa6, 0xaf);
-        p.inputBg            = QColor(0x2a, 0x31, 0x37);
-        p.accent             = QColor(0x36, 0xa8, 0x5c);
-        p.accentHover        = QColor(0x42, 0xcf, 0x74);
-        p.accentPressed      = QColor(0x2f, 0x9c, 0x52);
-        p.accentText         = QColor(0x10, 0x22, 0x17);
-        p.scrollHandle       = QColor(0x34, 0x3a, 0x40);
-        p.scrollHandleHover  = QColor(0x46, 0x50, 0x58);
-        p.logBg              = QColor(0x1b, 0x20, 0x24);
-        // Tokens de design (tema escuro).
-        p.success            = QColor(0x36, 0xa8, 0x5c);
-        p.danger             = QColor(0xc6, 0x28, 0x28);
-        p.hoverBody          = QColor(0x2a, 0x31, 0x37);
+        p.bg = QColor(0x17, 0x1a, 0x1d);
+        p.surface = QColor(0x20, 0x25, 0x2a);
+        p.surfaceHover = QColor(0x38, 0x41, 0x49);
+        p.border = QColor(0x38, 0x40, 0x47);
+        p.text = QColor(0xed, 0xf2, 0xf7);
+        p.textMuted = QColor(0x9b, 0xa6, 0xaf);
+        p.inputBg = QColor(0x2a, 0x31, 0x37);
+        p.accent = QColor(0x36, 0xa8, 0x5c);
+        p.accentHover = QColor(0x42, 0xcf, 0x74);
+        p.accentPressed = QColor(0x2f, 0x9c, 0x52);
+        p.accentText = QColor(0x10, 0x22, 0x17);
+        p.scrollHandle = QColor(0x34, 0x3a, 0x40);
+        p.scrollHandleHover = QColor(0x46, 0x50, 0x58);
+        p.logBg = QColor(0x1b, 0x20, 0x24);
+        p.success = QColor(0x36, 0xa8, 0x5c);
+        p.danger = QColor(0xc6, 0x28, 0x28);
+        p.hoverBody = QColor(0x2a, 0x31, 0x37);
+        p.surfaceSubtle = QColor(0x1b, 0x20, 0x24);
+        p.textDisabled = QColor(0x75, 0x80, 0x89);
+        p.borderStrong = QColor(0x6f, 0x7b, 0x86);
+        p.focus = p.accentHover;
+        p.warning = QColor(0xd9, 0x9a, 0x2b);
+        p.info = QColor(0x55, 0xb6, 0xd9);
+        p.onSuccess = QColor(0x10, 0x22, 0x17);
+        p.onWarning = QColor(0x17, 0x1a, 0x1d);
+        p.onDanger = QColor(0xff, 0xff, 0xff);
+        p.onInfo = QColor(0x0b, 0x1b, 0x24);
     } else {
-        p.bg                 = QColor(0xf3, 0xf5, 0xf7);
-        p.surface            = QColor(0xff, 0xff, 0xff);
-        p.surfaceHover       = QColor(0xe9, 0xed, 0xf1);
-        p.border             = QColor(0xd1, 0xd7, 0xdd);
-        p.text               = QColor(0x1f, 0x24, 0x29);
-        p.textMuted          = QColor(0x5c, 0x66, 0x70);
-        p.inputBg            = QColor(0xff, 0xff, 0xff);
-        p.accent             = QColor(0x21, 0x7a, 0x3f);
-        p.accentHover        = QColor(0x2a, 0x8f, 0x4c);
-        p.accentPressed      = QColor(0x1b, 0x66, 0x33);
-        p.accentText         = QColor(0xff, 0xff, 0xff);
-        p.scrollHandle       = QColor(0xc6, 0xcd, 0xd4);
-        p.scrollHandleHover  = QColor(0xaa, 0xb2, 0xba);
-        p.logBg              = QColor(0xf7, 0xf9, 0xfa);
-        // Tokens de design (tema claro).
-        p.success            = QColor(0x16, 0x8d, 0x3e);
-        p.danger             = QColor(0xd3, 0x2f, 0x2f);
-        p.hoverBody          = QColor(0xe9, 0xed, 0xf1);
+        p.bg = QColor(0xf3, 0xf5, 0xf7);
+        p.surface = QColor(0xff, 0xff, 0xff);
+        p.surfaceHover = QColor(0xe9, 0xed, 0xf1);
+        p.border = QColor(0xd1, 0xd7, 0xdd);
+        p.text = QColor(0x1f, 0x24, 0x29);
+        p.textMuted = QColor(0x5c, 0x66, 0x70);
+        p.inputBg = QColor(0xff, 0xff, 0xff);
+        p.accent = QColor(0x21, 0x7a, 0x3f);
+        p.accentHover = QColor(0x2a, 0x8f, 0x4c);
+        p.accentPressed = QColor(0x1b, 0x66, 0x33);
+        p.accentText = QColor(0xff, 0xff, 0xff);
+        p.scrollHandle = QColor(0xc6, 0xcd, 0xd4);
+        p.scrollHandleHover = QColor(0xaa, 0xb2, 0xba);
+        p.logBg = QColor(0xf7, 0xf9, 0xfa);
+        p.success = QColor(0x14, 0x73, 0x38);
+        p.danger = QColor(0xd3, 0x2f, 0x2f);
+        p.hoverBody = QColor(0xe9, 0xed, 0xf1);
+        p.surfaceSubtle = QColor(0xed, 0xf1, 0xf4);
+        p.textDisabled = QColor(0x8a, 0x94, 0x9d);
+        p.borderStrong = QColor(0x83, 0x8f, 0x99);
+        p.focus = p.accent;
+        p.warning = QColor(0x82, 0x59, 0x08);
+        p.info = QColor(0x16, 0x6b, 0x8c);
+        p.onSuccess = QColor(0xff, 0xff, 0xff);
+        p.onWarning = QColor(0xff, 0xff, 0xff);
+        p.onDanger = QColor(0xff, 0xff, 0xff);
+        p.onInfo = QColor(0xff, 0xff, 0xff);
+    }
+
+    if (mode == ThemeMode::Midnight) {
+        p.bg = QColor(0x0f, 0x17, 0x2a);
+        p.surface = QColor(0x19, 0x21, 0x34);
+        p.surfaceSubtle = QColor(0x14, 0x1e, 0x31);
+        p.surfaceHover = QColor(0x27, 0x36, 0x53);
+        p.border = QColor(0x35, 0x44, 0x5f);
+        p.borderStrong = QColor(0x67, 0x7d, 0xa3);
+        p.text = QColor(0xf1, 0xf5, 0xf9);
+        p.textMuted = QColor(0xa7, 0xb4, 0xc8);
+        p.textDisabled = QColor(0x71, 0x80, 0x98);
+        p.inputBg = QColor(0x11, 0x1c, 0x31);
+        p.accent = QColor(0x22, 0xb8, 0xcf);
+        p.accentHover = QColor(0x4b, 0xd3, 0xe6);
+        p.accentPressed = QColor(0x08, 0x91, 0xb2);
+        p.accentText = QColor(0x06, 0x18, 0x1d);
+        p.scrollHandle = QColor(0x35, 0x44, 0x5f);
+        p.scrollHandleHover = QColor(0x4b, 0x5f, 0x82);
+        p.logBg = QColor(0x0b, 0x12, 0x20);
+        p.hoverBody = p.surfaceSubtle;
+        p.success = QColor(0x34, 0xc8, 0x8a);
+        p.danger = QColor(0xf0, 0x64, 0x64);
+        p.warning = QColor(0xe5, 0xb9, 0x5c);
+        p.info = QColor(0x5e, 0xb7, 0xe8);
+        p.onSuccess = QColor(0x07, 0x1b, 0x14);
+        p.onDanger = QColor(0x24, 0x07, 0x07);
+        p.onWarning = QColor(0x23, 0x1a, 0x05);
+        p.onInfo = QColor(0x07, 0x19, 0x27);
+        p.focus = QColor(0x67, 0xe8, 0xf9);
+    } else if (mode == ThemeMode::Ocean) {
+        p.bg = QColor(0xed, 0xf5, 0xf7);
+        p.surface = QColor(0xf9, 0xfc, 0xfd);
+        p.surfaceSubtle = QColor(0xdf, 0xee, 0xf1);
+        p.surfaceHover = QColor(0xd5, 0xe8, 0xec);
+        p.border = QColor(0xb4, 0xcd, 0xd3);
+        p.borderStrong = QColor(0x74, 0x9c, 0xa6);
+        p.text = QColor(0x15, 0x33, 0x3b);
+        p.textMuted = QColor(0x4b, 0x68, 0x70);
+        p.inputBg = QColor(0xff, 0xff, 0xff);
+        p.accent = QColor(0x0c, 0x6f, 0x78);
+        p.accentHover = QColor(0x0b, 0x5f, 0x67);
+        p.accentPressed = QColor(0x08, 0x4e, 0x55);
+        p.scrollHandle = QColor(0xa8, 0xc4, 0xca);
+        p.scrollHandleHover = QColor(0x83, 0xaa, 0xb3);
+        p.logBg = QColor(0xe7, 0xf1, 0xf3);
+        p.hoverBody = p.surfaceSubtle;
+        p.success = QColor(0x23, 0x7a, 0x4b);
+        p.danger = QColor(0xb5, 0x2f, 0x37);
+        p.warning = QColor(0x83, 0x5b, 0x08);
+        p.info = QColor(0x22, 0x6b, 0x91);
+        p.focus = p.accent;
+    } else if (mode == ThemeMode::Sand) {
+        p.bg = QColor(0xf4, 0xf0, 0xe8);
+        p.surface = QColor(0xff, 0xfd, 0xf8);
+        p.surfaceSubtle = QColor(0xee, 0xe5, 0xd7);
+        p.surfaceHover = QColor(0xe8, 0xdd, 0xcd);
+        p.border = QColor(0xd5, 0xc7, 0xb3);
+        p.borderStrong = QColor(0xa5, 0x8f, 0x76);
+        p.text = QColor(0x35, 0x2d, 0x27);
+        p.textMuted = QColor(0x74, 0x63, 0x56);
+        p.inputBg = QColor(0xff, 0xfd, 0xf8);
+        p.accent = QColor(0x9a, 0x4f, 0x35);
+        p.accentHover = QColor(0x83, 0x41, 0x2c);
+        p.accentPressed = QColor(0x6e, 0x35, 0x24);
+        p.scrollHandle = QColor(0xc8, 0xb8, 0xa3);
+        p.scrollHandleHover = QColor(0xaa, 0x95, 0x7c);
+        p.logBg = QColor(0xf0, 0xe9, 0xde);
+        p.hoverBody = p.surfaceSubtle;
+        p.success = QColor(0x3d, 0x74, 0x47);
+        p.danger = QColor(0xa4, 0x3b, 0x36);
+        p.warning = QColor(0x7d, 0x5a, 0x18);
+        p.info = QColor(0x3f, 0x6f, 0x7c);
+        p.focus = QColor(0x8a, 0x43, 0x2e);
+    } else if (mode == ThemeMode::HighContrast) {
+        p.bg = QColor(0x00, 0x00, 0x00);
+        p.surface = QColor(0x0a, 0x0a, 0x0a);
+        p.surfaceSubtle = QColor(0x16, 0x16, 0x16);
+        p.surfaceHover = QColor(0x26, 0x26, 0x26);
+        p.border = QColor(0xa0, 0xa0, 0xa0);
+        p.borderStrong = QColor(0xff, 0xff, 0xff);
+        p.text = QColor(0xff, 0xff, 0xff);
+        p.textMuted = QColor(0xe0, 0xe0, 0xe0);
+        p.textDisabled = QColor(0xa0, 0xa0, 0xa0);
+        p.inputBg = QColor(0x00, 0x00, 0x00);
+        p.accent = QColor(0xff, 0xea, 0x00);
+        p.accentHover = QColor(0xff, 0xf3, 0x6b);
+        p.accentPressed = QColor(0xd8, 0xc8, 0x00);
+        p.accentText = QColor(0x00, 0x00, 0x00);
+        p.scrollHandle = QColor(0xbd, 0xbd, 0xbd);
+        p.scrollHandleHover = QColor(0xff, 0xff, 0xff);
+        p.logBg = QColor(0x05, 0x05, 0x05);
+        p.hoverBody = p.surfaceSubtle;
+        p.success = QColor(0x63, 0xef, 0x8c);
+        p.danger = QColor(0xff, 0x73, 0x73);
+        p.warning = QColor(0xff, 0xd4, 0x3b);
+        p.info = QColor(0x6f, 0xcb, 0xff);
+        p.onSuccess = QColor(0x00, 0x00, 0x00);
+        p.onWarning = QColor(0x00, 0x00, 0x00);
+        p.onDanger = QColor(0x00, 0x00, 0x00);
+        p.onInfo = QColor(0x00, 0x00, 0x00);
+        p.focus = p.accent;
     }
     return p;
 }
 
+Palette palette(bool dark)
+{
+    return palette(dark ? ThemeMode::Dark : ThemeMode::Light);
+}
+
 QString stylesheet(bool dark)
 {
-    const Palette p = palette(dark);
+    return stylesheet(dark ? ThemeMode::Dark : ThemeMode::Light);
+}
+
+QString stylesheet(ThemeMode mode)
+{
+    const bool dark = mode != ThemeMode::Light && mode != ThemeMode::Ocean
+        && mode != ThemeMode::Sand;
+    const Palette p = palette(mode);
     const QString bg        = p.bg.name();
     const QString surface   = p.surface.name();
     const QString hover     = p.surfaceHover.name();
@@ -344,6 +512,40 @@ QString stylesheet(bool dark)
     q += QString("QMenu::item:selected { background: %1; color: %2; }\n")
              .arg(accent, accentTxt);
 
+    // Variantes semanticas partilhadas pelos fluxos (sem cores locais).
+    q += QString("QPushButton#secondaryAction { background: transparent;"
+                 " border: 1px solid %1; color: %2; }\n")
+             .arg(border, text);
+    q += QString("QPushButton#dangerAction { background: %1; color: %2;"
+                 " border: 1px solid %1; font-weight: 600; }\n")
+             .arg(p.danger.name(), p.onDanger.name());
+    q += QString("QLabel#statusSuccess, QLabel#statusWarning,"
+                 " QLabel#statusDanger, QLabel#statusInfo"
+                 " { padding: 4px 8px; border-radius: 6px; font-weight: 600; }\n");
+    q += QString("QLabel#statusSuccess { background: %1; color: %2; }\n")
+             .arg(p.success.name(), p.onSuccess.name());
+    q += QString("QLabel#statusWarning { background: %1; color: %2; }\n")
+             .arg(p.warning.name(), p.onWarning.name());
+    q += QString("QLabel#statusDanger { background: %1; color: %2; }\n")
+             .arg(p.danger.name(), p.onDanger.name());
+    q += QString("QLabel#statusInfo { background: %1; color: %2; }\n")
+             .arg(p.info.name(), p.onInfo.name());
+    q += QString("QTreeWidget, QTableWidget { background: %1; color: %2;"
+                 " border: 1px solid %3; border-radius: 8px;"
+                 " alternate-background-color: %4; }"
+                 " QTreeWidget::item, QTableWidget::item { min-height: 34px; padding: 4px; }"
+                 " QTreeWidget::item:selected, QTableWidget::item:selected"
+                 " { background: %5; color: %6; }")
+             .arg(inputBg, text, border, p.surfaceSubtle.name(),
+                  p.accent.name(), accentTxt);
+    q += QString("QHeaderView::section { background: %1; color: %2;"
+                 " padding: 8px; border: 0; border-bottom: 1px solid %3;"
+                 " font-weight: 600; }")
+             .arg(p.surfaceSubtle.name(), p.textMuted.name(), border);
+    q += QString("QDialog { background: %1; color: %2; }"
+                 " QDialogButtonBox QPushButton { min-width: 88px; }")
+             .arg(bg, text);
+
     return q;
 }
 
@@ -356,15 +558,11 @@ ThemeMode currentMode()
 {
     QString env = qEnvironmentVariable("ALETHEIA_THEME").toLower();
     if (env.isEmpty()) env = qEnvironmentVariable("BG_REMOVER_THEME").toLower();
-    if (env == "system") return ThemeMode::System;
-    if (env == "dark") return ThemeMode::Dark;
-    if (env == "light") return ThemeMode::Light;
+    if (!env.isEmpty()) return themeFromId(env);
 
     QSettings settings("aletheia", "aletheia");
     const QString stored = settings.value("theme/mode").toString().toLower();
-    if (stored == "system") return ThemeMode::System;
-    if (stored == "light") return ThemeMode::Light;
-    if (stored == "dark") return ThemeMode::Dark;
+    if (!stored.isEmpty()) return themeFromId(stored);
     if (settings.contains("theme/dark"))
         return settings.value("theme/dark", true).toBool()
             ? ThemeMode::Dark : ThemeMode::Light;
@@ -376,8 +574,11 @@ ThemeMode currentMode()
 
 bool effectiveDark()
 {
-    if (currentMode() != ThemeMode::System)
-        return currentMode() == ThemeMode::Dark;
+    const ThemeMode mode = currentMode();
+    if (mode != ThemeMode::System) {
+        return mode == ThemeMode::Dark || mode == ThemeMode::Midnight
+            || mode == ThemeMode::HighContrast;
+    }
     const QColor window = QApplication::palette().color(QPalette::Window);
     return window.lightnessF() < 0.5;
 }
@@ -415,8 +616,7 @@ void apply(ThemeMode mode)
         return;
     }
 
-    const bool dark = mode == ThemeMode::Dark;
-    const Palette p = palette(dark);
+    const Palette p = palette(mode);
 
     QApplication::setStyle(QStyleFactory::create("Fusion"));
     QPalette pal;
@@ -432,11 +632,11 @@ void apply(ThemeMode mode)
     pal.setColor(QPalette::ToolTipBase, p.surface);
     pal.setColor(QPalette::ToolTipText, p.text);
     pal.setColor(QPalette::PlaceholderText, p.textMuted);
-    pal.setColor(QPalette::Disabled, QPalette::Text, p.textMuted);
-    pal.setColor(QPalette::Disabled, QPalette::ButtonText, p.textMuted);
+    pal.setColor(QPalette::Disabled, QPalette::Text, p.textDisabled);
+    pal.setColor(QPalette::Disabled, QPalette::ButtonText, p.textDisabled);
     pal.setColor(QPalette::Disabled, QPalette::Window, p.surface);
     QApplication::setPalette(pal);
-    qApp->setStyleSheet(stylesheet(dark));
+    qApp->setStyleSheet(stylesheet(mode));
     repolishAllWidgets();
 }
 
