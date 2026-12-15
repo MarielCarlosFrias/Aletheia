@@ -237,6 +237,8 @@ add_library(aletheia_gui STATIC
     src/gui/collapsiblesection.h
     src/gui/apptheme.cpp
     src/gui/apptheme.h
+    src/gui/elidelabel.cpp
+    src/gui/elidelabel.h
     src/gui/uiicons.cpp
     src/gui/uiicons.h
     src/gui/updatechecker.cpp
@@ -500,6 +502,21 @@ if(NOT EXISTS "${CMAKE_SOURCE_DIR}/u2netp.onnx")
     set_tests_properties(inference_test PROPERTIES DISABLED TRUE)
     message(STATUS "Teste de inferencia desativado: u2netp.onnx nao encontrado")
 endif()
+
+# Matriz visual da UI (screenshots dos estados em todos os temas/tamanhos).
+# Grava PNGs em ALETHEIA_SCREENSHOT_DIR quando definida.
+add_executable(test_ui_visuals
+    tests/test_ui_visuals.cpp)
+target_link_libraries(test_ui_visuals PRIVATE aletheia_gui Qt6::Test)
+aletheia_set_onnx_rpath(test_ui_visuals)
+aletheia_add_translation_resources(test_ui_visuals)
+aletheia_add_ui_icon_resources(test_ui_visuals)
+qt_add_resources(test_ui_visuals "aletheia_icon"
+    PREFIX "/"
+    FILES assets/aletheia.svg)
+add_test(NAME ui_visuals_test COMMAND test_ui_visuals)
+set_tests_properties(ui_visuals_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ALETHEIA_LANG=pt;ALETHEIA_NO_UPDATE_CHECK=1")
 
 add_executable(test_visual_regression
     tests/test_visual_regression.cpp)

@@ -1,4 +1,5 @@
 #include "optionspanel.h"
+#include "uiicons.h"
 #include "collapsiblesection.h"
 #include "i18n.h"
 
@@ -77,8 +78,14 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     persistExpanded(secRemove, "remove");
 
     w.removalMethodCombo->setObjectName("removalMethod");
-    w.removalMethodCombo->addItem(TR("🧠 AI (Neural network)"));
-    w.removalMethodCombo->addItem(TR("🎨 Color / Chroma Key (Pixel Art)"));
+    // Icones SVG do conjunto proprio (UIIcons) em vez de emoji: o
+    // motor recolore-os com a palette ativa em qualquer tema.
+    w.removalMethodCombo->addItem(TR("AI (Neural network)"));
+    w.removalMethodCombo->setItemIcon(
+        0, UIIcons::get(UIIcons::Name::Sparkles));
+    w.removalMethodCombo->addItem(TR("Color / Chroma Key (Pixel Art)"));
+    w.removalMethodCombo->setItemIcon(
+        1, UIIcons::get(UIIcons::Name::Palette));
     secRemoveLayout->addWidget(w.removalMethodCombo);
 
     // Modo 1: IA

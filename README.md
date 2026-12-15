@@ -38,7 +38,7 @@ No cloud uploads, no API subscriptions, no telemetry. Your photos and data never
 - ↩️ **Multi-Level Undo / Redo**: Freely experiment with changes using `Ctrl+Z` and `Ctrl+Y`.
 - 📁 **High-Speed Batch Processing**: Convert entire folders of images in bulk via the GUI or CLI with non-blocking worker threads.
 - 📋 **Seamless Desktop Workflow**: Paste images directly from clipboard (`Ctrl+V`), copy results (`Ctrl+C`), and drag-and-drop images in or out of the application.
-- 🌓 **Adaptive Dark & Light Themes**: Clean native look with persistent settings across sessions.
+- 🌓 **Seven Appearance Themes**: Light, Dark, System, Midnight, Ocean, Sand and High contrast — one consistent design system, switchable in **Preferences** with persistent settings.
 
 ---
 
@@ -135,9 +135,9 @@ Press `F1` or open the **Help** tab for a quickstart guide, tool explanations, a
 
 ## 🌐 Idiomas / Languages
 
-O programa está disponível em **Português do Brasil**, **English**, **Español**, **Français**, **Deutsch** e **Italiano**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado no cabeçalho da aplicação (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr|de|it` também pode ser usada para forçar um idioma.
+O programa está disponível em **Português do Brasil**, **English**, **Español**, **Français**, **Deutsch** e **Italiano**. O idioma é detetado automaticamente a partir da localidade do sistema e pode ser alterado em **Preferências** (a alteração é aplicada ao reiniciar). A variável de ambiente `ALETHEIA_LANG=pt|en|es|fr|de|it` também pode ser usada para forçar um idioma.
 
-The app is available in **Brazilian Portuguese**, **English**, **Spanish**, **French**, **German** and **Italian**. The language is detected automatically from the system locale and can be changed in the app header (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr|de|it` can also be used to select a language.
+The app is available in **Brazilian Portuguese**, **English**, **Spanish**, **French**, **German** and **Italian**. The language is detected automatically from the system locale and can be changed in **Preferences** (applied on restart). The environment variable `ALETHEIA_LANG=pt|en|es|fr|de|it` can also be used to select a language.
 
 Novos idiomas podem ser adicionados em `translations/`: dicionários JSON embutidos para idiomas extra (ex.: `aletheia_es.json`) e ficheiros `.ts` gerados para o Qt Linguist (veja `translations/README.md`).
 
@@ -149,14 +149,14 @@ New languages can be added in `translations/`: embedded JSON dictionaries for ex
 |---|---|---|
 | `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr`, `de`, `it` | Interface language |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | ONNX execution provider (GPU if available) |
-| `ALETHEIA_THEME` | `dark`, `light`, `system` | GUI theme |
+| `ALETHEIA_THEME` | `light`, `dark`, `system`, `midnight`, `ocean`, `sand`, `contrast` | GUI theme |
 | `ALETHEIA_NO_UPDATE_CHECK` | any | Disable update check (GUI) |
 | `ALETHEIA_ONNX_DIR` | path | Custom ONNX Runtime directory (build) |
 | `BG_REMOVER_LANG` / `BG_REMOVER_THEME` | (legacy) | Old aliases, still work |
 
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for common issues and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the internal pipeline.
 
-The execution provider can also be selected directly in the application header.
+The execution provider can also be selected in **Preferences** (AI runtime).
 The choice is saved for future sessions and takes effect when the model is next
 loaded; `ALETHEIA_PROVIDER` remains available as an environment override.
 

@@ -27,6 +27,8 @@ enum class Name {
     Trash,
     Check,
     Info,
+    Sparkles,
+    Palette,
 };
 
 // O motor recolore o SVG com a palette ativa no momento do desenho.

@@ -6,6 +6,56 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ## [Unreleased]
 
+### Adicionado
+
+- **Redesign global de UX/UI**: cabeçalho mais silencioso, canvas com
+  prioridade, inspector organizado pelas etapas da tarefa
+  (Remover → Refinar → Exportar), Lote em três cartões (origem/destino,
+  pronto, executar/resultados) e Ajuda com índice ancorado e layout
+  responsável. Um só design system em todas as abas, sem mudar o motor de
+  processamento nem as dependências.
+- **Sete temas de aparência** (`light`, `dark`, `system`, `midnight`,
+  `ocean`, `sand`, `contrast`) com papéis semânticos completos e contraste
+  verificado por teste (`test_theme`); `ALETHEIA_THEME` aceita todos os IDs
+  e as definições antigas de claro/escuro continuam a migrar.
+- **Conjunto de ícones SVG próprio** (`UIIcons`, 23 ícones) recolridos pela
+  palette ativa; emoji de interface eliminados (combo de modo de remoção).
+- **Preferências**: diálogo único com Aparência, Idioma e Tempo de
+  execução de IA, reutilizando os combos e as chaves de QSettings
+  existentes.
+- **Matriz visual da UI** (`test_ui_visuals`): captura renderizada de todos
+  os estados (Editor vazio/resultado, Lote pronto/a executar/concluído,
+  Modelos disponível/a descarregar, Ajuda) em Light/Dark a 900×600 e
+  1320×860 mais Editor/Preferências em Midnight/Ocean/Sand/Alto contraste,
+  com verificações de geometria (sem scroll horizontal no inspector, botões
+  nunca comprimidos abaixo do mínimo, rótulos nunca esmagados).
+- **Traduções completas**: temas adicionais, preferências, tooltips e
+  resumos do lote agora traduzidos em PT/ES/FR/DE/IT (0 chaves em falta).
+
+### Alterado
+
+- **Editor**: barra de ferramentas única (Comparar, Inspector, zoom
+  −/100%/+ /Ajustar/1:1, menu Ver com Pixelado e Grelha); estado vazio com
+  uma ação principal (Abrir), Colar secundário e Gerir modelos terciário;
+  Salvar é a ação mais forte só quando há resultado.
+- **Rodapé do editor**: elisão dinâmica com reticências (novo `ElideLabel`)
+  em vez de cortar texto a meio em janelas estreitas; os botões de copiar
+  deixam de ser comprimidos a 900×600.
+- **Lote**: a aba passa a rolar verticalmente (scroll area) com o log aberto
+  no fim, sem esmagar os cartões; altura do log limitada; resumo "pronto"
+  com pré-contagem sem escrita.
+- **Modelos**: catálogo com colunas Modelo/Caso de uso/Tamanho/Estado,
+  "★ Recomendado" no U²-Netp, ações Download/Cancelar/Atualizar/Apagar com
+  hierarquia clara; validação SHA256 inalterada.
+- **Ajuda**: índice "Nesta página" com ligações locais, colunas únicas
+  abaixo de 720 px, posição de scroll preservada.
+- **Primeiro arranque**: sem preferência guardada, o Editor seleciona o
+  primeiro modelo instalado em vez do caminho personalizado vazio (a
+  primeira remoção por IA deixava de falhar com "modelo indisponível").
+- **Imagens da documentação** (`docs/images/`) substituídas pelas capturas
+  verificadas da nova interface; READMEs ajustados (Preferências, temas,
+  provedor).
+
 ### Corrigido
 
 - **Cancelamento**: a flag `cancelRequested_` não era reposta no caminho

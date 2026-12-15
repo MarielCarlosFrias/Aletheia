@@ -12,6 +12,7 @@ class QScrollArea;
 class QStackedWidget;
 class QWidget;
 class MaskEditCanvas;
+class ElideLabel;
 
 // Pre-visualizacao e zoom do editor.
 //
@@ -33,7 +34,7 @@ public:
               QScrollArea* resultScroll,
               MaskEditCanvas* maskEditCanvas,
               QStackedWidget* workspaceStack,
-              QLabel* imageStatusLabel);
+              ElideLabel* imageStatusLabel);
 
     // Define a imagem original (abre a area de edicao).
     void setOriginal(const QImage& img);
@@ -63,7 +64,7 @@ private:
     QScrollArea* m_resultScroll = nullptr;
     MaskEditCanvas* m_maskEditCanvas = nullptr;
     QStackedWidget* m_workspaceStack = nullptr;
-    QLabel* m_imageStatusLabel = nullptr;
+    ElideLabel* m_imageStatusLabel = nullptr;
 
     QImage m_originalImage;
     QImage m_resultImage;

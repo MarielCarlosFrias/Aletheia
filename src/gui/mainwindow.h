@@ -10,6 +10,7 @@
 #include <memory>
 #include "backgroundremover.h"
 #include "processingoptions.h"
+#include "elidelabel.h"
 #include "inferenceworker.h"
 #include "recentfiles.h"
 
@@ -146,10 +147,10 @@ private:
     QStackedWidget* workspaceStack_ = nullptr;
     QWidget* dropZoneWidget_ = nullptr;
     QWidget* previewContainer_ = nullptr;
-    QLabel* imageStatusLabel_ = nullptr;
-    QLabel* statusMessageLabel_ = nullptr;
+    ElideLabel* imageStatusLabel_ = nullptr;
+    ElideLabel* statusMessageLabel_ = nullptr;
     QLabel* originalLabel_;
-    QLabel* imageNameLabel_;
+    ElideLabel* imageNameLabel_;
     QLabel* zoomLabel_;
     QScrollArea* originalScroll_;
     QScrollArea* resultScroll_;

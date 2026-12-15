@@ -1,3 +1,4 @@
+#include "elidelabel.h"
 #include "mainwindow.h"
 #include "i18n.h"
 #include "maskeditcanvas.h"
@@ -221,10 +222,10 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
       workspaceStack_(new QStackedWidget),
       dropZoneWidget_(nullptr),
       previewContainer_(nullptr),
-      imageStatusLabel_(new QLabel(TR("No image selected"))),
-      statusMessageLabel_(new QLabel),
+      imageStatusLabel_(new ElideLabel(TR("No image selected"))),
+      statusMessageLabel_(new ElideLabel),
       originalLabel_(new QLabel(TR("No image"))),
-      imageNameLabel_(new QLabel(TR("No image selected"))),
+      imageNameLabel_(new ElideLabel(TR("No image selected"))),
       zoomLabel_(new QLabel("100%")),
       originalScroll_(new QScrollArea),
       resultScroll_(new QScrollArea),
@@ -364,6 +365,18 @@ MainWindow::MainWindow(QWidget* parent, const QString& modelPath)
         } else {
             modelPathEdit_->setText(preferred);
             modelCombo_->setCurrentIndex(modelCombo_->count() - 1);
+        }
+    } else {
+        // Primeiro arranque sem preferencia: escolher o primeiro modelo
+        // instalado (o recomendado), nao o caminho personalizado vazio
+        // — sem isto a primeira remocao por IA falhava com "modelo
+        // indisponivel" ate o utilizador escolher um modelo a mao.
+        for (int i = 0; i < modelCombo_->count(); ++i) {
+            const QString path = modelCombo_->itemData(i).toString();
+            if (path.isEmpty()) continue;
+            modelCombo_->setCurrentIndex(i);
+            modelPathEdit_->setText(path);
+            break;
         }
     }
 
@@ -580,9 +593,10 @@ void MainWindow::openPath(const QString& path) {
             sizeStr = QStringLiteral("%1 KB").arg(sizeBytes / 1024.0, 0, 'f', 1);
         else
             sizeStr = QStringLiteral("%1 B").arg(sizeBytes);
+        // ElideLabel guarda o nome completo e mostra-o no tooltip
+        // quando truncado (nomes longos em janelas estreitas).
         imageNameLabel_->setText(
             QStringLiteral("%1  (%2)").arg(QFileInfo(path).fileName(), sizeStr));
-        imageNameLabel_->setToolTip(imageNameLabel_->text());
     }
     updateWindowTitle();
     addToRecentFiles(path);
@@ -1449,7 +1463,6 @@ void MainWindow::pasteImageFromClipboard()
         currentImagePath_.clear();
         updateWindowTitle();
         imageNameLabel_->setText(TR("Pasted from clipboard"));
-        imageNameLabel_->setToolTip(imageNameLabel_->text());
         maskEditCanvas_->clearImage();
         maskEditCanvas_->setCompareImage(img);
         setOriginal(img);
@@ -1969,6 +1982,7 @@ void MainWindow::configureWidgets()
     outputWidthSpin_->setObjectName("outputWidth");
     outputHeightSpin_->setObjectName("outputHeight");
     rotationCombo_->setObjectName("rotation");
+    colorToleranceSpin_->setObjectName("colorTolerance");
     chromaDespillSpin_->setObjectName("chromaDespill");
     chromaFeatherSpin_->setObjectName("chromaFeather");
     brushModeCombo_->setObjectName("brushMode");
@@ -1985,8 +1999,9 @@ void MainWindow::configureWidgets()
     // rodape do Editor para dar feedback em todas as abas.
     connect(logEdit_, &QPlainTextEdit::textChanged, this, [this]() {
         const QString last = logEdit_->toPlainText().trimmed().section('\n', -1);
-        const QFontMetrics fm(statusMessageLabel_->font());
-        statusMessageLabel_->setText(fm.elidedText(last, Qt::ElideRight, 420));
+        // ElideLabel trunca com reticencias na largura real do rodape
+        // (o valor fixo de 420px cortava o texto em janelas estreitas).
+        statusMessageLabel_->setText(last);
     });
     maskEditCanvas_->setObjectName("resultCanvas");
     // Acessibilidade: o canvas e os controlos do pincel precisam de
@@ -2183,11 +2198,12 @@ QWidget* MainWindow::createWorkspace()
     workspaceToolbar->setObjectName("workspacePrimaryToolbar");
     workspaceToolbar->setContentsMargins(2, 2, 2, 2);
     workspaceToolbar->setSpacing(6);
+    // ElideLabel ja traz minimumWidth(0) e tooltip automatico; a
+    // politica Ignored deixa o nome ocupar a sobra da toolbar e elidir
+    // com reticencias quando nao cabe.
     imageNameLabel_->setObjectName("imageName");
-    imageNameLabel_->setMinimumWidth(0);
     imageNameLabel_->setSizePolicy(QSizePolicy::Ignored,
                                    QSizePolicy::Preferred);
-    imageNameLabel_->setToolTip(imageNameLabel_->text());
     workspaceToolbar->addWidget(imageNameLabel_, 1);
     auto* btnCompare = new QPushButton(TR("Compare"));
     btnCompare->setObjectName("viewModeActive");
@@ -2266,9 +2282,11 @@ QWidget* MainWindow::createWorkspace()
     statusMessageLabel_->setObjectName("statusMessageLabel");
     statusMessageLabel_->setAccessibleName(
         TR("Latest status message"));
-    editorFooterLayout->addWidget(imageStatusLabel_);
-    editorFooterLayout->addWidget(statusMessageLabel_, 1);
-    editorFooterLayout->addStretch(1);
+    // stretch proprio nos dois rotulos: sem ele o layout encolia o de
+    // dimensoes a zero quando a mensagem de estado era longa. O
+    // espaco livre e repartido 1:2 (dimensoes : mensagem).
+    editorFooterLayout->addWidget(imageStatusLabel_, 1);
+    editorFooterLayout->addWidget(statusMessageLabel_, 2);
     btnCopy_->setObjectName("copyButton");
     btnCopy_->setIcon(UIIcons::get(UIIcons::Name::Copy));
     btnCopy_->setToolTip(
@@ -2388,6 +2406,9 @@ void MainWindow::createTabs(QWidget* editorContent)
         // partilhado, mas o progresso do lote vive na propria aba.
         BatchTabController::Config batchConfig;
         batchConfig.log = logEdit_;
+        // Teto de altura para o log: aberto no fim do lote, nao pode
+        // comer a aba inteira em janelas curtas (o resto rola).
+        logEdit_->setMaximumHeight(240);
         batchConfig.modelCache = modelCache_;
         batchConfig.optionsProvider = [this]() {
             return currentProcessingOptions();
@@ -2434,7 +2455,15 @@ void MainWindow::createTabs(QWidget* editorContent)
             }
         });
     }
-    mainTabs_->addTab(batch_->createTab(), TR("Batch"));
+    // A pagina do lote rola verticalmente: com o log aberto no
+    // fim, os cartoes mantem a altura natural em vez de serem
+    // esmagados (em 900x600 o texto ficava ilegivel).
+    auto* batchScroll = new QScrollArea;
+    batchScroll->setObjectName("batchScroll");
+    batchScroll->setFrameShape(QFrame::NoFrame);
+    batchScroll->setWidgetResizable(true);
+    batchScroll->setWidget(batch_->createTab());
+    mainTabs_->addTab(batchScroll, TR("Batch"));
     modelManager_ = new ModelManagerWidget(this);
     mainTabs_->addTab(modelManager_, TR("Models"));
     mainTabs_->addTab(new HelpWidget(this), TR("Help"));

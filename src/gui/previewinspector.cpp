@@ -1,3 +1,4 @@
+#include "elidelabel.h"
 #include "previewinspector.h"
 #include "maskeditcanvas.h"
 #include "i18n.h"
@@ -25,7 +26,7 @@ void PreviewInspector::init(QLabel* originalLabel,
                             QScrollArea* resultScroll,
                             MaskEditCanvas* maskEditCanvas,
                             QStackedWidget* workspaceStack,
-                            QLabel* imageStatusLabel)
+                            ElideLabel* imageStatusLabel)
 {
     m_originalLabel = originalLabel;
     m_zoomLabel = zoomLabel;

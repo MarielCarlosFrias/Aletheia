@@ -86,6 +86,8 @@ QIcon get(Name name)
     case Name::Trash: file = "trash.svg"; break;
     case Name::Check: file = "check.svg"; break;
     case Name::Info: file = "info.svg"; break;
+    case Name::Sparkles: file = "sparkles.svg"; break;
+    case Name::Palette: file = "palette.svg"; break;
     }
     return QIcon(new ThemedIconEngine(
         QStringLiteral(":/icons/%1").arg(QLatin1String(file))));
