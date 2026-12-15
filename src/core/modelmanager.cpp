@@ -73,27 +73,35 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     hint->setWordWrap(true);
     layout->addWidget(hint);
 
+    tree_->setObjectName("modelCatalog");
     tree_->setRootIsDecorated(false);
-    tree_->setAlternatingRowColors(false);
+    tree_->setAlternatingRowColors(true);
     tree_->setSelectionMode(QAbstractItemView::SingleSelection);
-    tree_->setColumnCount(3);
+    tree_->setColumnCount(4);
     tree_->setHeaderLabels({TR("Model"),
+                            TR("Use case"),
                             TR("Size"),
                             TR("Status")});
     tree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    tree_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    tree_->header()->setSectionResizeMode(1, QHeaderView::Stretch);
     tree_->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    tree_->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     layout->addWidget(tree_, 1);
 
-    detailLabel_->setObjectName("inspectorHint");
+    detailLabel_->setObjectName("modelDetail");
     detailLabel_->setWordWrap(true);
     layout->addWidget(detailLabel_);
 
+    btnDownload_->setObjectName("downloadModel");
+    btnCancel_->setObjectName("cancelDownload");
+    btnDelete_->setObjectName("deleteModel");
+    progress_->setObjectName("modelDownloadProgress");
     auto* buttons = new QHBoxLayout;
     buttons->addWidget(btnDownload_);
     buttons->addWidget(btnCancel_);
     buttons->addWidget(btnRefresh_ = new QPushButton(
         TR("Refresh")));
+    btnRefresh_->setObjectName("refreshModels");
     buttons->addStretch();
     buttons->addWidget(btnDelete_);
     layout->addLayout(buttons);
@@ -110,8 +118,12 @@ ModelManagerWidget::ModelManagerWidget(QWidget* parent)
     connect(tree_, &QTreeWidget::itemSelectionChanged,
             this,  [this]() {
         const CatalogEntry e = selectedEntry();
-        detailLabel_->setText(e.description.isEmpty()
-            ? QString() : e.description);
+        // Orientacao da escolha: caso de uso em primeiro, descricao
+        // completa a seguir.
+        QString detail;
+        if (!e.useCase.isEmpty()) detail = e.useCase + "\n";
+        detail += e.description;
+        detailLabel_->setText(detail.trimmed());
         updateButtonsState();
     });
     connect(btnDownload_, &QPushButton::clicked,
@@ -142,46 +154,55 @@ ModelManagerWidget::catalog()
           TR("U²-Netp — fast"),
           TR("Lightweight model (~4.6 MB), ideal for testing and weaker machines. It is the program's default model."),
           4574861, base + "/u2netp.onnx",
-          "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8" },
+          "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+          TR("Quick tests, weaker machines"), true },
         { "silueta.onnx",
           TR("Silueta — balanced"),
           TR("Compressed U²-Net (~43 MB): quality close to the full model with a 4x smaller download."),
           44173029, base + "/silueta.onnx",
-          "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb" },
+          "75da6c8d2f8096ec743d071951be73b4a8bc7b3e51d9a6625d63644f90ffeedb",
+          TR("Balanced quality and size"), false },
         { "u2net.onnx",
           TR("U²-Net — maximum quality"),
           TR("Full model (~176 MB). Best general segmentation; slower on CPU."),
-          175997641, base + "/u2net.onnx", "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491" },
+          175997641, base + "/u2net.onnx", "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491",
+          TR("Best general quality"), false },
         { "u2net_human_seg.onnx",
           TR("U²-Net Human Seg — people"),
           TR("Specialized in people (~176 MB): portraits, group photos and footage with humans."),
-          175997641, base + "/u2net_human_seg.onnx", "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c" },
+          175997641, base + "/u2net_human_seg.onnx", "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c",
+          TR("People and portraits"), false },
         { "isnet-general-use.onnx",
           TR("ISNet General Use — better edges"),
           TR("ISNet generation (~178 MB), typically with cleaner edges and less residue than U²-Net."),
-          178648008, base + "/isnet-general-use.onnx", "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a" },
+          178648008, base + "/isnet-general-use.onnx", "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a",
+          TR("Cleaner edges, general use"), false },
         { "isnet-anime.onnx",
           TR("ISNet Anime — illustration"),
           TR("Optimized for anime/illustration (~176 MB): keeps lines and flat areas intact."),
-          176069933, base + "/isnet-anime.onnx", "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99" },
+          176069933, base + "/isnet-anime.onnx", "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99",
+          TR("Anime and illustrations"), false },
         { "bria-rmbg-1.4.onnx",
           TR("BRIA RMBG-1.4 — high definition"),
           TR("Modern model from BRIA AI (~176 MB): excellent precision in hair, pets and fine studio cutouts."),
           176153355,
           "https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model.onnx",
-          "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f" },
+          "8cafcf770b06757c4eaced21b1a88e57fd2b66de01b8045f35f01535ba742e0f",
+          TR("Hair, pets, studio cutouts"), false },
         { "bria-rmbg-2.0.onnx",
           TR("BRIA RMBG-2.0 — maximum precision"),
           TR("Latest version from BRIA AI (~977 MB): professional-grade segmentation with highest accuracy on complex details."),
           1024331469,
           base + "/bria-rmbg-2.0.onnx",
-          "5b486f08200f513f460da46dd701db5fbb47d79b4be4b708a19444bcd4e79958" },
+          "5b486f08200f513f460da46dd701db5fbb47d79b4be4b708a19444bcd4e79958",
+          TR("Highest precision (very large)"), false },
         { "birefnet-general.onnx",
           TR("BiRefNet — state of the art"),
           TR("Bilateral Reference Network (~928 MB): maximum fidelity and microscopic detail on edges."),
           972666916,
           base + "/BiRefNet-general-epoch_244.onnx",
-          "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c" },
+          "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c",
+          TR("Maximum edge fidelity (very large)"), false },
     };
 }
 
@@ -209,17 +230,25 @@ void ModelManagerWidget::refreshList()
     const QList<CatalogEntry> entries = catalog();
     for (const CatalogEntry& e : entries) {
         auto* item = new QTreeWidgetItem(tree_);
-        item->setText(0, e.title);
-        item->setText(1, formatSize(e.sizeBytes));
+        // A recomendacao e sempre texto (nunca so cor/icone).
+        item->setText(0, e.recommended
+            ? e.title + QStringLiteral("  ★ ") + TR("Recommended")
+            : e.title);
+        item->setText(1, e.useCase);
+        item->setText(2, formatSize(e.sizeBytes));
         const QString installedPath =
             ModelPathResolver::findUserModel(e.fileName);
 
         // Verificacao rapida (tamanho) para a lista abrir sem
         // bloquear: o SHA256 de modelos de ~178 MB corre depois,
-        // em segundo plano.
+        // em segundo plano. Ate la terminar, o estado diz "Verifying…"
+        // e NUNCA "verificado".
         const ModelFileValidation quick = validateModelFile(
             installedPath, e.sizeBytes, QString());
-        item->setText(2, modelStateText(quick.state));
+        const bool willVerify = quick.state == ModelFileState::Installed
+            && !e.sha256Hex.isEmpty();
+        item->setText(3, willVerify ? TR("Verifying…")
+                                    : modelStateText(quick.state));
 
         QString tip = e.description + "\n"
             + (installedPath.isEmpty() ? e.fileName : installedPath);
@@ -236,7 +265,7 @@ void ModelManagerWidget::refreshList()
             tip += "\n" + TR("Verifying integrity (SHA256)…");
         }
         item->setToolTip(0, tip);
-        item->setToolTip(2, tip);
+        item->setToolTip(3, tip);
 
         item->setData(0, Qt::UserRole, e.fileName);
         item->setData(0, Qt::UserRole + 1, installedPath);
@@ -335,11 +364,16 @@ void ModelManagerWidget::updateRowStatus(
         if (item->data(0, Qt::UserRole + 1).toString() != job.path)
             return;
 
-        item->setText(2, modelStateText(validation.state));
+        item->setText(3, validation.state == ModelFileState::Installed
+            ? (job.sha256Hex.isEmpty() ? TR("Installed ✓")
+                                       : TR("Verified ✓"))
+            : modelStateText(validation.state));
         QString tip;
         switch (validation.state) {
         case ModelFileState::Installed:
-            tip = TR("Integrity verified (SHA256).");
+            tip = job.sha256Hex.isEmpty()
+                ? TR("Installed.")
+                : TR("Integrity verified (SHA256).");
             break;
         case ModelFileState::Incomplete:
             tip = TR("Incomplete file: %1 of %2.")
@@ -353,7 +387,7 @@ void ModelManagerWidget::updateRowStatus(
             tip = TR("Model not installed.");
             break;
         }
-        item->setToolTip(2, tip);
+        item->setToolTip(3, tip);
         return;
     }
 }

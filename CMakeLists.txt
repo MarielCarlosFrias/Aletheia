@@ -467,6 +467,18 @@ add_test(NAME batch_tab_test COMMAND test_batch_tab)
 set_tests_properties(batch_tab_test PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ALETHEIA_LANG=en;ALETHEIA_NO_UPDATE_CHECK=1")
 
+# Teste da aba Modelos (catalogo orientado a decisao, estados de
+# integridade). Sem rede: XDG_DATA_HOME aponta para um diretorio temporario.
+add_executable(test_models
+    tests/test_models.cpp)
+target_link_libraries(test_models PRIVATE aletheia_gui Qt6::Test)
+aletheia_set_onnx_rpath(test_models)
+aletheia_add_translation_resources(test_models)
+aletheia_add_ui_icon_resources(test_models)
+add_test(NAME models_test COMMAND test_models)
+set_tests_properties(models_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ALETHEIA_LANG=en;ALETHEIA_NO_UPDATE_CHECK=1")
+
 add_executable(test_batchprocessor
     tests/test_batchprocessor.cpp)
 target_link_libraries(test_batchprocessor PRIVATE aletheia_core)

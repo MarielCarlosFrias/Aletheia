@@ -51,6 +51,10 @@ private:
         qint64 sizeBytes = 0; // tamanho esperado (verificacao)
         QString url;
         QString sha256Hex;    // vazio = sem verificacao (so HTTPS+tamanho)
+        // Caso de uso curto (coluna propria) e flag de recomendacao por
+        // texto; ambos derivados de factos ja existentes do catalogo.
+        QString useCase;
+        bool recommended = false;
     };
 
     struct ValidationJob {

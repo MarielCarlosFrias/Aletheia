@@ -261,6 +261,7 @@ QString stylesheet(ThemeMode mode)
     const QString logBg     = p.logBg.name();
     // Tokens de design adicionados.
     const QString success    = p.success.name();
+    const QString danger     = p.danger.name();
     const QString hoverBody  = p.hoverBody.name();
 
     QString q;
@@ -401,6 +402,30 @@ QString stylesheet(ThemeMode mode)
              .arg(accent, accentTxt);
     q += QString("QPushButton#saveButton:hover { background: %1; }\n")
              .arg(accentHov);
+    // Download e a acao primaria do catalogo de modelos.
+    q += QString("QPushButton#downloadModel { background: %1;"
+                 " border-color: %1; color: %2; font-weight: 700; }\n"
+                 "QPushButton#downloadModel:hover { background: %3; }\n"
+                 "QPushButton#downloadModel:disabled { background: %4;"
+                 " color: %5; border-color: %6; }\n")
+             .arg(accent, accentTxt, accentHov, bg, muted, border);
+    // Apagar e destrutivo: secundario com texto/borda de perigo (a cor
+    // nunca e o unico indicador — o rotulo diz "Delete from disk").
+    q += QString("QPushButton#deleteModel { background: transparent;"
+                 " border: 1px solid %1; color: %1; font-weight: 600; }\n"
+                 "QPushButton#deleteModel:hover { background: %1; color: %2; }\n"
+                 "QPushButton#deleteModel:disabled { background: transparent;"
+                 " color: %3; border-color: %4; }\n")
+             .arg(danger, bg, muted, border);
+    q += QString("QTreeWidget#modelCatalog { background: %1; border: 1px solid %2;"
+                 " border-radius: 10px; alternate-background-color: %3; }\n"
+                 "QTreeWidget#modelCatalog::item { padding: 4px; }\n")
+             .arg(surface, border, hoverBody);
+    q += QString("QProgressBar#modelDownloadProgress { background: %1; border: 0;"
+                 " border-radius: 4px; text-align: center; color: %2; }\n"
+                 "QProgressBar#modelDownloadProgress::chunk { background: %3;"
+                 " border-radius: 4px; }\n")
+             .arg(inputBg, text, accent);
     // As regras por id tem mais especificidade do que a regra geral
     // ":disabled": sem estas, um botao primario desativado continuava
     // com o fundo de destaque e parecia ativo.

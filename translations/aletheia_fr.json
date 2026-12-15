@@ -518,5 +518,19 @@
   "Color key": "Clé chromatique",
   "AI · %1": "IA · %1",
   "%1/%2 done · %3 OK · %4 failed": "%1/%2 fait · %3 OK · %4 échoué",
-  "Open output folder": "Ouvrir le dossier de sortie"
+  "Open output folder": "Ouvrir le dossier de sortie",
+  "Use case": "Cas d'usage",
+  "Recommended": "Recommandé",
+  "Verifying…": "Vérification…",
+  "Verified ✓": "Vérifié ✓",
+  "Installed.": "Installé.",
+  "Quick tests, weaker machines": "Tests rapides, machines modestes",
+  "Balanced quality and size": "Qualité et taille équilibrées",
+  "Best general quality": "Meilleure qualité générale",
+  "People and portraits": "Personnes et portraits",
+  "Cleaner edges, general use": "Contours plus nets, usage général",
+  "Anime and illustrations": "Anime et illustrations",
+  "Hair, pets, studio cutouts": "Cheveux, animaux, détourages studio",
+  "Highest precision (very large)": "Précision maximale (très grand)",
+  "Maximum edge fidelity (very large)": "Fidélité maximale des contours (très grand)"
 }
