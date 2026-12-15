@@ -20,7 +20,10 @@
   a:hover{text-decoration:underline}
   header{text-align:center;padding:64px 20px 40px;
          background:radial-gradient(900px 400px at 50% -80px, rgba(124,92,255,.35), transparent 70%)}
-  header img{width:96px;height:96px}
+  header .logo{width:96px;height:96px}
+  .hero-shot{display:block;width:min(100%,820px);height:auto;margin:28px auto 0;
+             border:1px solid var(--border);border-radius:12px;
+             box-shadow:0 18px 48px rgba(0,0,0,.35)}
   h1{font-size:44px;margin:12px 0 4px;letter-spacing:.5px}
   .tagline{color:var(--muted);font-size:19px;max-width:640px;margin:0 auto}
   .lang{margin:14px 0}
@@ -56,7 +59,7 @@
 <body>
 
 <header>
-  <img src="logo.svg" alt="Aletheia logo"/>
+  <img class="logo" src="logo.svg" alt="Aletheia logo"/>
   <h1>Aletheia</h1>
   <p class="tagline" data-en="Fast, private, 100% offline background removal for images."
      data-pt="Remoção de fundo de imagens rápida, privada e 100% offline."></p>
@@ -69,16 +72,16 @@
   </div>
   <div class="cta">
     <a class="btn primary" href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest"
-       data-en="⬇ Download v1.4.3 (free, MIT)" data-pt="⬇ Baixar v1.4.3 (grátis, MIT)"></a>
+       data-en="⬇ Download the latest version (free, MIT)" data-pt="⬇ Baixar a versão mais recente (grátis, MIT)"></a>
     <a class="btn ghost" href="https://github.com/MarielCarlosFrias/Aletheia"
        data-en="★ Star on GitHub" data-pt="★ Dar estrela no GitHub"></a>
   </div>
   <div class="dl">
-    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_win64.zip">🪟 Windows (zip)</a>
-    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_macos_universal2.zip">🍎 macOS (universal2)</a>
-    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_amd64.AppImage">🐧 Linux (AppImage)</a>
-    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/aletheia_1.4.3_amd64.deb">📦 Debian/Ubuntu (.deb)</a>
-    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/SHA256SUMS">🔐 SHA256SUMS</a>
+    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest">🪟 Windows (ZIP)</a>
+    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest">🍎 macOS (universal2)</a>
+    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest">🐧 Linux (AppImage)</a>
+    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest">📦 Debian/Ubuntu (.deb)</a>
+    <a href="https://github.com/MarielCarlosFrias/Aletheia/releases/latest">🔐 SHA256SUMS</a>
   </div>
   <nav>
     <a href="#features" data-en="Features" data-pt="Funcionalidades">Features</a>
@@ -89,6 +92,8 @@
     <a href="https://github.com/MarielCarlosFrias/Aletheia/releases">Releases</a>
     <a href="https://github.com/MarielCarlosFrias/Aletheia/issues">Issues</a>
   </nav>
+  <img class="hero-shot" src="img/aletheia-editor.png"
+       alt="Aletheia image editor showing the original image beside the background-removed result"/>
 </header>
 
 <section id="features">
@@ -101,7 +106,7 @@
     <div class="card" data-en="🎨 <b>Chroma key &amp; pixel art mode</b> — exact color removal with tolerance and contiguous flood-fill, perfect for sprites and green screen."
          data-pt="🎨 <b>Chroma key e modo pixel art</b> — remoção de cor exata com tolerância e flood-fill contíguo, ideal para sprites e ecrã verde."></div>
     <div class="card" data-en="✂️ <b>Finishing tools</b> — auto-crop, sticker outline, drop shadow, edge refinement; live preview without re-running inference."
-         data-pt="✂️ <b>Ferramentas de finition</b> — recorte automático, contorno de sticker, sombra projetada, refinamento de bordas; pré-visualização em direto sem reexecutar a inferência."></div>
+         data-pt="✂️ <b>Ferramentas de acabamento</b> — recorte automático, contorno de sticker, sombra projetada, refinamento de bordas; pré-visualização em direto sem reexecutar a inferência."></div>
     <div class="card" data-en="🖌️ <b>Manual mask refinement</b> — brush with restore/erase modes and multi-level undo for fine details."
          data-pt="🖌️ <b>Refinamento manual da máscara</b> — pincel com modos restaurar/apagar e desfazer multinível para detalhes finos."></div>
     <div class="card" data-en="📁 <b>Batch processing</b> — whole folders via GUI or CLI with parallel workers and collision-free output names."
