@@ -410,6 +410,7 @@ void MainWindow::editingDone()
     // engano caso algum evento chegue fora de tempo.
     if (isBusy_) return;
     preview_->setResult(maskEditCanvas_->getEditedImage());
+    updateExportActions();
     // NAO re-setImage: o canvas ja invalidou o renderCache_ e mantem o
     // historico de undo/redo; re-carregar reiniciava o historico.
     updatePreviewZoom();
@@ -421,6 +422,7 @@ void MainWindow::revertToOriginal()
     if (isBusy_ || preview_->originalImage().isNull()) return;
     maskBaseImage_ = QImage();
     preview_->setResult(preview_->originalImage());
+    updateExportActions();
     updateResultDisplay();
     logEdit_->appendPlainText(
         "[OK] " + TR("Reverted to original image."));
@@ -436,8 +438,6 @@ void MainWindow::resizeEvent(QResizeEvent* event)
     // da toolbar de canvas e reduz o inspector, para nada ser recortado.
     const bool narrow = width() < 1000;
     static const QStringList kSecondary = {
-        QStringLiteral("pixelatedButton"),
-        QStringLiteral("pixelGridButton"),
         QStringLiteral("actualSizeButton"),
     };
     for (const QString& name : kSecondary)
@@ -563,6 +563,9 @@ void MainWindow::openPath(const QString& path) {
     ++imageGeneration_;
     preview_->clearResult();
     maskBaseImage_ = QImage();
+    btnSave_->setEnabled(false);
+    btnCopy_->setEnabled(false);
+    btnCopyTransparent_->setEnabled(false);
     btnAutoCrop_->setEnabled(false);
     btnDragOut_->setEnabled(false);
     preview_->setOriginal(img);
@@ -766,6 +769,7 @@ void MainWindow::onRemoveFinished(const InferenceResult& res)
             ImagePostProcessor::applyMaskEffects(res.image, fx,
                                                  preview_->originalImage()));
     }
+    updateExportActions();
     updateResultDisplay();
     btnAutoCrop_->setEnabled(true);
     btnDragOut_->setEnabled(true);
@@ -1073,6 +1077,16 @@ QVBoxLayout* MainWindow::workspaceLayout()
     return w ? qobject_cast<QVBoxLayout*>(w->layout()) : nullptr;
 }
 
+void MainWindow::updateExportActions()
+{
+    // Salvar/Copiar exigem um resultado pronto: abrir uma imagem nao
+    // basta, e durante o processamento ficam desativados.
+    const bool ready = !isBusy_ && !preview_->resultImage().isNull();
+    btnSave_->setEnabled(ready);
+    btnCopy_->setEnabled(ready);
+    btnCopyTransparent_->setEnabled(ready);
+}
+
 void MainWindow::setUiBusy(bool busy)
 {
     isBusy_ = busy;
@@ -1101,9 +1115,7 @@ void MainWindow::setUiBusy(bool busy)
     modelPathEdit_->setEnabled(true);
     themeModeCombo_->setEnabled(true);
     providerCombo_->setEnabled(!busy);
-    btnSave_->setEnabled(!busy);
-    btnCopy_->setEnabled(!busy);
-    btnCopyTransparent_->setEnabled(!busy);
+    updateExportActions();
     batch_->setBusy(busy);
     saveFormatCombo_->setEnabled(!busy);
     presetCombo_->setEnabled(!busy);
@@ -1374,6 +1386,7 @@ void MainWindow::setOriginal(const QImage& img) {
 
 void MainWindow::setResult(const QImage& img) {
     preview_->setResult(img);
+    updateExportActions();
 }
 
 void MainWindow::updateResultDisplay() {
@@ -1427,6 +1440,9 @@ void MainWindow::pasteImageFromClipboard()
     if (!img.isNull()) {
         ++imageGeneration_;
         preview_->clearResult();
+        btnSave_->setEnabled(false);
+        btnCopy_->setEnabled(false);
+        btnCopyTransparent_->setEnabled(false);
         btnAutoCrop_->setEnabled(false);
         btnDragOut_->setEnabled(false);
         preview_->setOriginal(img);
@@ -1492,6 +1508,7 @@ void MainWindow::onAutoCropFinished()
     }
 
     preview_->setResult(cropped);
+    updateExportActions();
     updateResultDisplay();
     logEdit_->appendPlainText(QString("[OK] %1: %2x%3")
         .arg(TR("Auto-crop applied"))
@@ -1711,6 +1728,7 @@ void MainWindow::onColorRemovalFinished()
             chromaDespillSpin_->value() / 100.0f,
             chromaFeatherSpin_->value());
         preview_->setResult(removed);
+        updateExportActions();
         updateResultDisplay();
         btnAutoCrop_->setEnabled(true);
         btnDragOut_->setEnabled(true);
@@ -1765,6 +1783,7 @@ void MainWindow::onEffectsReapplied()
         QImage merged = mergePincelEdits(
             rendered, renderedOldBaseSnapshot_, renderedOldEditedSnapshot_);
         preview_->setResult(merged);
+        updateExportActions();
         updateResultDisplay();
     }
     if (effectsReapplyPending_) {
@@ -1906,6 +1925,9 @@ void MainWindow::configureWidgets()
     maskEditCanvas_->setBrushRadius(brushRadiusSpin_->value());
 
     btnUndo_->setEnabled(false);
+    btnSave_->setEnabled(false);
+    btnCopy_->setEnabled(false);
+    btnCopyTransparent_->setEnabled(false);
     btnAutoCrop_->setEnabled(false);
     btnDragOut_->setEnabled(false);
     btnAutoCrop_->setToolTip(TR("Crops transparent empty space around the object"));
@@ -2155,17 +2177,22 @@ QWidget* MainWindow::createWorkspace()
     auto* workspaceLayout = new QVBoxLayout(workspace);
     workspaceLayout->setContentsMargins(0, 0, 0, 0);
     workspaceLayout->setSpacing(6);
-    auto* workspaceToolbar = new QHBoxLayout;
-    workspaceToolbar->setContentsMargins(0, 0, 0, 0);
+    auto* workspaceToolbarFrame = new QFrame;
+    workspaceToolbarFrame->setObjectName("workspaceToolbar");
+    auto* workspaceToolbar = new QHBoxLayout(workspaceToolbarFrame);
+    workspaceToolbar->setObjectName("workspacePrimaryToolbar");
+    workspaceToolbar->setContentsMargins(2, 2, 2, 2);
+    workspaceToolbar->setSpacing(6);
     imageNameLabel_->setObjectName("imageName");
     imageNameLabel_->setMinimumWidth(0);
+    imageNameLabel_->setSizePolicy(QSizePolicy::Ignored,
+                                   QSizePolicy::Preferred);
     imageNameLabel_->setToolTip(imageNameLabel_->text());
-    workspaceToolbar->addWidget(imageNameLabel_);
-    workspaceToolbar->addStretch();
+    workspaceToolbar->addWidget(imageNameLabel_, 1);
     auto* btnCompare = new QPushButton(TR("Compare"));
     btnCompare->setObjectName("viewModeActive");
-    btnCompare->setAccessibleName(
-        TR("Compare before and after"));
+    btnCompare->setIcon(UIIcons::get(UIIcons::Name::Compare));
+    btnCompare->setAccessibleName(TR("Compare before and after"));
     btnCompare->setCheckable(true);
     btnCompare->setToolTip(
         TR("Drag the divider to see before/after (disables the brush)"));
@@ -2178,62 +2205,56 @@ QWidget* MainWindow::createWorkspace()
             : "[INFO] " + TR("Comparison disabled."));
     });
     workspaceToolbar->addWidget(btnCompare);
-    // Inspector toggle (responsividade: reclamar largura no lado direito).
     auto* inspectorToggle = new QPushButton(TR("Inspector"));
     inspectorToggle->setObjectName("inspectorToggleButton");
+    inspectorToggle->setIcon(UIIcons::get(UIIcons::Name::PanelRight));
     inspectorToggle->setCheckable(true);
     inspectorToggle->setToolTip(TR("Show / hide inspector panel"));
     inspectorToggle->setAccessibleName(TR("Toggle inspector panel"));
     workspaceToolbar->addWidget(inspectorToggle);
-    auto* editHint = new QLabel(TR("Edit mask"));
-    editHint->setObjectName("workspaceHint");
-    workspaceToolbar->addWidget(editHint);
 
-    // Segunda linha: zoom + renderização (não espremidos numa só linha).
-    auto* workspaceToolbarView = new QHBoxLayout;
-    workspaceToolbarView->setContentsMargins(0, 0, 0, 0);
-    workspaceToolbarView->addStretch();
     auto* zoomOutButton = new QPushButton("−");
     zoomOutButton->setObjectName("zoomButton");
     zoomOutButton->setAccessibleName(TR("Zoom out"));
-    zoomOutButton->setToolTip(
-        TR("Zoom out result (Ctrl + mouse wheel)"));
+    zoomOutButton->setToolTip(TR("Zoom out result (Ctrl + mouse wheel)"));
     auto* zoomInButton = new QPushButton("+");
     zoomInButton->setObjectName("zoomButton");
     zoomInButton->setAccessibleName(TR("Zoom in"));
-    zoomInButton->setToolTip(
-        TR("Zoom in result (Ctrl + mouse wheel)"));
+    zoomInButton->setToolTip(TR("Zoom in result (Ctrl + mouse wheel)"));
+    zoomLabel_->setObjectName("zoomLabel");
     auto* fitButton = new QPushButton(TR("Fit"));
     fitButton->setObjectName("fitButton");
-    fitButton->setToolTip(
-        TR("Fit result to the workspace (Ctrl+0)"));
-    zoomLabel_->setObjectName("zoomLabel");
-    workspaceToolbarView->addSpacing(4);
-    workspaceToolbarView->addWidget(zoomOutButton);
-    workspaceToolbarView->addWidget(zoomLabel_);
-    workspaceToolbarView->addWidget(zoomInButton);
-    workspaceToolbarView->addWidget(fitButton);
-    // 1:1 zoom real (pixels nativos), independente do fit.
+    fitButton->setIcon(UIIcons::get(UIIcons::Name::Fit));
+    fitButton->setToolTip(TR("Fit result to the workspace (Ctrl+0)"));
     auto* actualSizeButton = new QPushButton(TR("1:1"));
     actualSizeButton->setObjectName("actualSizeButton");
     actualSizeButton->setToolTip(TR("Zoom actual pixels (Ctrl+1)"));
     actualSizeButton->setAccessibleName(TR("Zoom actual pixels (1:1)"));
-    workspaceToolbarView->addWidget(actualSizeButton);
-    // Render quality + pixel grid.
-    auto* pixelatedButton = new QPushButton(TR("Pixelated"));
-    pixelatedButton->setObjectName("pixelatedButton");
-    pixelatedButton->setCheckable(true);
-    pixelatedButton->setToolTip(TR("Pixelated (no smoothing) vs smooth scaling"));
-    pixelatedButton->setAccessibleName(TR("Pixelated rendering"));
-    workspaceToolbarView->addWidget(pixelatedButton);
-    auto* pixelGridButton = new QPushButton(TR("Grid"));
-    pixelGridButton->setObjectName("pixelGridButton");
-    pixelGridButton->setCheckable(true);
-    pixelGridButton->setToolTip(TR("Pixel grid at high zoom"));
-    pixelGridButton->setAccessibleName(TR("Pixel grid"));
-    workspaceToolbarView->addWidget(pixelGridButton);
-    workspaceLayout->addLayout(workspaceToolbar);
-    workspaceLayout->addLayout(workspaceToolbarView);
+    workspaceToolbar->addWidget(zoomOutButton);
+    workspaceToolbar->addWidget(zoomLabel_);
+    workspaceToolbar->addWidget(zoomInButton);
+    workspaceToolbar->addWidget(fitButton);
+    workspaceToolbar->addWidget(actualSizeButton);
+
+    auto* viewOptionsButton = new QPushButton(TR("View"));
+    viewOptionsButton->setObjectName("viewOptionsButton");
+    viewOptionsButton->setIcon(UIIcons::get(UIIcons::Name::More));
+    viewOptionsButton->setToolTip(TR("Rendering and pixel grid options"));
+    auto* viewMenu = new QMenu(viewOptionsButton);
+    auto* pixelatedAction = new QAction(TR("Pixelated"), viewMenu);
+    pixelatedAction->setObjectName("pixelatedAction");
+    pixelatedAction->setCheckable(true);
+    pixelatedAction->setToolTip(
+        TR("Pixelated (no smoothing) vs smooth scaling"));
+    auto* pixelGridAction = new QAction(TR("Grid"), viewMenu);
+    pixelGridAction->setObjectName("pixelGridAction");
+    pixelGridAction->setCheckable(true);
+    pixelGridAction->setToolTip(TR("Pixel grid at high zoom"));
+    viewMenu->addAction(pixelatedAction);
+    viewMenu->addAction(pixelGridAction);
+    viewOptionsButton->setMenu(viewMenu);
+    workspaceToolbar->addWidget(viewOptionsButton);
+    workspaceLayout->addWidget(workspaceToolbarFrame);
     workspaceLayout->addWidget(workspaceStack_, 1);
 
     auto* editorFooter = new QFrame;
@@ -2249,6 +2270,7 @@ QWidget* MainWindow::createWorkspace()
     editorFooterLayout->addWidget(statusMessageLabel_, 1);
     editorFooterLayout->addStretch(1);
     btnCopy_->setObjectName("copyButton");
+    btnCopy_->setIcon(UIIcons::get(UIIcons::Name::Copy));
     btnCopy_->setToolTip(
         TR("Copy result to clipboard (Ctrl+C or Ctrl+Shift+C)"));
     btnCopy_->setText(TR("Copy"));
@@ -2259,6 +2281,7 @@ QWidget* MainWindow::createWorkspace()
     btnCopyTransparent_->setText(TR("Copy transparent PNG"));
     editorFooterLayout->addWidget(btnCopyTransparent_);
     btnSave_->setObjectName("saveButton");
+    btnSave_->setIcon(UIIcons::get(UIIcons::Name::Save));
     editorFooterLayout->addWidget(btnSave_);
     workspaceLayout->addWidget(editorFooter);
 
@@ -2280,10 +2303,10 @@ QWidget* MainWindow::createWorkspace()
     connect(actualSizeButton, &QPushButton::clicked, this, [this]() {
         preview_->setPreviewZoomActualSize();
     });
-    connect(pixelatedButton, &QPushButton::toggled, this, [this](bool on) {
+    connect(pixelatedAction, &QAction::toggled, this, [this](bool on) {
         maskEditCanvas_->setSmoothScaling(!on);
     });
-    connect(pixelGridButton, &QPushButton::toggled, this, [this](bool on) {
+    connect(pixelGridAction, &QAction::toggled, this, [this](bool on) {
         maskEditCanvas_->setPixelGrid(on);
     });
 

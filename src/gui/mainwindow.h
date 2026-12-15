@@ -117,6 +117,8 @@ private:
     // Sincroniza fundo renderizado no canvas com o combo Fundo ao salvar.
     void updateCanvasOutputBackground();
     void setUiBusy(bool busy);
+    // Salvar/Copiar so ficam ativos quando existe um resultado real.
+    void updateExportActions();
     // Realça (ou não) o cartão de arrastar e soltar durante um drag.
     void setDropZoneActive(bool active);
     // Fecha a janela depois de a inferencia/lote em curso terminar.

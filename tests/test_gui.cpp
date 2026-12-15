@@ -11,6 +11,8 @@
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QFrame>
+#include <QHBoxLayout>
+#include <QAction>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
@@ -133,6 +135,51 @@ int main(int argc, char* argv[])
     CHECK(stack && stack->currentIndex() == 0,
           "sem imagem, o estado vazio e mostrado");
     CHECK(dropZone != nullptr, "cartao de arrastar/soltar existe");
+    auto* initialSave = window.findChild<QPushButton*>("saveButton");
+    auto* initialCopy = window.findChild<QPushButton*>("copyButton");
+    CHECK(initialSave && !initialSave->isEnabled()
+              && initialCopy && !initialCopy->isEnabled(),
+          "sem imagem, Salvar e Copiar ficam desativados");
+    auto* emptyOpen = window.findChild<QPushButton*>("dropZonePickBtn");
+    auto* emptyPaste = window.findChild<QPushButton*>("dropZonePasteBtn");
+    auto* emptyModels = window.findChild<QPushButton*>("dropZoneModelsBtn");
+    CHECK(emptyOpen && emptyOpen->isVisible() && !emptyOpen->isFlat(),
+          "estado vazio: Abrir e a acao principal");
+    CHECK(emptyPaste && emptyPaste->isVisible() && !emptyPaste->isFlat(),
+          "estado vazio: Colar e uma acao secundaria");
+    CHECK(emptyModels && emptyModels->isFlat(),
+          "estado vazio: Gerir modelos tem hierarquia terciaria");
+
+    const auto toolbars = window.findChildren<QHBoxLayout*>(
+        "workspacePrimaryToolbar");
+    CHECK(toolbars.size() == 1, "Editor tem exatamente uma toolbar principal");
+    QHBoxLayout* primaryToolbar = toolbars.isEmpty() ? nullptr : toolbars.first();
+    QWidget* toolbarParent = primaryToolbar
+        ? primaryToolbar->parentWidget() : nullptr;
+    auto* compareToolbar = window.findChild<QPushButton*>("viewModeActive");
+    auto* inspectorToolbar =
+        window.findChild<QPushButton*>("inspectorToggleButton");
+    auto* fitToolbar = window.findChild<QPushButton*>("fitButton");
+    auto* actualToolbar = window.findChild<QPushButton*>("actualSizeButton");
+    CHECK(toolbarParent && compareToolbar && inspectorToolbar && fitToolbar
+              && actualToolbar
+              && toolbarParent->isAncestorOf(compareToolbar)
+              && toolbarParent->isAncestorOf(inspectorToolbar)
+              && toolbarParent->isAncestorOf(fitToolbar)
+              && toolbarParent->isAncestorOf(actualToolbar),
+          "Comparar, Inspector e zoom pertencem a mesma toolbar");
+    auto* viewOptions = window.findChild<QPushButton*>("viewOptionsButton");
+    CHECK(viewOptions && viewOptions->menu(),
+          "opcoes secundarias de visualizacao tem menu");
+    if (viewOptions && viewOptions->menu()) {
+        auto* pixelated = viewOptions->menu()->findChild<QAction*>(
+            "pixelatedAction");
+        auto* grid = viewOptions->menu()->findChild<QAction*>(
+            "pixelGridAction");
+        CHECK(pixelated && pixelated->isCheckable()
+                  && grid && grid->isCheckable(),
+              "Pixelado e Grelha sao acoes marcaveis no menu");
+    }
     CHECK(window.windowTitle().startsWith("Aletheia"),
           "titulo da janela contem Aletheia");
     // Menu Ficheiro com Abrir recente existe.
@@ -259,6 +306,9 @@ int main(int argc, char* argv[])
     }
     CHECK(stack && stack->currentIndex() == 1,
           "abrir imagem troca o estado vazio pela area de edicao");
+    CHECK(initialSave && !initialSave->isEnabled()
+              && initialCopy && !initialCopy->isEnabled(),
+          "abrir imagem sem resultado nao ativa Salvar nem Copiar");
     auto* status = window.findChild<QLabel*>("imageStatusLabel");
     CHECK(status && status->text().contains("160")
               && status->text().contains("100"),

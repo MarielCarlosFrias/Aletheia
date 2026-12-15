@@ -1,5 +1,6 @@
 #include "emptystatecard.h"
 #include "i18n.h"
+#include "uiicons.h"
 
 #include <QHBoxLayout>
 #include <QIcon>
@@ -41,7 +42,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
     titleFont.setWeight(QFont::Bold);
     titleLabel->setFont(titleFont);
 
-    auto* subLabel = new QLabel(TR("Supported formats: PNG, JPG, WebP, BMP, TIFF\nor use the quick buttons below"));
+    auto* subLabel = new QLabel(TR("PNG, JPG, WebP, BMP or TIFF • 100% local and private"));
     subLabel->setObjectName(QStringLiteral("dropZoneSubtitle"));
     subLabel->setAlignment(Qt::AlignCenter);
     subLabel->setWordWrap(true);
@@ -55,6 +56,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
 
     auto* btnPick = new QPushButton(TR("Open image (Ctrl+O)"));
     btnPick->setObjectName(QStringLiteral("dropZonePickBtn"));
+    btnPick->setIcon(UIIcons::get(UIIcons::Name::Open));
     btnPick->setCursor(Qt::PointingHandCursor);
     connect(btnPick, &QPushButton::clicked, this, &EmptyStateCard::openRequested);
 
@@ -65,6 +67,7 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
 
     auto* btnModels = new QPushButton(TR("Manage models"));
     btnModels->setObjectName(QStringLiteral("dropZoneModelsBtn"));
+    btnModels->setFlat(true);
     btnModels->setCursor(Qt::PointingHandCursor);
     btnModels->setToolTip(TR("Download or verify an ONNX model"));
     connect(btnModels, &QPushButton::clicked,
@@ -72,11 +75,11 @@ EmptyStateCard::EmptyStateCard(QWidget* parent)
 
     btnRow->addWidget(btnPick);
     btnRow->addWidget(btnPaste);
-    btnRow->addWidget(btnModels);
 
     cardLayout->addWidget(iconLabel);
     cardLayout->addWidget(titleLabel);
     cardLayout->addWidget(subLabel);
     cardLayout->addSpacing(6);
     cardLayout->addLayout(btnRow);
+    cardLayout->addWidget(btnModels, 0, Qt::AlignCenter);
 }
