@@ -3,6 +3,8 @@
 #include "i18n.h"
 #include <QApplication>
 #include <QPalette>
+#include <QResizeEvent>
+#include <QScrollBar>
 
 namespace {
 
@@ -25,6 +27,7 @@ HelpWidget::HelpWidget(QWidget* parent)
     setObjectName("helpView");
     setFrameShape(QFrame::NoFrame);
 
+    narrowLayout_ = width() < kNarrowThreshold;
     // Acompanha o tema escuro/claro em tempo real.
     rebuildHtml();
 }
@@ -39,6 +42,17 @@ bool HelpWidget::event(QEvent* event)
         rebuildHtml();
     }
     return QTextBrowser::event(event);
+}
+
+void HelpWidget::resizeEvent(QResizeEvent* event)
+{
+    QTextBrowser::resizeEvent(event);
+    // Reconstruir so ao cruzar o limiar de 720px, nao em cada pixel.
+    const bool narrow = width() < kNarrowThreshold;
+    if (narrow != narrowLayout_) {
+        narrowLayout_ = narrow;
+        rebuildHtml();
+    }
 }
 
 void HelpWidget::rebuildHtml()
@@ -75,14 +89,36 @@ void HelpWidget::rebuildHtml()
     const QString chipText = dark ? QString("#6bdc99") : QString("#1b6b35");
     const QString greenDark = chipText;
 
+    // Abaixo de 720px tudo passa a uma coluna: sem larguras fixas por
+    // celula e uma celula por linha.
+    const bool narrow = narrowLayout_;
+    const QString col2 = narrow ? QString() : QStringLiteral(" width=\"50%\"");
+    const QString col3 = narrow ? QString() : QStringLiteral(" width=\"33%\"");
+    // Une duas celulas numa linha (largo) ou em duas linhas (estreito).
+    const auto join2 = [&](const QString& a, const QString& b) {
+        return narrow ? QStringLiteral("<tr>%1</tr><tr>%2</tr>").arg(a, b)
+                      : QStringLiteral("<tr>%1%2</tr>").arg(a, b);
+    };
+    const auto join3 = [&](const QString& a, const QString& b, const QString& c) {
+        return narrow
+            ? QStringLiteral("<tr>%1</tr><tr>%2</tr><tr>%3</tr>").arg(a, b, c)
+            : QStringLiteral("<tr>%1%2%3</tr>").arg(a, b, c);
+    };
+    // Ancora local + cabecalho de seccao.
+    const auto sectionHead = [&](const QString& id, const QString& emoji,
+                                 const QString& title) {
+        return QStringLiteral("<h3 id=\"%1\"><a name=\"%1\"></a>%2 %3</h3>")
+            .arg(id, emoji, title);
+    };
+
     auto cardCell = [&](const QString& emoji, const QString& num,
                         const QString& title, const QString& desc) {
         return QString(
-                   "<td width=\"50%\" bgcolor=\"%1\" style=\"border-radius:6px; padding:12px;\">"
-                   "<span style=\"font-size:22px\">%2</span> "
-                   "<b>%3 %4</b><br>"
-                   "<span style=\"color:%5\">%6</span></td>")
-            .arg(card, emoji, num, title, muted, desc);
+                   "<td%1 bgcolor=\"%2\" style=\"border-radius:6px; padding:12px;\">"
+                   "<span style=\"font-size:22px\">%3</span> "
+                   "<b>%4 %5</b><br>"
+                   "<span style=\"color:%6\">%7</span></td>")
+            .arg(col2, card, emoji, num, title, muted, desc);
     };
 
     auto shortcutRow = [&](const QString& k1, const QString& a1,
@@ -116,87 +152,107 @@ void HelpWidget::rebuildHtml()
         .arg(version, green, onGreen,
              TR("100% Local and Private — your images are processed on your computer and never uploaded. Ideal for personal photos, documents and sprites."));
 
+    // ===== Indice local (ancoras) =====
+    {
+        const QPair<QString, QString> index[] = {
+            { QStringLiteral("quick-start"), TR("Quick start") },
+            { QStringLiteral("removal-modes"), TR("Removal modes") },
+            { QStringLiteral("refine-export"), TR("Refine & export") },
+            { QStringLiteral("batch-models"), TR("Batch & models") },
+            { QStringLiteral("shortcuts"), TR("Shortcuts") },
+            { QStringLiteral("formats"), TR("Formats") },
+            { QStringLiteral("faq"), TR("FAQ") },
+        };
+        QString links;
+        for (const auto& entry : index)
+            links += QStringLiteral("<a href=\"#%1\" style=\"color:%2;\">%3</a> · ")
+                         .arg(entry.first, greenDark, entry.second);
+        html += QStringLiteral("<p style=\"color:%1\"><b>%2</b> %3</p><br>")
+                    .arg(muted, TR("On this page:"), links);
+    }
+
     // ===== 4 passos =====
-    html += QString("<h3>\U0001F680 %1</h3>").arg(TR("Quick 4-Step Workflow"));
+    html += sectionHead(QStringLiteral("quick-start"),
+                        QStringLiteral("\U0001F680"),
+                        TR("Quick 4-Step Workflow"));
     html += QString(
         "<table width=\"100%\" cellpadding=\"10\" cellspacing=\"8\">"
-        "<tr>%1%2</tr>"
-        "<tr>%3%4</tr>"
+        "%1%2"
         "</table><br>")
         .arg(
-            cardCell("\U0001F5BC", "1.",
-                     TR("Open or Paste"),
-                     TR("Drag an image, press <b>Ctrl+O</b> or paste with <b>Ctrl+V</b>.")),
-            cardCell("\u2699", "2.",
-                     TR("Choose the Mode"),
-                     TR("<b>AI</b> for photos; <b>Color (Chroma Key)</b> for Pixel Art. Press <b>Ctrl+D</b> to run.")),
-            cardCell("\u2702", "3.",
-                     TR("Touch Up & Effects"),
-                     TR("Brush (Restore/Erase), Auto-Crop, Sticker, Shadow. <b>Ctrl+Z</b> undoes.")),
-            cardCell("\U0001F4BE", "4.",
-                     TR("Save or Drag-Out"),
-                     TR("<b>Ctrl+S</b> saves, <b>Ctrl+C</b> copies, or drag the result to another app.")));
+            join2(
+                cardCell("\U0001F5BC", "1.",
+                         TR("Open or Paste"),
+                         TR("Drag an image, press <b>Ctrl+O</b> or paste with <b>Ctrl+V</b>.")),
+                cardCell("\u2699", "2.",
+                         TR("Choose the Mode"),
+                         TR("<b>AI</b> for photos; <b>Color (Chroma Key)</b> for Pixel Art. Press <b>Ctrl+D</b> to run."))),
+            join2(
+                cardCell("\u2702", "3.",
+                         TR("Touch Up & Effects"),
+                         TR("Brush (Restore/Erase), Auto-Crop, Sticker, Shadow. <b>Ctrl+Z</b> undoes.")),
+                cardCell("\U0001F4BE", "4.",
+                         TR("Save or Drag-Out"),
+                         TR("<b>Ctrl+S</b> saves, <b>Ctrl+C</b> copies, or drag the result to another app."))));
 
     // ===== IA vs Chroma Key =====
-    html += QString("<h3>\U0001F4A1 %1</h3>").arg(TR("Which Removal Mode to Choose?"));
-    html += QString(
-        "<table width=\"100%\" cellpadding=\"12\" cellspacing=\"8\">"
-        "<tr>"
-        "<td width=\"50%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F9E0 %2</b><br>"
-        "<span style=\"color:%3\">%4</span>"
-        "</td>"
-        "<td width=\"50%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F3A8 %5</b><br>"
-        "<span style=\"color:%3\">%6</span>"
-        "</td>"
-        "</tr>"
-        "</table><br>")
-        .arg(card)
-        .arg(TR("AI Mode (Neural Network)"))
-        .arg(muted)
-        .arg(TR("For real photos, products, people and pets. Analyzes complex shapes and hair. Extra models (BRIA RMBG, BiRefNet, ISNet) in the <b>Models</b> tab. GPU via CUDA/DirectML when available."))
-        .arg(TR("Color Mode / Chroma Key (Pixel Art)"))
-        .arg(TR("For <b>Pixel Art</b>, sprites (magenta #FF00FF background), flat-color logos. Auto-detects corner color (<b>Detect background</b>), 100% crisp edges, instant execution."));
+    html += sectionHead(QStringLiteral("removal-modes"),
+                        QStringLiteral("\U0001F4A1"),
+                        TR("Which Removal Mode to Choose?"));
+    {
+        const auto modeCell = [&](const QString& emoji, const QString& title,
+                                  const QString& desc) {
+            return QString(
+                       "<td%1 bgcolor=\"%2\" style=\"border-radius:6px;\">"
+                       "<b>%3 %4</b><br>"
+                       "<span style=\"color:%5\">%6</span>"
+                       "</td>")
+                .arg(col2, card, emoji, title, muted, desc);
+        };
+        html += QString(
+            "<table width=\"100%\" cellpadding=\"12\" cellspacing=\"8\">%1</table><br>")
+            .arg(join2(
+                modeCell("\U0001F9E0", TR("AI Mode (Neural Network)"),
+                         TR("For real photos, products, people and pets. Analyzes complex shapes and hair. Extra models (BRIA RMBG, BiRefNet, ISNet) in the <b>Models</b> tab. GPU via CUDA/DirectML when available.")),
+                modeCell("\U0001F3A8", TR("Color Mode / Chroma Key (Pixel Art)"),
+                         TR("For <b>Pixel Art</b>, sprites (magenta #FF00FF background), flat-color logos. Auto-detects corner color (<b>Detect background</b>), 100% crisp edges, instant execution."))));
+    }
 
     // ===== Recursos especiais =====
-    html += QString("<h3>\u2728 %1</h3>").arg(TR("Tools & Features"));
-    html += QString(
-        "<table width=\"100%\" cellpadding=\"12\" cellspacing=\"8\">"
-        "<tr>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\u2702 %2</b><br><span style=\"color:%3\">%4</span></td>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F4CF %5</b><br><span style=\"color:%3\">%6</span></td>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F504 %7</b><br><span style=\"color:%3\">%8</span></td>"
-        "</tr>"
-        "<tr>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F3A8 %9</b><br><span style=\"color:%3\">%10</span></td>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F31B %11</b><br><span style=\"color:%3\">%12</span></td>"
-        "<td width=\"33%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
-        "<b>\U0001F9ED %13</b><br><span style=\"color:%3\">%14</span></td>"
-        "</tr>"
-        "</table><br>")
-        .arg(card)
-        .arg(TR("Auto-Crop"))
-        .arg(muted)
-        .arg(TR("Crops empty transparent margins around the subject."))
-        .arg(TR("Drag Result"))
-        .arg(TR("Drag the PNG straight into Photoshop, Discord or folders."))
-        .arg(TR("Compare Mode"))
-        .arg(TR("Interactive before/after slider in real time."))
-        .arg(TR("Sticker / Shadow"))
-        .arg(TR("Adjustable sticker outline and drop shadow."))
-        .arg(TR("Light/Dark Theme"))
-        .arg(TR("Toggle in the header; preference is saved."))
-        .arg(TR("View Mask"))
-        .arg(TR("<b>Ctrl+M</b> shows only the alpha mask channel."));
+    html += sectionHead(QStringLiteral("refine-export"),
+                        QStringLiteral("\u2728"),
+                        TR("Tools & Features"));
+    {
+        const auto toolCell = [&](const QString& emoji, const QString& title,
+                                  const QString& desc) {
+            return QString(
+                       "<td%1 bgcolor=\"%2\" style=\"border-radius:6px;\">"
+                       "<b>%3 %4</b><br><span style=\"color:%5\">%6</span></td>")
+                .arg(col3, card, emoji, title, muted, desc);
+        };
+        html += QString(
+            "<table width=\"100%\" cellpadding=\"12\" cellspacing=\"8\">%1%2</table><br>")
+            .arg(
+                join3(
+                    toolCell("\u2702", TR("Auto-Crop"),
+                             TR("Crops empty transparent margins around the subject.")),
+                    toolCell("\U0001F4CF", TR("Drag Result"),
+                             TR("Drag the PNG straight into Photoshop, Discord or folders.")),
+                    toolCell("\U0001F504", TR("Compare Mode"),
+                             TR("Interactive before/after slider in real time."))),
+                join3(
+                    toolCell("\U0001F3A8", TR("Sticker / Shadow"),
+                             TR("Adjustable sticker outline and drop shadow.")),
+                    toolCell("\U0001F31B", TR("Light/Dark Theme"),
+                             TR("Toggle in the header; preference is saved.")),
+                    toolCell("\U0001F9ED", TR("View Mask"),
+                             TR("<b>Ctrl+M</b> shows only the alpha mask channel."))));
+    }
 
     // ===== Atalhos completos =====
-    html += QString("<h3>\u2328 %1</h3>").arg(TR("Keyboard Shortcuts (complete)"));
+    html += sectionHead(QStringLiteral("shortcuts"),
+                        QStringLiteral("\u2328"),
+                        TR("Keyboard Shortcuts (complete)"));
     html += QString("<table cellpadding=\"5\" cellspacing=\"4\">%1</table><br>")
         .arg(
             shortcutRow("Ctrl+O", TR("open image"),
@@ -219,7 +275,9 @@ void HelpWidget::rebuildHtml()
                         "Ctrl+Q", TR("quit")));
 
     // ===== Formatos suportados =====
-    html += QString("<h3>\U0001F4C4 %1</h3>").arg(TR("Image Formats"));
+    html += sectionHead(QStringLiteral("formats"),
+                        QStringLiteral("\U0001F4C4"),
+                        TR("Image Formats"));
     html += QString(
         "<table width=\"100%\" cellpadding=\"10\" cellspacing=\"0\">"
         "<tr><td bgcolor=\"%1\" style=\"border-radius:6px;\">"
@@ -235,7 +293,9 @@ void HelpWidget::rebuildHtml()
              TR("Extra (with plugin)"));
 
     // ===== CLI =====
-    html += QString("<h3>\U0001F4E6 %1</h3>").arg(TR("Batch Processing & CLI"));
+    html += sectionHead(QStringLiteral("batch-models"),
+                        QStringLiteral("\U0001F4E6"),
+                        TR("Batch Processing & CLI"));
     html += QString(
         "<table width=\"100%\" cellpadding=\"12\" cellspacing=\"8\">"
         "<tr><td width=\"100%\" bgcolor=\"%1\" style=\"border-radius:6px;\">"
@@ -250,7 +310,9 @@ void HelpWidget::rebuildHtml()
              TR("Tip: use -j N to process N images in parallel."));
 
     // ===== FAQ =====
-    html += QString("<h3>\u2753 %1</h3>").arg(TR("FAQ"));
+    html += sectionHead(QStringLiteral("faq"),
+                        QStringLiteral("\u2753"),
+                        TR("FAQ"));
     html += QString("<table width=\"100%\" cellpadding=\"10\" cellspacing=\"0\">"
                     "<tr><td bgcolor=\"%1\" style=\"border-radius:6px;\">%2</td></tr></table><br>")
         .arg(card,
@@ -290,5 +352,8 @@ void HelpWidget::rebuildHtml()
         .arg(profile)
         .arg(TR("U²-Net / IS-Net / BiRefNet models · ONNX files by "));
 
+    // Preserva a posicao de scroll ao reconstruir (tema/resize).
+    const int scrollPos = verticalScrollBar()->value();
     setHtml(html);
+    verticalScrollBar()->setValue(scrollPos);
 }

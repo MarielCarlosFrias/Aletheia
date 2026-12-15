@@ -32,12 +32,14 @@
 #include <QStackedWidget>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QTextBrowser>
 #include <QTimer>
 #include <QWidget>
 #include <cstdio>
 
 #include "mainwindow.h"
 #include "maskeditcanvas.h"
+#include "helpwidget.h"
 
 static int failures = 0;
 
@@ -808,6 +810,65 @@ int main(int argc, char* argv[])
             CHECK(qAlpha(canvas->getEditedImage().pixel(tx, ty)) == 255,
                   "caso14: Desfazer restaura apos Apagar");
         }
+    }
+
+    // ---- 14b. Ajuda navegavel (ancoras locais) e responsiva (<720px) ----
+    {
+        auto* help = window.findChild<QTextBrowser*>("helpView");
+        CHECK(help != nullptr, "aba Ajuda tem helpView");
+        if (help) {
+            const QString html = help->toHtml();
+            const QString repo =
+                QStringLiteral("https://github.com/MarielCarlosFrias/aletheia");
+            CHECK(html.contains(repo) && html.contains(repo + "/issues")
+                      && html.contains(repo + "/releases"),
+                  "ajuda preserva URLs do repositorio/issues/releases");
+#ifdef ALETHEIA_VERSION
+            CHECK(html.contains(
+                      QStringLiteral("Aletheia %1").arg(QLatin1String(ALETHEIA_VERSION))),
+                  "ajuda mostra a versao atual (ALETHEIA_VERSION)");
+#endif
+            const char* anchors[] = {"quick-start", "removal-modes", "refine-export",
+                                     "batch-models", "shortcuts", "formats", "faq"};
+            for (const char* anchor : anchors) {
+                const QString a = QString::fromLatin1(anchor);
+                CHECK(html.contains(QStringLiteral("href=\"#%1\"").arg(a))
+                          && (html.contains(QStringLiteral("name=\"%1\"").arg(a))
+                              || html.contains(QStringLiteral("id=\"%1\"").arg(a))),
+                      QString::fromLatin1("ajuda tem ancora local '%1' com link no indice").arg(a).toUtf8().constData());
+            }
+            const char* shortcuts[] = {"Ctrl+O", "Ctrl+D", "Ctrl+S", "Ctrl+C",
+                                       "Ctrl+Z", "Ctrl+M", "F1", "Ctrl+Q"};
+            for (const char* sc : shortcuts)
+                CHECK(html.contains(QLatin1String(sc)),
+                      QString::fromLatin1("ajuda lista o atalho %1").arg(sc).toUtf8().constData());
+        }
+
+        // Responsividade num widget isolado (o layout da janela nao deixa
+        // controlar a largura do helpView diretamente).
+        HelpWidget standalone;
+        standalone.resize(1000, 600);
+        standalone.show();
+        spin();
+        const QString wideHtml = standalone.toHtml();
+        CHECK(wideHtml.contains("width=\"33%\""),
+              "layout largo (>720px) mostra recursos em varias colunas");
+        standalone.resize(600, 600);
+        spin();
+        const QString narrowHtml = standalone.toHtml();
+        CHECK(!narrowHtml.contains("width=\"33%\"")
+                  && !narrowHtml.contains("width=\"50%\""),
+              "layout estreito (<720px) passa a uma coluna");
+        const char* shortcuts[] = {"Ctrl+O", "Ctrl+D", "Ctrl+S", "Ctrl+C",
+                                   "Ctrl+Z", "Ctrl+M", "F1", "Ctrl+Q"};
+        for (const char* sc : shortcuts)
+            CHECK(narrowHtml.contains(QLatin1String(sc)),
+                  QString::fromLatin1("atalho %1 continua presente em estreito").arg(sc).toUtf8().constData());
+        standalone.resize(1000, 600);
+        spin();
+        CHECK(standalone.toHtml().contains("width=\"33%\""),
+              "voltar acima de 720px repoe o layout em colunas");
+        standalone.close();
     }
 
     // ---- 15. Trocar de tema em runtime (incl. Sistema) sem fantasmas ----
