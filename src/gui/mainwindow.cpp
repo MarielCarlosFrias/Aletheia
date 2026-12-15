@@ -6,6 +6,8 @@
 #include "batchtabcontroller.h"
 #include "updatechecker.h"
 #include "optionspanel.h"
+#include "preferencesdialog.h"
+#include "uiicons.h"
 #include "emptystatecard.h"
 #include "exportformat.h"
 #include "recentfiles.h"
@@ -2041,15 +2043,15 @@ QWidget* MainWindow::createHeaderBar()
     // Nomes de idioma sempre na propria lingua (pratica padrao). Um
     // idioma externo so aparece quando existe um dicionario embutido ou
     // instalado; PT/EN estao sempre disponiveis.
-    langCombo_->addItem("\U0001F310 " + I18n::nativeName(I18n::Lang::PtBr), "pt");
-    langCombo_->addItem("\U0001F310 " + I18n::nativeName(I18n::Lang::En), "en");
+    langCombo_->addItem(I18n::nativeName(I18n::Lang::PtBr), "pt");
+    langCombo_->addItem(I18n::nativeName(I18n::Lang::En), "en");
     const I18n::Lang kExtraLanguages[] = {
         I18n::Lang::Es, I18n::Lang::Fr, I18n::Lang::De, I18n::Lang::It,
     };
     for (const I18n::Lang extra : kExtraLanguages) {
         if (I18n::dictionaryAvailable(extra)) {
             langCombo_->addItem(
-                "\U0001F310 " + I18n::nativeName(extra), I18n::code(extra));
+                I18n::nativeName(extra), I18n::code(extra));
         }
     }
     langCombo_->setToolTip(
@@ -2057,18 +2059,19 @@ QWidget* MainWindow::createHeaderBar()
     const int activeLanguage = langCombo_->findData(
         I18n::code(I18n::lang()));
     langCombo_->setCurrentIndex(activeLanguage >= 0 ? activeLanguage : 0);
-    headerLayout->addWidget(langCombo_);
     themeModeCombo_->setObjectName("themeModeCombo");
     themeModeCombo_->setAccessibleName(TR("Theme"));
-    themeModeCombo_->addItem(TR("Dark theme"), "dark");
-    themeModeCombo_->addItem(TR("Light theme"), "light");
     themeModeCombo_->addItem(TR("System theme"), "system");
+    themeModeCombo_->addItem(TR("Light theme"), "light");
+    themeModeCombo_->addItem(TR("Dark theme"), "dark");
+    themeModeCombo_->addItem(TR("Midnight theme"), "midnight");
+    themeModeCombo_->addItem(TR("Ocean theme"), "ocean");
+    themeModeCombo_->addItem(TR("Sand theme"), "sand");
+    themeModeCombo_->addItem(TR("High contrast theme"), "contrast");
     themeModeCombo_->setToolTip(TR("Application color theme"));
     const int themeIndex = themeModeCombo_->findData(
-        AppTheme::currentMode() == AppTheme::ThemeMode::Dark ? "dark" :
-        AppTheme::currentMode() == AppTheme::ThemeMode::Light ? "light" : "system");
+        AppTheme::themeId(AppTheme::currentMode()));
     themeModeCombo_->setCurrentIndex(themeIndex >= 0 ? themeIndex : 0);
-    headerLayout->addWidget(themeModeCombo_);
     providerCombo_->setObjectName("providerCombo");
     providerCombo_->setAccessibleName(TR("Execution provider"));
     providerCombo_->addItem(TR("Provider: Auto"), "auto");
@@ -2082,8 +2085,14 @@ QWidget* MainWindow::createHeaderBar()
         "aletheia", "aletheia").value("runtime/provider", "auto").toString();
     const int providerIndex = providerCombo_->findData(configuredProvider);
     providerCombo_->setCurrentIndex(providerIndex >= 0 ? providerIndex : 0);
-    headerLayout->addWidget(providerCombo_);
+
+    auto* btnPreferences = new QPushButton(TR("Preferences"));
+    btnPreferences->setObjectName("preferencesButton");
+    btnPreferences->setIcon(UIIcons::get(UIIcons::Name::Settings));
+    btnPreferences->setToolTip(TR("Appearance, language and AI runtime"));
+    headerLayout->addWidget(btnPreferences);
     btnOpen_->setObjectName("openButton");
+    btnOpen_->setIcon(UIIcons::get(UIIcons::Name::Open));
     btnOpen_->setToolTip(TR("Open image (Ctrl+O)"));
     headerLayout->addWidget(btnOpen_);
 
@@ -2094,6 +2103,12 @@ QWidget* MainWindow::createHeaderBar()
         settings.setValue("lang", langCombo_->currentData().toString());
         QMessageBox::information(this, TR("Language"),
             TR("The language will be applied after restarting Aletheia."));
+    });
+
+    preferencesDialog_ = new PreferencesDialog(
+        langCombo_, themeModeCombo_, providerCombo_, this);
+    connect(btnPreferences, &QPushButton::clicked, this, [this]() {
+        if (preferencesDialog_) preferencesDialog_->exec();
     });
 
     return header;
@@ -2400,14 +2415,11 @@ void MainWindow::connectSignals()
     connect(themeModeCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, [this](int index) {
         const auto mode = themeModeCombo_->itemData(index).toString();
-        const AppTheme::ThemeMode selected = mode == "system"
-            ? AppTheme::ThemeMode::System
-            : mode == "light" ? AppTheme::ThemeMode::Light
-                              : AppTheme::ThemeMode::Dark;
-        AppTheme::apply(selected);
+        const AppTheme::ThemeMode selected = AppTheme::themeFromId(mode);
         QSettings settings("aletheia", "aletheia");
         settings.setValue("theme/mode", mode);
-        settings.setValue("theme/dark", selected == AppTheme::ThemeMode::Dark);
+        AppTheme::apply(selected);
+        settings.setValue("theme/dark", AppTheme::effectiveDark());
         AppTheme::applySystemWindowEffects(this);
     });
     connect(providerCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),

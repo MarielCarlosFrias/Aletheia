@@ -42,6 +42,7 @@ class PreviewInspector;
 class InferenceWorker;
 class BatchTabController;
 class UpdateChecker;
+class PreferencesDialog;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -156,6 +157,7 @@ private:
     QComboBox* themeModeCombo_;
     QComboBox* providerCombo_;
     QComboBox* langCombo_;
+    PreferencesDialog* preferencesDialog_ = nullptr;
     QPushButton* btnRemove_;
     QPushButton* btnSave_;
     QPushButton* btnCopy_;

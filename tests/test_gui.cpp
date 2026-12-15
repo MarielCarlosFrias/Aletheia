@@ -7,8 +7,10 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QDialog>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QFrame>
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
@@ -152,7 +154,49 @@ int main(int argc, char* argv[])
         CHECK(hasRecent, "menu Abrir recente existe");
     }
 
-    // ---- 2. Idioma e seletor ----
+    // ---- 2. Cabecalho enxuto e Preferencias ----
+    auto* titleBar = window.findChild<QFrame*>("titleBar");
+    auto* preferencesButton =
+        window.findChild<QPushButton*>("preferencesButton");
+    auto* preferences = window.findChild<QDialog*>("preferencesDialog");
+    CHECK(preferencesButton && preferencesButton->isVisible(),
+          "botao Preferencias esta visivel no cabecalho");
+    CHECK(titleBar && !titleBar->findChild<QComboBox*>("langCombo")
+              && !titleBar->findChild<QComboBox*>("themeModeCombo")
+              && !titleBar->findChild<QComboBox*>("providerCombo"),
+          "idioma, tema e provider saem do cabecalho principal");
+    CHECK(preferences && !preferences->isVisible(),
+          "dialogo de preferencias comeca fechado");
+    if (preferences) {
+        preferences->show();
+        spin();
+        auto* languageField = preferences->findChild<QComboBox*>("langCombo");
+        auto* themeField = preferences->findChild<QComboBox*>("themeModeCombo");
+        auto* providerField = preferences->findChild<QComboBox*>("providerCombo");
+        CHECK(languageField && languageField->isVisible()
+                  && !languageField->accessibleName().isEmpty(),
+              "Preferencias mostra idioma com nome acessivel");
+        CHECK(themeField && themeField->isVisible()
+                  && !themeField->accessibleName().isEmpty(),
+              "Preferencias mostra tema com nome acessivel");
+        CHECK(providerField && providerField->isVisible()
+                  && !providerField->accessibleName().isEmpty(),
+              "Preferencias mostra provider com nome acessivel");
+        if (themeField) {
+            const QStringList expectedThemes = {
+                "system", "light", "dark", "midnight",
+                "ocean", "sand", "contrast"
+            };
+            for (const QString& id : expectedThemes) {
+                CHECK(themeField->findData(id) >= 0,
+                      qPrintable("Preferencias inclui tema " + id));
+            }
+        }
+        preferences->close();
+        spin();
+    }
+
+    // ---- 3. Idioma e seletor ----
     // PT e EN estao sempre presentes; X aparece quando o dicionario X
     // esta embutido (ES/FR/DE/IT conforme existirem em translations/).
     auto* lang = window.findChild<QComboBox*>("langCombo");
@@ -595,8 +639,11 @@ int main(int argc, char* argv[])
         auto* themeCombo = window.findChild<QComboBox*>("themeModeCombo");
         auto* langCombo15 = window.findChild<QComboBox*>("langCombo");
         CHECK(themeCombo != nullptr, "combo de tema existe");
+        if (preferences) preferences->show();
+        spin();
         if (themeCombo) {
-            for (const char* mode : {"system", "light", "dark", "system"}) {
+            for (const char* mode : {"system", "light", "dark", "midnight",
+                                     "ocean", "sand", "contrast", "system"}) {
                 const int idx = themeCombo->findData(QString::fromLatin1(mode));
                 if (idx >= 0) themeCombo->setCurrentIndex(idx);
                 spin();
@@ -610,6 +657,8 @@ int main(int argc, char* argv[])
             if (darkIdx >= 0) themeCombo->setCurrentIndex(darkIdx);
             spin();
         }
+        if (preferences) preferences->close();
+        spin();
     }
 
     // ---- 16. Conta-gotas do modo Cor (clicar na imagem escolhe a cor) ----

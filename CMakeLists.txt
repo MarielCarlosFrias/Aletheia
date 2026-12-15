@@ -243,6 +243,8 @@ add_library(aletheia_gui STATIC
     src/gui/updatechecker.h
     src/gui/optionspanel.cpp
     src/gui/optionspanel.h
+    src/gui/preferencesdialog.cpp
+    src/gui/preferencesdialog.h
     src/core/modelmanager.cpp
     src/core/modelmanager.h)
 target_link_libraries(aletheia_gui PUBLIC

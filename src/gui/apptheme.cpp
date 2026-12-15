@@ -512,6 +512,28 @@ QString stylesheet(ThemeMode mode)
     q += QString("QMenu::item:selected { background: %1; color: %2; }\n")
              .arg(accent, accentTxt);
 
+    // Cabecalho, navegacao principal e Preferencias.
+    q += QString("QPushButton#openButton { font-weight: 600; padding: 8px 14px; }"
+                 "QPushButton#preferencesButton { background: transparent;"
+                 " color: %1; padding: 8px 12px; }"
+                 "QPushButton#preferencesButton:hover { background: %2; }")
+             .arg(text, hover);
+    q += QString("QLabel#preferencesTitle { color: %1; font-size: 20px;"
+                 " font-weight: 700; }"
+                 "QLabel#preferencesSectionTitle { color: %1; font-size: 13px;"
+                 " font-weight: 700; margin-top: 4px; }"
+                 "QLabel#preferencesHint { color: %2; font-size: 12px; }")
+             .arg(text, muted);
+    q += QString("QTabWidget#mainTabs::pane { border: 0; background: %1; }"
+                 "QTabWidget#mainTabs QTabBar::tab { background: transparent;"
+                 " color: %2; border: 1px solid transparent; border-radius: 7px;"
+                 " padding: 9px 16px; margin: 2px 4px 8px 0; }"
+                 "QTabWidget#mainTabs QTabBar::tab:selected { background: %3;"
+                 " color: %4; border-color: %5; font-weight: 600; }"
+                 "QTabWidget#mainTabs QTabBar::tab:hover:!selected"
+                 " { background: %6; color: %4; }")
+             .arg(bg, muted, p.surfaceSubtle.name(), text, border, hover);
+
     // Variantes semanticas partilhadas pelos fluxos (sem cores locais).
     q += QString("QPushButton#secondaryAction { background: transparent;"
                  " border: 1px solid %1; color: %2; }\n")
