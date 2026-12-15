@@ -304,6 +304,21 @@ QString stylesheet(ThemeMode mode)
     q += QString("QLabel#batchPageSubtitle { font-size: 13px; color: %1; }\n").arg(muted);
     q += QString("QPushButton#batchLogToggle { background: transparent; border: 0;"
                  " color: %1; text-align: left; font-size: 12px; font-weight: 500; }\n").arg(muted);
+    q += QString("QLabel#batchCardTitle { font-size: 12px; font-weight: 700;"
+                 " color: %1; letter-spacing: 0.6px; text-transform: uppercase; }\n").arg(muted);
+    q += QString("QLabel#batchReadySummary { color: %1; font-size: 13px; }\n").arg(text);
+    q += QString("QLabel#batchCurrentFile { color: %1; font-size: 12px;"
+                 " font-weight: 600; }\n").arg(text);
+    q += QString("QLabel#batchCounts { color: %1; font-size: 12px; }\n").arg(muted);
+    q += QString("QProgressBar#batchProgress { background: %1; border: 0;"
+                 " border-radius: 4px; text-align: center; color: %2; }\n"
+                 "QProgressBar#batchProgress::chunk { background: %3; border-radius: 4px; }\n")
+              .arg(inputBg, text, accent);
+    q += QString("QPushButton#batchOpenOutput { background: %1; border: 1px solid %2;"
+                 " color: %3; border-radius: 8px; padding: 7px 12px; font-weight: 600; }\n"
+                 "QPushButton#batchOpenOutput:hover { background: %4; border-color: %5; }\n"
+                 "QPushButton#batchOpenOutput:disabled { background: %6; color: %7; border-color: %8; }\n")
+              .arg(inputBg, border, text, hover, accent, bg, muted, border);
     q += QString("QPushButton#collapsibleHeader { background: transparent; border: 0;"
                  " text-align: left; padding: 8px 4px; font-weight: 700; color: %1; font-size: 13px; }\n").arg(text);
     q += QString("QPushButton#collapsibleHeader:hover { color: %1; }\n").arg(accent);

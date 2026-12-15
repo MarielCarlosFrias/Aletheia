@@ -5,6 +5,7 @@
 #include "modelpathresolver.h"
 #include "i18n.h"
 
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
 #include <QFutureWatcher>
@@ -20,6 +21,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrent>
 
@@ -55,6 +57,7 @@ QWidget* BatchTabController::createTab()
     headerBox->addWidget(desc);
     layout->addLayout(headerBox);
 
+    // Cartao 1: origem e destino.
     auto* foldersCard = new QFrame;
     foldersCard->setObjectName("batchCard");
     auto* foldersLayout = new QFormLayout(foldersCard);
@@ -87,6 +90,24 @@ QWidget* BatchTabController::createTab()
 
     layout->addWidget(foldersCard);
 
+    // Cartao 2: "Ready" — preflight sem escrita (BatchPlan::build so
+    // calcula nomes) com contagem, formato e metodo.
+    auto* readyCard = new QFrame;
+    readyCard->setObjectName("batchCard");
+    auto* readyLayout = new QVBoxLayout(readyCard);
+    readyLayout->setContentsMargins(18, 14, 18, 14);
+    readyLayout->setSpacing(6);
+    auto* readyTitle = new QLabel(TR("Ready"));
+    readyTitle->setObjectName("batchCardTitle");
+    readyLayout->addWidget(readyTitle);
+    readySummaryLabel_ = new QLabel(TR("No source folder selected."));
+    readySummaryLabel_->setObjectName("batchReadySummary");
+    readySummaryLabel_->setAccessibleName(TR("Batch ready summary"));
+    readySummaryLabel_->setWordWrap(true);
+    readyLayout->addWidget(readySummaryLabel_);
+    layout->addWidget(readyCard);
+
+    // Cartao 3: correr/resultados — progresso proprio da aba.
     auto* actionCard = new QFrame;
     actionCard->setObjectName("batchCard");
     auto* actionLayout = new QVBoxLayout(actionCard);
@@ -101,37 +122,53 @@ QWidget* BatchTabController::createTab()
     btnProcessBatch_->setMinimumHeight(38);
     actionRow->addWidget(btnProcessBatch_, 0);
     actionRow->addStretch();
+    btnOpenOutput_ = new QPushButton(TR("Open output folder"));
+    btnOpenOutput_->setObjectName("batchOpenOutput");
+    btnOpenOutput_->setAccessibleName(TR("Open output folder"));
+    btnOpenOutput_->setEnabled(false);
+    actionRow->addWidget(btnOpenOutput_);
     actionLayout->addLayout(actionRow);
 
-    summaryLabel_ = new QLabel(
-        TR("No batch processed yet."));
-    summaryLabel_->setObjectName("batchSummary");
-    summaryLabel_->setAccessibleName(TR("Batch summary"));
-    summaryLabel_->setWordWrap(true);
-    actionLayout->addWidget(summaryLabel_);
+    progress_ = new QProgressBar;
+    progress_->setObjectName("batchProgress");
+    progress_->setVisible(false);
+    actionLayout->addWidget(progress_);
+
+    currentFileLabel_ = new QLabel;
+    currentFileLabel_->setObjectName("batchCurrentFile");
+    currentFileLabel_->setWordWrap(true);
+    actionLayout->addWidget(currentFileLabel_);
+
+    countsLabel_ = new QLabel(TR("No batch processed yet."));
+    countsLabel_->setObjectName("batchCounts");
+    countsLabel_->setAccessibleName(TR("Batch summary"));
+    countsLabel_->setWordWrap(true);
+    actionLayout->addWidget(countsLabel_);
 
     layout->addWidget(actionCard);
 
+    // Log so aparece a pedido (e automaticamente no fim do lote).
     auto* logHeaderRow = new QHBoxLayout;
-    auto* btnToggleBatchLog = new QPushButton(TR("Show processing log ▾"));
-    btnToggleBatchLog->setObjectName("batchLogToggle");
-    btnToggleBatchLog->setCheckable(true);
-    btnToggleBatchLog->setAccessibleName(
+    btnToggleLog_ = new QPushButton(TR("Show processing log ▾"));
+    btnToggleLog_->setObjectName("batchLogToggle");
+    btnToggleLog_->setCheckable(true);
+    btnToggleLog_->setAccessibleName(
         TR("Show processing log"));
-    logHeaderRow->addWidget(btnToggleBatchLog);
+    logHeaderRow->addWidget(btnToggleLog_);
     logHeaderRow->addStretch();
     layout->addLayout(logHeaderRow);
 
     if (config_.log) {
         config_.log->setObjectName("logEdit");
+        config_.log->setVisible(false);
         layout->addWidget(config_.log, 1);
     }
 
-    connect(btnToggleBatchLog, &QPushButton::toggled, this,
-            [this, btnToggleBatchLog](bool checked) {
+    connect(btnToggleLog_, &QPushButton::toggled, this,
+            [this](bool checked) {
         if (!config_.log) return;
         config_.log->setVisible(checked);
-        btnToggleBatchLog->setText(checked
+        btnToggleLog_->setText(checked
             ? TR("Hide processing log ▴")
             : TR("Show processing log ▾"));
     });
@@ -141,8 +178,101 @@ QWidget* BatchTabController::createTab()
             this, &BatchTabController::selectOutputFolder);
     connect(btnProcessBatch_, &QPushButton::clicked,
             this, &BatchTabController::processBatch);
+    connect(btnOpenOutput_, &QPushButton::clicked,
+            this, &BatchTabController::openOutputFolder);
+    connect(folderEdit_, &QLineEdit::textChanged,
+            this, &BatchTabController::refreshReadySummary);
+    connect(outputDirEdit_, &QLineEdit::textChanged,
+            this, &BatchTabController::refreshReadySummary);
+
+    refreshReadySummary();
 
     return tab;
+}
+
+void BatchTabController::notifyOptionsChanged()
+{
+    refreshReadySummary();
+}
+
+void BatchTabController::refreshReadySummary()
+{
+    if (!readySummaryLabel_) return;
+    const QString inText =
+        folderEdit_ ? folderEdit_->text().trimmed() : QString();
+    if (inText.isEmpty()) {
+        readySummaryLabel_->setText(TR("No source folder selected."));
+        return;
+    }
+    const QDir inDir(inText);
+    if (!inDir.exists()) {
+        readySummaryLabel_->setText(TR("The source folder does not exist."));
+        return;
+    }
+    const QString outText =
+        outputDirEdit_ ? outputDirEdit_->text().trimmed() : QString();
+    const QString outDir =
+        outText.isEmpty() ? QStringLiteral("./_rembg") : outText;
+    const QString ext = BatchPlan::normalizedExtension(
+        config_.outputExtensionProvider ? config_.outputExtensionProvider()
+                                        : QStringLiteral("png"));
+    // Preflight sem escrita: so conta e calcula nomes de saida.
+    const QList<BatchPlan::Entry> plan =
+        BatchPlan::build(inDir, QDir(outDir), ext);
+    const ProcessingOptions opts =
+        config_.optionsProvider ? config_.optionsProvider()
+                                : ProcessingOptions();
+    QString method;
+    if (opts.useColorRemoval) {
+        method = TR("Color key");
+    } else {
+        QString mp = opts.modelPath;
+        if (mp.isEmpty())
+            mp = ModelPathResolver::resolve(QStringLiteral("u2netp.onnx"));
+        // So o nome do ficheiro, nunca o caminho bruto (comprido).
+        method = TR("AI · %1").arg(QFileInfo(mp).fileName());
+    }
+    readySummaryLabel_->setText(
+        TR("%1 image(s) ready · output: %2 · format: %3 · %4")
+            .arg(plan.size())
+            .arg(QFileInfo(outDir).fileName())
+            .arg(ext.toUpper())
+            .arg(method));
+}
+
+void BatchTabController::updateProgressUi()
+{
+    const int total = batchPlan_.size();
+    if (progress_) {
+        progress_->setRange(0, qMax(total, 1));
+        progress_->setValue(batchIndex_);
+        progress_->setVisible(batchRunning_);
+    }
+    if (currentFileLabel_) {
+        currentFileLabel_->setText(
+            batchRunning_ && batchIndex_ < total
+                ? QFileInfo(batchPlan_[batchIndex_].inputPath).fileName()
+                : QString());
+    }
+    if (countsLabel_) {
+        countsLabel_->setText(
+            TR("%1/%2 done · %3 OK · %4 failed")
+                .arg(batchIndex_)
+                .arg(total)
+                .arg(batchOk_)
+                .arg(batchErrors_));
+    }
+}
+
+void BatchTabController::openOutputFolder()
+{
+    if (batchOutputDir_.isEmpty() || !QDir(batchOutputDir_).exists())
+        return;
+    if (config_.outputFolderOpener) {
+        config_.outputFolderOpener(batchOutputDir_);
+    } else {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(batchOutputDir_));
+    }
 }
 
 void BatchTabController::setBusy(bool busy)
@@ -152,6 +282,11 @@ void BatchTabController::setBusy(bool busy)
     if (btnSelectFolder_) btnSelectFolder_->setEnabled(!busy);
     if (btnSelectOutput_) btnSelectOutput_->setEnabled(!busy);
     if (btnProcessBatch_) btnProcessBatch_->setEnabled(!busy);
+    // A acao de abrir a pasta so faz sentido com resultados; durante
+    // a corrida fica desligada.
+    if (btnOpenOutput_)
+        btnOpenOutput_->setEnabled(!busy && QDir(batchOutputDir_).exists()
+                                   && !batchRunning_);
 }
 
 bool BatchTabController::isRunning() const
@@ -242,32 +377,6 @@ void BatchTabController::processBatch()
         return;
     }
 
-    emit busyChanged(true);
-    // O botao continua ativo, agora como Cancelar.
-    if (btnProcessBatch_) {
-        btnProcessBatch_->setEnabled(true);
-        btnProcessBatch_->setText(TR("Cancel batch"));
-        btnProcessBatch_->setAccessibleName(
-            TR("Cancel batch"));
-    }
-    if (config_.progress) {
-        config_.progress->setRange(0, batchPlan_.size());
-        config_.progress->setValue(0);
-        config_.progress->setVisible(true);
-    }
-    if (config_.log) {
-        config_.log->clear();
-        config_.log->appendPlainText(
-            QString("[BATCH] %1 -> %2")
-                .arg(TR("Processing %1 file(s)").arg(batchPlan_.size()))
-                .arg(batchOutputDir_));
-    }
-
-    batchIndex_ = 0;
-    batchOk_ = 0;
-    batchErrors_ = 0;
-    batchCancelRequested_ = false;
-    batchRunning_ = true;
     batchOptions_ = config_.optionsProvider ? config_.optionsProvider()
                                             : ProcessingOptions();
     // Pre-verificacao do modelo (fora do modo Cor/Chroma Key): falhar
@@ -291,6 +400,30 @@ void BatchTabController::processBatch()
                               || config_.outputFormatHasAlpha();
     if (!hasAlpha && !batchOptions_.backgroundColor.isValid()) {
         batchOptions_.backgroundColor = Qt::white;
+    }
+
+    // Todas as validacoes falharam? Entao nunca se chegou a busy: a UI
+    // fica intacta. A partir daqui o lote esta oficialmente a correr.
+    batchIndex_ = 0;
+    batchOk_ = 0;
+    batchErrors_ = 0;
+    batchCancelRequested_ = false;
+    batchRunning_ = true;
+    emit busyChanged(true);
+    // O botao continua ativo, agora como Cancelar.
+    if (btnProcessBatch_) {
+        btnProcessBatch_->setEnabled(true);
+        btnProcessBatch_->setText(TR("Cancel batch"));
+        btnProcessBatch_->setAccessibleName(
+            TR("Cancel batch"));
+    }
+    updateProgressUi();
+    if (config_.log) {
+        config_.log->clear();
+        config_.log->appendPlainText(
+            QString("[BATCH] %1 -> %2")
+                .arg(TR("Processing %1 file(s)").arg(batchPlan_.size()))
+                .arg(batchOutputDir_));
     }
 
     // O modelo e carregado dentro da thread de trabalho (obtainRemover
@@ -393,7 +526,7 @@ void BatchTabController::onBatchStepFinished()
             config_.log->appendPlainText("[ERROR] " + file + ": " + err);
     }
     ++batchIndex_;
-    if (config_.progress) config_.progress->setValue(batchIndex_);
+    updateProgressUi();
     // Durante o fecho/cancelamento nao agendar mais imagens; fecha o
     // lote e deixa a janela concluir o fecho.
     if (batchCancelRequested_ || closing_) {
@@ -407,10 +540,12 @@ void BatchTabController::finishBatch()
 {
     batchRunning_ = false;
     closing_ = false;
-    if (config_.progress) {
-        config_.progress->setValue(batchPlan_.size());
-        config_.progress->setVisible(false);
-    }
+    // Progresso esconde-se no fim, mas as contagens ficam persistentes
+    // no cartao de resultados; o log abre para mostrar os detalhes.
+    updateProgressUi();
+    if (btnToggleLog_) btnToggleLog_->setChecked(true);
+    if (btnOpenOutput_)
+        btnOpenOutput_->setEnabled(QDir(batchOutputDir_).exists());
     if (config_.log) {
         config_.log->appendPlainText(
             QString("[BATCH] %1: %2 OK, %3 erro(s).")
@@ -423,11 +558,6 @@ void BatchTabController::finishBatch()
         btnProcessBatch_->setText(TR("Process batch"));
         btnProcessBatch_->setAccessibleName(
             TR("Process batch"));
-    }
-    if (summaryLabel_) {
-        summaryLabel_->setText(
-            TR("%1 OK, %2 failed")
-                .arg(batchOk_).arg(batchErrors_));
     }
     batchCancelRequested_ = false;
     emit busyChanged(false);

@@ -511,5 +511,12 @@
   "1 · Remove": "1 · Remover",
   "2 · Refine": "2 · Refinar",
   "3 · Export": "3 · Exportar",
-  "Custom model file": "Ficheiro de modelo personalizado"
+  "Custom model file": "Ficheiro de modelo personalizado",
+  "Ready": "Pronto",
+  "No source folder selected.": "Nenhuma pasta de origem selecionada.",
+  "%1 image(s) ready · output: %2 · format: %3 · %4": "%1 imagem(ns) pronta(s) · saída: %2 · formato: %3 · %4",
+  "Color key": "Chroma key",
+  "AI · %1": "IA · %1",
+  "%1/%2 done · %3 OK · %4 failed": "%1/%2 concluído · %3 OK · %4 falhou",
+  "Open output folder": "Abrir pasta de saída"
 }

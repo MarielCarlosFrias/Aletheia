@@ -28,9 +28,8 @@ class BatchTabController : public QObject {
     Q_OBJECT
 public:
     struct Config {
-        // Widgets partilhados com a janela principal.
+        // Log partilhado com a janela principal.
         QPlainTextEdit* log = nullptr;
-        QProgressBar* progress = nullptr;
         // Cache do modelo ONNX (partilhada com a inferencia individual).
         std::shared_ptr<ModelCache> modelCache;
         // Opcoes de processamento (modelo, fundo, refinamentos...).
@@ -39,6 +38,10 @@ public:
         std::function<QString()> outputExtensionProvider;
         // Verdadeiro se o formato escolhido suporta canal alfa.
         std::function<bool()> outputFormatHasAlpha;
+        // Abre a pasta de saida no gestor de ficheiros do sistema. A
+        // producao usa QDesktopServices; os testes injetam um capturador
+        // para nao abrir janelas.
+        std::function<void(const QString&)> outputFolderOpener;
     };
 
     explicit BatchTabController(QObject* parent = nullptr);
@@ -46,7 +49,7 @@ public:
 
     void init(const Config& config);
 
-    // Constroi a aba (titulo, pastas, botao e log).
+    // Constroi a aba (cartoes de origem/destino, ready e corrida/log).
     QWidget* createTab();
 
     void selectFolder();
@@ -67,6 +70,11 @@ public:
     QLineEdit* folderEdit() const { return folderEdit_; }
     QLineEdit* outputDirEdit() const { return outputDirEdit_; }
 
+public slots:
+    // A janela principal chama isto quando mudam formato/metodo/modelo
+    // no Editor: o resumo "ready" recalcula-se sem correr nada.
+    void notifyOptionsChanged();
+
 signals:
     // A janela principal reage (bloquear a UI, atualizar o estado).
     void busyChanged(bool busy);
@@ -74,6 +82,13 @@ signals:
     void finished(int ok, int errors);
 
 private:
+    // Resumo "ready" com contagem preflight (BatchPlan::build nao escreve).
+    void refreshReadySummary();
+    // Barra/ficheiro corrente/contagens dentro da aba, durante o lote.
+    void updateProgressUi();
+    // Abre a pasta de saida (so quando ela existe).
+    void openOutputFolder();
+
     Config config_;
 
     QLineEdit* folderEdit_ = nullptr;
@@ -81,7 +96,14 @@ private:
     QPushButton* btnSelectFolder_ = nullptr;
     QPushButton* btnSelectOutput_ = nullptr;
     QPushButton* btnProcessBatch_ = nullptr;
-    QLabel* summaryLabel_ = nullptr;
+    QPushButton* btnToggleLog_ = nullptr;
+    // Cartao "Ready".
+    QLabel* readySummaryLabel_ = nullptr;
+    // Cartao "Run/results": progresso proprio da aba (o Editor tem o seu).
+    QProgressBar* progress_ = nullptr;
+    QLabel* currentFileLabel_ = nullptr;
+    QLabel* countsLabel_ = nullptr;
+    QPushButton* btnOpenOutput_ = nullptr;
 
     QString batchFolder_;
     QString batchOutputDir_;

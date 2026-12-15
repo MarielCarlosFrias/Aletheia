@@ -455,6 +455,18 @@ set_tests_properties(gui_test_en PROPERTIES
     ENVIRONMENT
         "QT_QPA_PLATFORM=offscreen;ALETHEIA_LANG=en;ALETHEIA_NO_UPDATE_CHECK=1")
 
+# Teste do controlador da aba Lote (GUI): progresso dentro da aba,
+# resumo ready com preflight e reset de estado em retornos precoces.
+add_executable(test_batch_tab
+    tests/test_batch_tab.cpp)
+target_link_libraries(test_batch_tab PRIVATE aletheia_gui Qt6::Test)
+aletheia_set_onnx_rpath(test_batch_tab)
+aletheia_add_translation_resources(test_batch_tab)
+aletheia_add_ui_icon_resources(test_batch_tab)
+add_test(NAME batch_tab_test COMMAND test_batch_tab)
+set_tests_properties(batch_tab_test PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ALETHEIA_LANG=en;ALETHEIA_NO_UPDATE_CHECK=1")
+
 add_executable(test_batchprocessor
     tests/test_batchprocessor.cpp)
 target_link_libraries(test_batchprocessor PRIVATE aletheia_core)

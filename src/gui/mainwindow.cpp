@@ -2385,10 +2385,9 @@ void MainWindow::createTabs(QWidget* editorContent)
     mainTabs_->addTab(editorContent, TR("Editor"));
     {
         // A aba do lote e controlada pelo BatchTabController; o log e
-        // a barra de progresso sao partilhados com a janela principal.
+        // partilhado, mas o progresso do lote vive na propria aba.
         BatchTabController::Config batchConfig;
         batchConfig.log = logEdit_;
-        batchConfig.progress = progressBar_;
         batchConfig.modelCache = modelCache_;
         batchConfig.optionsProvider = [this]() {
             return currentProcessingOptions();
@@ -2399,7 +2398,20 @@ void MainWindow::createTabs(QWidget* editorContent)
         batchConfig.outputFormatHasAlpha = [this]() {
             return ExportFormat::isAlphaCapableIndex(saveFormatCombo_->currentIndex());
         };
+        batchConfig.outputFolderOpener = [](const QString& dir) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+        };
         batch_->init(batchConfig);
+        // O resumo "ready" do lote acompanha formato/metodo/modelo do
+        // Editor e a mudanca para a aba Lote.
+        connect(saveFormatCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                batch_, &BatchTabController::notifyOptionsChanged);
+        connect(removalMethodCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                batch_, &BatchTabController::notifyOptionsChanged);
+        connect(modelCombo_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                batch_, &BatchTabController::notifyOptionsChanged);
+        connect(mainTabs_, &QTabWidget::currentChanged, batch_,
+                [this](int) { batch_->notifyOptionsChanged(); });
         connect(batch_, &BatchTabController::busyChanged,
                 this, &MainWindow::setUiBusy);
         connect(batch_, &BatchTabController::finished,

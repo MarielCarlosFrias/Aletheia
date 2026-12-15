@@ -511,5 +511,12 @@
   "1 · Remove": "1 · Entfernen",
   "2 · Refine": "2 · Verfeinern",
   "3 · Export": "3 · Exportieren",
-  "Custom model file": "Benutzerdefinierte Modelldatei"
+  "Custom model file": "Benutzerdefinierte Modelldatei",
+  "Ready": "Bereit",
+  "No source folder selected.": "Kein Quellordner ausgewählt.",
+  "%1 image(s) ready · output: %2 · format: %3 · %4": "%1 Bild(er) bereit · Ausgabe: %2 · Format: %3 · %4",
+  "Color key": "Chroma-Key",
+  "AI · %1": "KI · %1",
+  "%1/%2 done · %3 OK · %4 failed": "%1/%2 fertig · %3 OK · %4 fehlgeschlagen",
+  "Open output folder": "Ausgabeordner öffnen"
 }
