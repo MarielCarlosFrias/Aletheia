@@ -5,9 +5,11 @@
 // Corre com ctest (gui_test_pt/gui_test_en). O modelo e opcional: sem
 // ele, o caso de inferencia valida a recuperacao da UI depois do erro.
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QDialog>
+#include <QDoubleSpinBox>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QFrame>
@@ -15,6 +17,7 @@
 #include <QAction>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
@@ -179,6 +182,131 @@ int main(int argc, char* argv[])
         CHECK(pixelated && pixelated->isCheckable()
                   && grid && grid->isCheckable(),
               "Pixelado e Grelha sao acoes marcaveis no menu");
+    }
+    // ---- 1b. Inspector por etapas: Remove -> Refine -> Export ----
+    {
+        auto* removeSec = window.findChild<QWidget*>("removeSection");
+        auto* refineSec = window.findChild<QWidget*>("refineSection");
+        auto* exportSec = window.findChild<QWidget*>("exportSection");
+        CHECK(removeSec && refineSec && exportSec,
+              "inspector tem seccoes Remove, Refine e Export");
+        if (removeSec && refineSec && exportSec) {
+            auto* inspector = window.findChild<QFrame*>("inspector");
+            auto* lay = inspector ? inspector->layout() : nullptr;
+            int idxRemove = -1, idxRefine = -1, idxExport = -1;
+            if (lay) {
+                for (int i = 0; i < lay->count(); ++i) {
+                    QWidget* item = lay->itemAt(i)->widget();
+                    if (item == removeSec) idxRemove = i;
+                    else if (item == refineSec) idxRefine = i;
+                    else if (item == exportSec) idxExport = i;
+                }
+            }
+            CHECK(idxRemove >= 0 && idxRefine > idxRemove && idxExport > idxRefine,
+                  "ordem das seccoes: Remove -> Refine -> Export");
+        }
+
+        auto* customSec = window.findChild<QWidget*>("customModelSection");
+        auto* modelPath = window.findChild<QLineEdit*>("modelPath");
+        auto* browseBtn = window.findChild<QPushButton*>("browseModelButton");
+        CHECK(customSec && modelPath && browseBtn
+                  && customSec->isAncestorOf(modelPath)
+                  && customSec->isAncestorOf(browseBtn),
+              "caminho e navegacao do modelo ficam em customModelSection");
+        auto* modelCombo = window.findChild<QComboBox*>("modelCombo");
+        if (modelCombo && modelPath && modelCombo->count() > 1) {
+            const int origIndex = modelCombo->currentIndex();
+            const QString origPath = modelPath->text();
+            modelCombo->setCurrentIndex(0);
+            spin();
+            CHECK(!modelPath->isVisible(),
+                  "customModelSection fechada para modelos da lista");
+            modelCombo->setCurrentIndex(modelCombo->count() - 1);
+            spin();
+            CHECK(modelPath->isVisible(),
+                  "escolher modelo personalizado expande customModelSection");
+            modelCombo->setCurrentIndex(origIndex);
+            modelPath->setText(origPath);
+            spin();
+        }
+
+        auto* edgeOpts = window.findChild<QWidget*>("edgeOptions");
+        auto* noiseOpts = window.findChild<QWidget*>("noiseOptions");
+        auto* stickerOpts = window.findChild<QWidget*>("stickerOptions");
+        auto* shadowOpts = window.findChild<QWidget*>("shadowOptions");
+        CHECK(edgeOpts && noiseOpts && stickerOpts && shadowOpts,
+              "contentores edge/noise/sticker/shadow existem");
+        if (refineSec && edgeOpts && noiseOpts && stickerOpts && shadowOpts) {
+            if (auto* header =
+                    refineSec->findChild<QPushButton*>("collapsibleHeader"))
+                header->click();
+            spin();
+            auto* refineCb = window.findChild<QCheckBox*>("refineEdges");
+            auto* noiseCb = window.findChild<QCheckBox*>("cleanNoise");
+            auto* stickerCb = window.findChild<QCheckBox*>("stickerCheckBox");
+            auto* shadowCb = window.findChild<QCheckBox*>("shadowCheckBox");
+            auto* edgeSpin =
+                window.findChild<QDoubleSpinBox*>("edgeRefinementIntensity");
+            CHECK(refineCb && noiseCb && stickerCb && shadowCb,
+                  "checkboxes de efeitos existem na seccao Refine");
+            if (refineCb && noiseCb && stickerCb && shadowCb) {
+                const double edgeValue = edgeSpin ? edgeSpin->value() : -1.0;
+                CHECK(!edgeOpts->isVisible() && !noiseOpts->isVisible()
+                          && !stickerOpts->isVisible() && !shadowOpts->isVisible(),
+                      "opcoes dos efeitos comecam ocultas");
+                refineCb->setChecked(true);
+                spin();
+                CHECK(edgeOpts->isVisible() && !noiseOpts->isVisible()
+                          && !stickerOpts->isVisible() && !shadowOpts->isVisible(),
+                      "Refine edges mostra apenas edgeOptions");
+                noiseCb->setChecked(true);
+                spin();
+                CHECK(edgeOpts->isVisible() && noiseOpts->isVisible()
+                          && !stickerOpts->isVisible() && !shadowOpts->isVisible(),
+                      "Clean noise mostra apenas noiseOptions adicional");
+                stickerCb->setChecked(true);
+                spin();
+                CHECK(stickerOpts->isVisible() && !shadowOpts->isVisible(),
+                      "Sticker mostra apenas stickerOptions adicional");
+                shadowCb->setChecked(true);
+                spin();
+                CHECK(shadowOpts->isVisible(),
+                      "Drop shadow mostra shadowOptions");
+                refineCb->setChecked(false);
+                spin();
+                CHECK(!edgeOpts->isVisible() && noiseOpts->isVisible()
+                          && stickerOpts->isVisible() && shadowOpts->isVisible(),
+                      "desligar Refine edges esconde apenas edgeOptions");
+                if (edgeSpin)
+                    CHECK(edgeSpin->value() == edgeValue,
+                          "valores dos efeitos nao mudam com a visibilidade");
+                refineCb->setChecked(true);
+                noiseCb->setChecked(false);
+                stickerCb->setChecked(false);
+                shadowCb->setChecked(false);
+                spin();
+            }
+        }
+
+        // Formato de saida: so os controlos relevantes ficam ativos.
+        {
+            auto* formatCombo =
+                window.findChild<QComboBox*>("saveFormatCombo");
+            auto* quality = window.findChild<QSpinBox*>("exportQuality");
+            auto* compression = window.findChild<QSpinBox*>("pngCompression");
+            if (formatCombo && quality && compression) {
+                formatCombo->setCurrentIndex(0);
+                spin();
+                CHECK(compression->isEnabled() && !quality->isEnabled(),
+                      "PNG: compressao ativa, qualidade inativa");
+                formatCombo->setCurrentIndex(1);
+                spin();
+                CHECK(quality->isEnabled() && !compression->isEnabled(),
+                      "JPEG: qualidade ativa, compressao inativa");
+                formatCombo->setCurrentIndex(0);
+                spin();
+            }
+        }
     }
     CHECK(window.windowTitle().startsWith("Aletheia"),
           "titulo da janela contem Aletheia");

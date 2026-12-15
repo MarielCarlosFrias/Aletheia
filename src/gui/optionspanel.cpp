@@ -66,14 +66,17 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     inspectorLayout->setContentsMargins(12, 12, 12, 12);
     inspectorLayout->setSpacing(8);
 
-    // O inspector passa a ter seccoes colapsaveis: a principal (acao
-    // de remover) comeca aberta; as restantes comecam fechadas para o
-    // painel nao parecer uma lista infinita de opcoes.
+    // O inspector esta organizado pelas etapas da tarefa:
+    // 1) Remove (aberta por omissao), 2) Refine e 3) Export (fechadas).
+    // As chaves de persistencia antigas ficam iguais: "remove",
+    // "manual" (Refine) e "output" (Export).
     auto* secRemove = new CollapsibleSection(
-        TR("Remove background"), true, parent);
+        TR("1 · Remove"), true, parent);
+    secRemove->setObjectName("removeSection");
     auto* secRemoveLayout = secRemove->contentLayout();
     persistExpanded(secRemove, "remove");
 
+    w.removalMethodCombo->setObjectName("removalMethod");
     w.removalMethodCombo->addItem(TR("🧠 AI (Neural network)"));
     w.removalMethodCombo->addItem(TR("🎨 Color / Chroma Key (Pixel Art)"));
     secRemoveLayout->addWidget(w.removalMethodCombo);
@@ -87,11 +90,32 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     modelForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     modelForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
     modelForm->addRow(TR("Model"), w.modelCombo);
-    auto* modelPathLayout = new QHBoxLayout;
-    modelPathLayout->addWidget(w.modelPathEdit);
-    modelPathLayout->addWidget(w.btnLoadModel);
-    modelForm->addRow(TR("File"), modelPathLayout);
     aiLayout->addLayout(modelForm);
+
+    // O caminho personalizado so aparece quando faz sentido: dentro de
+    // uma divulgacao propria, fechada ate o utilizador escolher
+    // "Custom path" no combo de modelos.
+    auto* customModelSec = new CollapsibleSection(
+        TR("Custom model file"), false, w.aiRemovalWidget);
+    customModelSec->setObjectName("customModelSection");
+    w.btnLoadModel->setObjectName("browseModelButton");
+    auto* modelPathLayout = new QHBoxLayout;
+    modelPathLayout->setContentsMargins(0, 0, 0, 0);
+    modelPathLayout->addWidget(w.modelPathEdit, 1);
+    modelPathLayout->addWidget(w.btnLoadModel);
+    customModelSec->contentLayout()->addLayout(modelPathLayout);
+    aiLayout->addWidget(customModelSec);
+    QObject::connect(w.modelCombo,
+                     QOverload<int>::of(&QComboBox::currentIndexChanged),
+                     customModelSec,
+                     [customModelSec, combo = w.modelCombo](int index) {
+        // O ultimo item do combo e "Custom path" (data vazia).
+        customModelSec->setExpanded(
+            combo->itemData(index).toString().isEmpty());
+    });
+    customModelSec->setExpanded(w.modelCombo->itemData(
+        w.modelCombo->currentIndex()).toString().isEmpty());
+
     w.btnRemove->setObjectName("primaryAction");
     w.btnRemove->setMinimumHeight(38);
     aiLayout->addWidget(w.btnRemove);
@@ -147,11 +171,140 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
 
     inspectorLayout->addWidget(secRemove);
 
-    // Seccao 2: Ajustes de saida
-    auto* secOutput = new CollapsibleSection(
-        TR("Output adjustments"), false, parent);
-    auto* secOutputLayout = secOutput->contentLayout();
-    persistExpanded(secOutput, "output");
+    // Seccao 2: Refine — retoque manual (pincel/crop) + efeitos, com as
+    // opcoes de cada efeito escondidas ate a checkbox respetiva. Chave
+    // de persistencia antiga "manual".
+    auto* secRefine = new CollapsibleSection(
+        TR("2 · Refine"), false, parent);
+    secRefine->setObjectName("refineSection");
+    auto* secRefineLayout = secRefine->contentLayout();
+    persistExpanded(secRefine, "manual");
+    auto* brushForm = new QFormLayout;
+    brushForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    brushForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    brushForm->addRow(TR("Brush"), w.brushModeCombo);
+    brushForm->addRow(TR("Size"), w.brushRadiusSpin);
+    secRefineLayout->addLayout(brushForm);
+    auto* undoRow = new QHBoxLayout;
+    undoRow->addWidget(w.btnUndo);
+    undoRow->addWidget(w.btnRedo);
+    secRefineLayout->addLayout(undoRow);
+    auto* actionRow = new QHBoxLayout;
+    actionRow->addWidget(w.btnAutoCrop);
+    actionRow->addWidget(w.btnDragOut);
+    secRefineLayout->addLayout(actionRow);
+    if (w.revertOriginal) secRefineLayout->addWidget(w.revertOriginal);
+    auto* brushHint = new QLabel(TR("After removing the background, use the brush to touch up details, auto-crop or drag the result."));
+    brushHint->setObjectName("inspectorHint");
+    brushHint->setWordWrap(true);
+    secRefineLayout->addWidget(brushHint);
+
+    // Efeitos agrupados numa superficie propria: leem-se como um bloco
+    // coerente, e cada um so mostra as suas opcoes quando ativo
+    // (divulgacao progressiva), sem mudar valores nem sinais.
+    auto* settingsBlock = new QFrame;
+    settingsBlock->setObjectName("settingsBlock");
+    auto* settingsBlockLayout = new QVBoxLayout(settingsBlock);
+    settingsBlockLayout->setContentsMargins(11, 10, 11, 10);
+    settingsBlockLayout->setSpacing(6);
+
+    // Envolve as linhas dependentes de um efeito num contentor nomeado.
+    const auto makeOptions =
+        [](const QString& name, const QList<QLayout*>& rows) {
+            auto* box = new QWidget;
+            box->setObjectName(name);
+            auto* boxLayout = new QVBoxLayout(box);
+            boxLayout->setContentsMargins(22, 0, 0, 0);
+            boxLayout->setSpacing(4);
+            for (QLayout* row : rows) boxLayout->addLayout(row);
+            return box;
+        };
+    const auto bindEffect = [](QCheckBox* check, QWidget* options) {
+        QObject::connect(check, &QCheckBox::toggled, options,
+                         [options](bool on) { options->setVisible(on); });
+        options->setVisible(check->isChecked());
+    };
+
+    settingsBlockLayout->addWidget(w.refineCheckBox);
+    auto* edgeRow = new QHBoxLayout;
+    edgeRow->setContentsMargins(0, 0, 0, 0);
+    edgeRow->addWidget(new QLabel(TR("Intensity")));
+    edgeRow->addWidget(w.edgeRefinementSpin, 1);
+    w.edgeRefinementSpin->setAccessibleName(
+        TR("Refinement intensity"));
+    auto* edgeOptions = makeOptions("edgeOptions", {edgeRow});
+    settingsBlockLayout->addWidget(edgeOptions);
+    bindEffect(w.refineCheckBox, edgeOptions);
+
+    settingsBlockLayout->addWidget(w.noiseCheckBox);
+    auto* noiseRow = new QHBoxLayout;
+    noiseRow->setContentsMargins(0, 0, 0, 0);
+    w.noiseThresholdSpin->setRange(0, 255);
+    w.noiseThresholdSpin->setValue(noiseThreshold);
+    w.noiseThresholdSpin->setSuffix(" /255");
+    w.noiseThresholdSpin->setToolTip(
+        TR("Alpha below this value becomes fully transparent"));
+    noiseRow->addWidget(new QLabel(TR("Threshold")));
+    noiseRow->addWidget(w.noiseThresholdSpin, 1);
+    w.noiseThresholdSpin->setAccessibleName(
+        TR("Noise threshold"));
+    auto* noiseOptions = makeOptions("noiseOptions", {noiseRow});
+    settingsBlockLayout->addWidget(noiseOptions);
+    bindEffect(w.noiseCheckBox, noiseOptions);
+
+    settingsBlockLayout->addWidget(w.stickerCheckBox);
+    auto* stickerWidthRow = new QHBoxLayout;
+    stickerWidthRow->setContentsMargins(0, 0, 0, 0);
+    stickerWidthRow->addWidget(new QLabel(TR("Width")));
+    stickerWidthRow->addWidget(w.stickerWidthSpin, 1);
+    w.stickerWidthSpin->setAccessibleName(
+        TR("Outline width"));
+    auto* stickerColorRow = new QHBoxLayout;
+    stickerColorRow->setContentsMargins(0, 0, 0, 0);
+    stickerColorRow->addWidget(new QLabel(TR("Color")));
+    stickerColorRow->addWidget(w.stickerColorButton, 1);
+    w.stickerColorButton->setAccessibleName(
+        TR("Sticker outline color"));
+    auto* stickerOptions = makeOptions(
+        "stickerOptions", {stickerWidthRow, stickerColorRow});
+    settingsBlockLayout->addWidget(stickerOptions);
+    bindEffect(w.stickerCheckBox, stickerOptions);
+
+    settingsBlockLayout->addWidget(w.shadowCheckBox);
+    auto* shadowBlurRow = new QHBoxLayout;
+    shadowBlurRow->setContentsMargins(0, 0, 0, 0);
+    shadowBlurRow->addWidget(new QLabel(TR("Blur")));
+    shadowBlurRow->addWidget(w.shadowBlurSpin, 1);
+    w.shadowBlurSpin->setAccessibleName(
+        TR("Shadow blur"));
+    auto* shadowOffsetRow = new QHBoxLayout;
+    shadowOffsetRow->setContentsMargins(0, 0, 0, 0);
+    shadowOffsetRow->addWidget(new QLabel(TR("Offset")));
+    shadowOffsetRow->addWidget(w.shadowOffsetXSpin);
+    shadowOffsetRow->addWidget(new QLabel(TR("×")));
+    shadowOffsetRow->addWidget(w.shadowOffsetYSpin);
+    auto* shadowOpacityRow = new QHBoxLayout;
+    shadowOpacityRow->setContentsMargins(0, 0, 0, 0);
+    shadowOpacityRow->addWidget(new QLabel(TR("Opacity")));
+    shadowOpacityRow->addWidget(w.shadowOpacitySpin, 1);
+    w.shadowOpacitySpin->setAccessibleName(
+        TR("Shadow opacity"));
+    auto* shadowOptions = makeOptions(
+        "shadowOptions",
+        {shadowBlurRow, shadowOffsetRow, shadowOpacityRow});
+    settingsBlockLayout->addWidget(shadowOptions);
+    bindEffect(w.shadowCheckBox, shadowOptions);
+
+    secRefineLayout->addWidget(settingsBlock);
+    inspectorLayout->addWidget(secRefine);
+
+    // Seccao 3: Export — formato, qualidade, geometria e metadados.
+    // Chave de persistencia antiga "output".
+    auto* secExport = new CollapsibleSection(
+        TR("3 · Export"), false, parent);
+    secExport->setObjectName("exportSection");
+    auto* secExportLayout = secExport->contentLayout();
+    persistExpanded(secExport, "output");
     auto* outputForm = new QFormLayout;
     outputForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     outputForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -190,106 +343,9 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
                          &QComboBox::currentIndexChanged),
                      w.saveFormatCombo, updateQualityControls);
     updateQualityControls(w.saveFormatCombo->currentIndex());
-    secOutputLayout->addLayout(outputForm);
+    secExportLayout->addLayout(outputForm);
 
-    // Ajustes agrupados numa superficie propria: leem-se como um
-    // bloco coerente em vez de 5 linhas soltas.
-    auto* settingsBlock = new QFrame;
-    settingsBlock->setObjectName("settingsBlock");
-    auto* settingsBlockLayout = new QVBoxLayout(settingsBlock);
-    settingsBlockLayout->setContentsMargins(11, 10, 11, 10);
-    settingsBlockLayout->setSpacing(6);
-    settingsBlockLayout->addWidget(w.refineCheckBox);
-    auto* edgeRow = new QHBoxLayout;
-    edgeRow->setContentsMargins(22, 0, 0, 0);
-    edgeRow->addWidget(new QLabel(TR("Intensity")));
-    edgeRow->addWidget(w.edgeRefinementSpin, 1);
-    w.edgeRefinementSpin->setAccessibleName(
-        TR("Refinement intensity"));
-    settingsBlockLayout->addLayout(edgeRow);
-
-    settingsBlockLayout->addWidget(w.noiseCheckBox);
-    auto* noiseRow = new QHBoxLayout;
-    noiseRow->setContentsMargins(22, 0, 0, 0);
-    w.noiseThresholdSpin->setRange(0, 255);
-    w.noiseThresholdSpin->setValue(noiseThreshold);
-    w.noiseThresholdSpin->setSuffix(" /255");
-    w.noiseThresholdSpin->setToolTip(
-        TR("Alpha below this value becomes fully transparent"));
-    noiseRow->addWidget(new QLabel(TR("Threshold")));
-    noiseRow->addWidget(w.noiseThresholdSpin, 1);
-    w.noiseThresholdSpin->setAccessibleName(
-        TR("Noise threshold"));
-    settingsBlockLayout->addLayout(noiseRow);
-
-    settingsBlockLayout->addWidget(w.stickerCheckBox);
-    auto* stickerWidthRow = new QHBoxLayout;
-    stickerWidthRow->setContentsMargins(22, 0, 0, 0);
-    stickerWidthRow->addWidget(new QLabel(TR("Width")));
-    stickerWidthRow->addWidget(w.stickerWidthSpin, 1);
-    w.stickerWidthSpin->setAccessibleName(
-        TR("Outline width"));
-    settingsBlockLayout->addLayout(stickerWidthRow);
-    auto* stickerColorRow = new QHBoxLayout;
-    stickerColorRow->setContentsMargins(22, 0, 0, 0);
-    stickerColorRow->addWidget(new QLabel(TR("Color")));
-    stickerColorRow->addWidget(w.stickerColorButton, 1);
-    w.stickerColorButton->setAccessibleName(
-        TR("Sticker outline color"));
-    settingsBlockLayout->addLayout(stickerColorRow);
-
-    settingsBlockLayout->addWidget(w.shadowCheckBox);
-    auto* shadowBlurRow = new QHBoxLayout;
-    shadowBlurRow->setContentsMargins(22, 0, 0, 0);
-    shadowBlurRow->addWidget(new QLabel(TR("Blur")));
-    shadowBlurRow->addWidget(w.shadowBlurSpin, 1);
-    w.shadowBlurSpin->setAccessibleName(
-        TR("Shadow blur"));
-    settingsBlockLayout->addLayout(shadowBlurRow);
-    auto* shadowOffsetRow = new QHBoxLayout;
-    shadowOffsetRow->setContentsMargins(22, 0, 0, 0);
-    shadowOffsetRow->addWidget(new QLabel(TR("Offset")));
-    shadowOffsetRow->addWidget(w.shadowOffsetXSpin);
-    shadowOffsetRow->addWidget(new QLabel(TR("×")));
-    shadowOffsetRow->addWidget(w.shadowOffsetYSpin);
-    settingsBlockLayout->addLayout(shadowOffsetRow);
-    auto* shadowOpacityRow = new QHBoxLayout;
-    shadowOpacityRow->setContentsMargins(22, 0, 0, 0);
-    shadowOpacityRow->addWidget(new QLabel(TR("Opacity")));
-    shadowOpacityRow->addWidget(w.shadowOpacitySpin, 1);
-    w.shadowOpacitySpin->setAccessibleName(
-        TR("Shadow opacity"));
-    settingsBlockLayout->addLayout(shadowOpacityRow);
-    secOutputLayout->addWidget(settingsBlock);
-
-    inspectorLayout->addWidget(secOutput);
-
-    // Seccao 3: Acoes e Retoque
-    auto* secManual = new CollapsibleSection(
-        TR("Actions and Retouch"),
-        false, parent);
-    auto* secManualLayout = secManual->contentLayout();
-    persistExpanded(secManual, "manual");
-    auto* brushForm = new QFormLayout;
-    brushForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    brushForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    brushForm->addRow(TR("Brush"), w.brushModeCombo);
-    brushForm->addRow(TR("Size"), w.brushRadiusSpin);
-    secManualLayout->addLayout(brushForm);
-    auto* undoRow = new QHBoxLayout;
-    undoRow->addWidget(w.btnUndo);
-    undoRow->addWidget(w.btnRedo);
-    secManualLayout->addLayout(undoRow);
-    auto* actionRow = new QHBoxLayout;
-    actionRow->addWidget(w.btnAutoCrop);
-    actionRow->addWidget(w.btnDragOut);
-    secManualLayout->addLayout(actionRow);
-    if (w.revertOriginal) secManualLayout->addWidget(w.revertOriginal);
-    auto* brushHint = new QLabel(TR("After removing the background, use the brush to touch up details, auto-crop or drag the result."));
-    brushHint->setObjectName("inspectorHint");
-    brushHint->setWordWrap(true);
-    secManualLayout->addWidget(brushHint);
-    inspectorLayout->addWidget(secManual);
+    inspectorLayout->addWidget(secExport);
     inspectorLayout->addStretch();
 
     inspector->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);

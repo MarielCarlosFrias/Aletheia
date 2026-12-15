@@ -507,5 +507,9 @@
   "use an integer between -20 and 20.": "usa un entero entre -20 y 20.",
   "Output path exists and is not a directory: ": "La ruta de salida existe y no es un directorio: ",
   "Supported formats: PNG, JPG, WebP, BMP, TIFF\nor use the quick buttons below": "Formatos soportados: PNG, JPG, WebP, BMP, TIFF\no usa los botones rápidos de abajo",
-  "Click the original image to pick the color to remove.": "Haz clic en la imagen original para elegir el color a eliminar."
+  "Click the original image to pick the color to remove.": "Haz clic en la imagen original para elegir el color a eliminar.",
+  "1 · Remove": "1 · Eliminar",
+  "2 · Refine": "2 · Refinar",
+  "3 · Export": "3 · Exportar",
+  "Custom model file": "Archivo de modelo personalizado"
 }

@@ -307,6 +307,17 @@ QString stylesheet(ThemeMode mode)
     q += QString("QPushButton#collapsibleHeader { background: transparent; border: 0;"
                  " text-align: left; padding: 8px 4px; font-weight: 700; color: %1; font-size: 13px; }\n").arg(text);
     q += QString("QPushButton#collapsibleHeader:hover { color: %1; }\n").arg(accent);
+    // Seccao aninhada (ficheiro de modelo personalizado) distinguished
+    // como sub-bloco dentro de Remove.
+    q += QString("QWidget#customModelSection { background: %1;"
+                 " border: 1px solid %2; border-radius: 8px; }\n")
+              .arg(inputBg, border);
+    q += QString("QWidget#customModelSection QPushButton#collapsibleHeader"
+                 " { padding: 5px 4px; font-size: 12px; font-weight: 600; color: %1; }\n")
+              .arg(muted);
+    // Contentores de opcoes de efeitos: so a margem esquerda as distingue.
+    q += "QWidget#edgeOptions, QWidget#noiseOptions,"
+         " QWidget#stickerOptions, QWidget#shadowOptions { background: transparent; }\n";
     q += QString("QFrame#previewPanel { background: %1;"
                  " border: 1px solid %2; border-radius: 10px; }\n")
              .arg(inputBg, border);
