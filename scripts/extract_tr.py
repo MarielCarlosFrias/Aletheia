@@ -8,7 +8,9 @@ que sao concatenados em C++ e podem dividir-se por varias linhas.
 
 O TR() de hoje recebe apenas o texto em EN (a lingua de origem). Os
 .ts gerados usam o EN como <source>; as traducoes vem dos dicionarios
-JSON em translations/ (EN->PT/ES/FR), o mesmo fallback do runtime.
+JSON em translations/ (EN->PT/ES/FR/DE/IT), o mesmo fallback do runtime.
+Os .ts sao artefactos gerados (nunca a fonte de verdade): o runtime le
+sempre os JSON e `--check` garante no CI que todos os .ts estao em dia.
 
 Uso: python3 scripts/extract_tr.py [src_dir]
      python3 scripts/extract_tr.py --check   # sai com erro se os .ts estiverem desatualizados
@@ -175,7 +177,8 @@ def main():
     check_only = '--check' in sys.argv
     pairs = scan(SRC_DIR)
     targets = [('aletheia_pt_BR.ts', 'pt_BR'), ('aletheia_en.ts', 'en'),
-               ('aletheia_fr.ts', 'fr')]
+               ('aletheia_es.ts', 'es'), ('aletheia_fr.ts', 'fr'),
+               ('aletheia_de.ts', 'de'), ('aletheia_it.ts', 'it')]
     if check_only:
         ok = True
         for name, lang in targets:

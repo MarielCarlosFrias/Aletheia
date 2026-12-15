@@ -144,12 +144,16 @@ int main(int argc, char* argv[]) {
         I18n::tr("Show the version."));
     const QCommandLineOption outputOption(
         QStringList() << "o" << "output",
-        I18n::tr("Output directory (default: _rembg_output)."),
-        I18n::tr("folder"));
+        I18n::tr("Output path or directory (default: _rembg_output for folders; next to the input for a single file)."),
+        I18n::tr("path"));
     const QCommandLineOption modelOption(
         QStringList() << "m" << "model",
         I18n::tr("Path to the ONNX model."),
         I18n::tr("model.onnx"));
+    const QCommandLineOption maxMegapixelsOption(
+        QStringLiteral("max-megapixels"),
+        I18n::tr("Maximum input image size in megapixels (0 = no limit)."),
+        I18n::tr("N"), QStringLiteral("100"));
     const QCommandLineOption formatOption(
         QStringList() << "f" << "format",
         I18n::tr("Output format (png, jpg, webp)."),
@@ -281,6 +285,7 @@ int main(int argc, char* argv[]) {
     parser.addOption(versionOption);
     parser.addOption(outputOption);
     parser.addOption(modelOption);
+    parser.addOption(maxMegapixelsOption);
     parser.addOption(formatOption);
     parser.addOption(jobsOption);
     parser.addOption(qualityOption);
@@ -440,6 +445,15 @@ int main(int argc, char* argv[]) {
                   << std::endl;
         return 1;
     }
+
+    int maxMegapixels = 100;
+    if (!parseInteger(parser.value(maxMegapixelsOption), 0, 100000,
+                      maxMegapixels)) {
+        printOptionError(QStringLiteral("--max-megapixels"),
+                         I18n::tr("use an integer >= 0 (0 = no limit)."));
+        return 1;
+    }
+    options.maxImageMegapixels = maxMegapixels;
 
     int quality = 90;
     if (!parseInteger(parser.value(qualityOption), 1, 100, quality)) {

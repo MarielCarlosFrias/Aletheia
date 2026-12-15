@@ -207,6 +207,7 @@ aletheia_cli --version
 Full CLI options:
 - `-o, --output` — output directory/file
 - `-m, --model` — ONNX model path
+- `--max-megapixels N` — maximum input image size in MP (default 100; 0 = no limit)
 - `-f, --format` — png, jpg or webp
 - `-j, --jobs` — parallel images (1 = sequential)
 - `--quality N` — JPEG/WebP quality (1-100)

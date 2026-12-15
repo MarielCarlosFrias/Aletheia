@@ -15,6 +15,7 @@
 #include <QNetworkRequest>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QStorageInfo>
 #include <QStringList>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
@@ -149,7 +150,8 @@ ModelManagerWidget::catalog()
         "https://github.com/danielgatis/rembg/releases/download/v0.0.0";
 
     return {
-        // U2-Netp: unico com SHA256 publicado pelo projeto no CI.
+        // Todos os modelos do catalogo tem tamanho e SHA256 verificados
+        // no download (o U2-Netp e o modelo leve recomendado).
         { "u2netp.onnx",
           TR("U²-Netp — fast"),
           TR("Lightweight model (~4.6 MB), ideal for testing and weaker machines. It is the program's default model."),
@@ -408,28 +410,87 @@ void ModelManagerWidget::downloadSelected()
     const CatalogEntry e = selectedEntry();
     if (e.fileName.isEmpty()) return;
 
-    QDir().mkpath(ModelPathResolver::userModelsDir());
+    const QString modelsDir = ModelPathResolver::userModelsDir();
+    QDir().mkpath(modelsDir);
     pendingFileName_ = e.fileName;
     pendingSha256Hex_ = e.sha256Hex;
     pendingSizeBytes_ = e.sizeBytes;
 
+    const QString partPath = modelsDir + "/" + e.fileName + ".part";
+    // Um .part maior que o esperado so pode estar corrompido: recomeca.
+    qint64 existingBytes = QFileInfo(partPath).exists()
+        ? QFileInfo(partPath).size() : 0;
+    if (e.sizeBytes > 0 && existingBytes > e.sizeBytes) {
+        QFile::remove(partPath);
+        existingBytes = 0;
+    }
+
+    // Espaco livre antes de comecar (modelos chegam a ~1 GB).
+    if (e.sizeBytes > 0) {
+        const QStorageInfo storage(modelsDir);
+        if (storage.isValid() && storage.isReady()) {
+            const qint64 remaining = qMax<qint64>(
+                0, e.sizeBytes - existingBytes);
+            const qint64 reserve = 16LL * 1024 * 1024;
+            if (storage.bytesAvailable() < remaining + reserve) {
+                statusLabel_->setText(
+                    TR("Error: not enough free disk space (%1 needed, %2 available).")
+                        .arg(formatSize(remaining + reserve),
+                             formatSize(storage.bytesAvailable())));
+                return;
+            }
+        }
+    }
+
     writeFailed_ = false;
-    outFile_.setFileName(ModelPathResolver::userModelsDir()
-                         + "/" + e.fileName + ".part");
-    if (!outFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    resuming_ = existingBytes > 0
+        && (e.sizeBytes <= 0 || existingBytes < e.sizeBytes);
+    responseChecked_ = false;
+    resumeOffset_ = resuming_ ? existingBytes : 0;
+    activeOffset_ = 0;
+
+    outFile_.setFileName(partPath);
+    const QIODevice::OpenMode mode = resuming_
+        ? (QIODevice::WriteOnly | QIODevice::Append)
+        : (QIODevice::WriteOnly | QIODevice::Truncate);
+    if (!outFile_.open(mode)) {
         statusLabel_->setText(
-            TR("Error: could not write to ")
-            + ModelPathResolver::userModelsDir());
+            TR("Error: could not write to ") + modelsDir);
         return;
     }
 
     hasher_.reset(e.sha256Hex.isEmpty() ? nullptr
         : new QCryptographicHash(QCryptographicHash::Sha256));
+    if (resuming_ && hasher_) {
+        // Alimenta o hash com os bytes ja no disco para que o SHA256
+        // final cubra o ficheiro completo e nao apenas o resto.
+        QFile existing(partPath);
+        if (!existing.open(QIODevice::ReadOnly)
+            || !hasher_->addData(&existing)) {
+            // Nao foi possivel reler o .part: recomeca do zero.
+            outFile_.close();
+            QFile::remove(partPath);
+            resuming_ = false;
+            resumeOffset_ = 0;
+            if (!outFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                statusLabel_->setText(
+                    TR("Error: could not write to ") + modelsDir);
+                return;
+            }
+            hasher_.reset(new QCryptographicHash(
+                QCryptographicHash::Sha256));
+        }
+    }
 
     QNetworkRequest request(QUrl(e.url));
     request.setTransferTimeout(30000);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
+    if (resuming_) {
+        request.setRawHeader(
+            "Range", QByteArray("bytes=")
+                + QByteArray::number(resumeOffset_) + "-");
+    }
     reply_ = nam_->get(request);
     connect(reply_, &QNetworkReply::downloadProgress,
             this,   &ModelManagerWidget::onDownloadProgress);
@@ -440,32 +501,70 @@ void ModelManagerWidget::downloadSelected()
 
     progress_->setRange(0, 100);
     progress_->setValue(0);
-    statusLabel_->setText(TR("Downloading ")
-                          + e.title + "…");
+    statusLabel_->setText(
+        (resuming_ ? TR("Resuming download… ") : TR("Downloading "))
+        + e.title + QStringLiteral("…"));
     setDownloading(true);
 }
 
 void ModelManagerWidget::onDownloadProgress(
     qint64 received, qint64 total)
 {
-    if (total > 0) {
+    const qint64 shownReceived = activeOffset_ + received;
+    const qint64 shownTotal = pendingSizeBytes_ > 0
+        ? pendingSizeBytes_
+        : (total > 0 ? activeOffset_ + total : 0);
+    if (shownTotal > 0) {
         progress_->setRange(0, 100);
-        progress_->setValue(static_cast<int>(received * 100 / total));
+        const int percent = static_cast<int>(qBound<qint64>(
+            0LL, shownReceived * 100 / shownTotal, 100LL));
+        progress_->setValue(percent);
         statusLabel_->setText(QString(TR("Downloading… %1 / %2 (%3%)"))
-            .arg(formatSize(received), formatSize(total))
-            .arg(received * 100 / total));
+            .arg(formatSize(shownReceived), formatSize(shownTotal))
+            .arg(percent));
     } else {
         progress_->setRange(0, 0);
         statusLabel_->setText(TR("Downloading… ")
-            + formatSize(received));
+            + formatSize(shownReceived));
     }
 }
 
 void ModelManagerWidget::onReadyRead()
 {
     if (!reply_) return;
+    if (!responseChecked_) {
+        responseChecked_ = true;
+        const int status = reply_->attribute(
+            QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (resuming_ && status == 206) {
+            // Servidor aceitou o Range: mantem o .part e continua no fim.
+            activeOffset_ = resumeOffset_;
+        } else if (resuming_ && status >= 400) {
+            // Resposta HTTP de erro (ex.: 416 Range invalido): nao tocar
+            // no .part nem escrever o corpo do erro; onDownloadFinished
+            // trata o erro.
+            return;
+        } else if (resuming_) {
+            // O servidor ignorou o Range (200) ou nao usa HTTP:
+            // recomeca do zero para nao concatenar o ficheiro inteiro
+            // depois do parcial.
+            outFile_.close();
+            if (!outFile_.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                writeFailed_ = true;
+                statusLabel_->setText(
+                    TR("Error: could not write to ") + outFile_.fileName());
+                reply_->abort();
+                return;
+            }
+            hasher_.reset(pendingSha256Hex_.isEmpty() ? nullptr
+                : new QCryptographicHash(QCryptographicHash::Sha256));
+            resuming_ = false;
+            resumeOffset_ = 0;
+            activeOffset_ = 0;
+        }
+    }
     const QByteArray data = reply_->readAll();
-    if (writeFailed_) return;
+    if (writeFailed_ || data.isEmpty()) return;
     const qint64 written = outFile_.write(data);
     if (written != data.size()) {
         // Disco cheio ou sem permissao de escrita: aborta o download e
@@ -487,9 +586,15 @@ void ModelManagerWidget::onDownloadFinished()
     outFile_.close();
     const bool failedWrites = writeFailed_;
     writeFailed_ = false;
+    resuming_ = false;
+    responseChecked_ = false;
+    resumeOffset_ = 0;
+    activeOffset_ = 0;
 
     const QNetworkReply::NetworkError err = reply_->error();
     const QString errorString = reply_->errorString();
+    const int httpStatus = reply_->attribute(
+        QNetworkRequest::HttpStatusCodeAttribute).toInt();
     QByteArray actualHash;
     if (hasher_) actualHash = hasher_->result().toHex();
     const QString fileName = pendingFileName_;
@@ -506,7 +611,10 @@ void ModelManagerWidget::onDownloadFinished()
         + "/" + fileName;
 
     if (err != QNetworkReply::NoError || failedWrites) {
-        QFile::remove(partPath);
+        // Falha de escrita (disco cheio/permissao) e Range invalido nao
+        // tem o que retomar. Rede/cancelamento mantem o .part para o
+        // proximo clique retomar.
+        if (failedWrites || httpStatus == 416) QFile::remove(partPath);
         statusLabel_->setText(
             failedWrites
                 ? TR("Error: could not write to ") + partPath

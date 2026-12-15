@@ -9,6 +9,7 @@
 #include <QImageWriter>
 #include <QImageReader>
 #include <QMutex>
+#include <chrono>
 #include <iostream>
 #include <utility>
 #include <atomic>
@@ -16,9 +17,131 @@
 #include <vector>
 #include <algorithm>
 
+namespace {
+
+// Thread auxiliar que transforma o pedido de cancelamento externo
+// (flag atomica posta pelo handler de SIGINT) em requestCancel() na
+// sessao ONNX, interrompendo a inferencia em curso em vez de esperar
+// que a imagem atual acabe.
+struct CancellerThread {
+    std::atomic<bool> done{false};
+    std::thread thread;
+
+    CancellerThread() = default;
+    CancellerThread(const CancellerThread&) = delete;
+    CancellerThread& operator=(const CancellerThread&) = delete;
+
+    ~CancellerThread()
+    {
+        done.store(true, std::memory_order_release);
+        if (thread.joinable()) thread.join();
+    }
+};
+
+} // namespace
+
 BatchProcessor::BatchProcessor(ProcessingOptions options)
     : options_(std::move(options))
 {}
+
+bool BatchProcessor::processImageFile(
+    const QString& inputPath,
+    const QString& outputPath,
+    const ProcessingOptions& options,
+    const std::shared_ptr<BackgroundRemover>& remover,
+    QString* errorMessage,
+    const std::atomic<bool>* cancelFlag)
+{
+    if (errorMessage) errorMessage->clear();
+
+    if (cancelFlag && cancelFlag->load()) {
+        if (errorMessage) *errorMessage = I18n::tr("Cancelled by user");
+        return false;
+    }
+
+    // Limite de dimensao antes de descodificar: ler apenas o cabecalho
+    // evita alocar gigabytes por um ficheiro enorme/malicioso.
+    if (options.maxImageMegapixels > 0) {
+        const qint64 pixels = ImagePostProcessor::imagePixelCount(inputPath);
+        const qint64 limitPixels =
+            static_cast<qint64>(options.maxImageMegapixels) * 1000000LL;
+        if (pixels > 0 && pixels > limitPixels) {
+            if (errorMessage) {
+                *errorMessage = I18n::tr(
+                    "Image exceeds the size limit (%1 MP > %2 MP).")
+                    .arg(QString::number(pixels / 1000000.0, 'f', 1))
+                    .arg(options.maxImageMegapixels);
+            }
+            return false;
+        }
+    }
+
+    const QImage img = ImagePostProcessor::loadImageExif(inputPath);
+    if (img.isNull()) {
+        QString err = I18n::tr("Failed to load the image");
+        QString hint;
+        if (!ImagePostProcessor::isFormatSupported(inputPath, &hint)
+            && !hint.isEmpty()) {
+            err += QStringLiteral(" (%1)").arg(hint);
+        }
+        if (errorMessage) *errorMessage = err;
+        return false;
+    }
+
+    if (cancelFlag && cancelFlag->load()) {
+        if (errorMessage) *errorMessage = I18n::tr("Cancelled by user");
+        return false;
+    }
+
+    try {
+        QImage cutout;
+        if (options.useColorRemoval) {
+            cutout = ImagePostProcessor::removeByColor(
+                img, options.chromaKeyColor,
+                options.chromaKeyTolerance,
+                options.chromaKeyContiguous,
+                options.chromaKeyPreservePixelArt,
+                options.chromaDespill,
+                options.chromaFeather);
+        } else {
+            if (!remover) {
+                if (errorMessage)
+                    *errorMessage = I18n::tr("model unavailable");
+                return false;
+            }
+            cutout = remover->removeBackground(img);
+        }
+        if (cancelFlag && cancelFlag->load()) {
+            if (errorMessage) *errorMessage = I18n::tr("Cancelled by user");
+            return false;
+        }
+        // O original (img) e necessario para o fundo desfocado.
+        const QImage processed =
+            ImagePostProcessor::apply(cutout, options, img);
+        QString saveError;
+        if (!ImagePostProcessor::saveImage(
+                processed, outputPath, options, inputPath, &saveError)) {
+            if (errorMessage) {
+                *errorMessage = I18n::tr("Failed to save the image")
+                    + (saveError.isEmpty()
+                           ? QString()
+                           : QStringLiteral(": ") + saveError);
+            }
+            return false;
+        }
+        return true;
+    } catch (const std::exception& e) {
+        if (errorMessage) {
+            *errorMessage = I18n::tr("Model failure: %1")
+                .arg(QString::fromUtf8(e.what()));
+        }
+        return false;
+    } catch (...) {
+        if (errorMessage)
+            *errorMessage = I18n::tr("Unknown model failure.");
+        return false;
+    }
+}
 
 BatchProcessor::Result BatchProcessor::processDirectory(
     const QString& inputDir,
@@ -138,82 +261,48 @@ BatchProcessor::Result BatchProcessor::processDirectory(
         // lotes grandes. As threads vao buscar o proximo indice a um
         // contador atomico.
         std::atomic<int> nextIndex{0};
-        const auto processEntry = [&](const BatchPlan::Entry& entry, int idx) {
-            {
-                const QString file = QFileInfo(entry.inputPath).fileName();
-                const QString outName = QFileInfo(entry.outputPath).fileName();
-                try {
-                    const QImage img = ImagePostProcessor::loadImageExif(entry.inputPath);
-                    if (img.isNull()) {
-                        QMutexLocker lock(&resultMutex);
-                        result.errors++;
-                        QString err = I18n::tr("Failed to load the image");
-                        // Se o formato precisa de plugin externo (HEIC/AVIF/
-                        // WebP), diz quais os pacotes em falta.
-                        QString hint;
-                        if (!ImagePostProcessor::isFormatSupported(
-                                entry.inputPath, &hint) && !hint.isEmpty()) {
-                            err += QStringLiteral(" (%1)").arg(hint);
-                        }
-                        result.errorMessages.append("[ERRO] " + file + ": " + err);
-                        QMutexLocker clog(&coutMutex);
-                        std::cerr << "[ERRO] " << file.toStdString() << ": "
-                                  << err.toStdString() << std::endl;
-                    } else {
-                        // Reutiliza a sessao carregada uma unica vez:
-                        // chamar get() por imagem re-hasheava o modelo
-                        // inteiro (176 MB) a cada ficheiro.
-                        QImage cutout;
-                        if (options_.useColorRemoval) {
-                            cutout = ImagePostProcessor::removeByColor(
-                                img, options_.chromaKeyColor,
-                                options_.chromaKeyTolerance,
-                                options_.chromaKeyContiguous,
-                                options_.chromaKeyPreservePixelArt,
-                                options_.chromaDespill,
-                                options_.chromaFeather);
-                        } else {
-                            cutout = modelCheck->removeBackground(img);
-                        }
-                        // original (img) e necessario para o fundo
-                        // desfoqueado (BgBlurredOriginal) funcionar aqui.
-                        QImage processed = ImagePostProcessor::apply(cutout, options_, img);
-                        QString saveError;
-                        if (!ImagePostProcessor::saveImage(
-                                processed, entry.outputPath, options_,
-                                entry.inputPath, &saveError)) {
-                            QMutexLocker lock(&resultMutex);
-                            result.errors++;
-                            const QString err = I18n::tr("Failed to save the image")
-                                + (saveError.isEmpty()
-                                       ? QString()
-                                       : QStringLiteral(": ") + saveError);
-                            result.errorMessages.append("[ERRO] " + file + ": " + err);
-                            QMutexLocker clog(&coutMutex);
-                            std::cerr << "[ERRO] " << file.toStdString() << ": " << err.toStdString() << std::endl;
-                        } else {
-                            QMutexLocker lock(&resultMutex);
-                            result.ok++;
-                            QMutexLocker clog(&coutMutex);
-                            std::cout << "[" << (idx + 1) << "/" << result.total << "] " << file.toStdString() << " -> " << outName.toStdString() << std::endl;
-                        }
-                    }
-                } catch (const std::exception& e) {
-                    QMutexLocker lock(&resultMutex);
-                    result.errors++;
-                    const QString msg = I18n::tr("Model failure: %1").arg(QString::fromUtf8(e.what()));
-                    result.errorMessages.append("[ERRO] " + file + ": " + msg);
-                    QMutexLocker clog(&coutMutex);
-                    std::cerr << "[ERRO] " << file.toStdString() << ": " << msg.toStdString() << std::endl;
-                } catch (...) {
-                    QMutexLocker lock(&resultMutex);
-                    result.errors++;
-                    const QString msg = I18n::tr("Unknown model failure.");
-                    result.errorMessages.append("[ERRO] " + file + ": " + msg);
-                    QMutexLocker clog(&coutMutex);
-                    std::cerr << "[ERRO] " << file.toStdString() << ": " << msg.toStdString() << std::endl;
+
+        // Cancelamento coopera com a inferencia em curso: o handler de
+        // SIGINT so marca a flag; esta thread chama requestCancel() na
+        // sessao ONNX para terminar o Run() atual.
+        CancellerThread canceller;
+        if (modelCheck && cancelFlag_) {
+            canceller.thread = std::thread([&canceller, this, &modelCheck]() {
+                while (!canceller.done.load(std::memory_order_acquire)) {
+                    if (cancelFlag_->load())
+                        modelCheck->requestCancel();
+                    std::this_thread::sleep_for(
+                        std::chrono::milliseconds(20));
                 }
+            });
+        }
+
+        const auto processEntry = [&](const BatchPlan::Entry& entry, int idx) {
+            const QString file = QFileInfo(entry.inputPath).fileName();
+            const QString outName = QFileInfo(entry.outputPath).fileName();
+            QString err;
+            const bool ok = processImageFile(
+                entry.inputPath, entry.outputPath, options_, modelCheck,
+                &err, cancelFlag_);
+            if (!ok) {
+                // Cancelado a meio: nao conta como erro desta imagem; o
+                // bloco pos-workers contabiliza todas as nao processadas.
+                if (cancelFlag_ && cancelFlag_->load()) return;
+                QMutexLocker lock(&resultMutex);
+                result.errors++;
+                result.errorMessages.append(
+                    "[ERRO] " + file + ": " + err);
+                QMutexLocker clog(&coutMutex);
+                std::cerr << "[ERRO] " << file.toStdString() << ": "
+                          << err.toStdString() << std::endl;
+                return;
             }
+            QMutexLocker lock(&resultMutex);
+            result.ok++;
+            QMutexLocker clog(&coutMutex);
+            std::cout << "[" << (idx + 1) << "/" << result.total << "] "
+                      << file.toStdString() << " -> "
+                      << outName.toStdString() << std::endl;
         };
 
         const int workerCount = std::min<int>(concurrency, plan.size());
@@ -316,51 +405,42 @@ BatchProcessor::Result BatchProcessor::processFile(
         return result;
     }
 
+    if (cancelFlag_ && cancelFlag_->load()) {
+        result.cancelled = true;
+        result.errors = 1;
+        return result;
+    }
+
     try {
-        if (cancelFlag_ && cancelFlag_->load()) {
-            result.cancelled = true;
-            result.errors = 1;
-            return result;
+        std::shared_ptr<BackgroundRemover> remover;
+        if (!options_.useColorRemoval)
+            remover = BackgroundRemover::get(options_.modelPath);
+
+        // Tambem no ficheiro unico o SIGINT interrompe a inferencia em
+        // curso (o handler apenas marca cancelFlag_).
+        CancellerThread canceller;
+        if (remover && cancelFlag_) {
+            canceller.thread = std::thread([&canceller, this, &remover]() {
+                while (!canceller.done.load(std::memory_order_acquire)) {
+                    if (cancelFlag_->load())
+                        remover->requestCancel();
+                    std::this_thread::sleep_for(
+                        std::chrono::milliseconds(20));
+                }
+            });
         }
 
-        const QImage image =
-            ImagePostProcessor::loadImageExif(inputPath);
-        if (image.isNull()) {
-            QString error = I18n::tr("Failed to load the image");
-            QString hint;
-            if (!ImagePostProcessor::isFormatSupported(inputPath, &hint)
-                && !hint.isEmpty()) {
-                error += QStringLiteral(" (%1)").arg(hint);
+        QString error;
+        const bool ok = processImageFile(
+            inputPath, outputPath, options_, remover, &error, cancelFlag_);
+        canceller.done.store(true, std::memory_order_release);
+        if (canceller.thread.joinable()) canceller.thread.join();
+        if (!ok) {
+            if (cancelFlag_ && cancelFlag_->load()) {
+                result.cancelled = true;
+                result.errors = 1;
+                return result;
             }
-            result.errors = 1;
-            result.errorMessages.append(error);
-            std::cerr << error.toStdString() << std::endl;
-            return result;
-        }
-
-        QImage cutout;
-        if (options_.useColorRemoval) {
-            cutout = ImagePostProcessor::removeByColor(
-                image, options_.chromaKeyColor,
-                options_.chromaKeyTolerance,
-                options_.chromaKeyContiguous,
-                options_.chromaKeyPreservePixelArt,
-                options_.chromaDespill,
-                options_.chromaFeather);
-        } else {
-            const auto remover = BackgroundRemover::get(options_.modelPath);
-            cutout = remover->removeBackground(image);
-        }
-
-        const QImage processed =
-            ImagePostProcessor::apply(cutout, options_, image);
-        QString saveError;
-        if (!ImagePostProcessor::saveImage(
-                processed, outputPath, options_, inputPath, &saveError)) {
-            const QString error = I18n::tr("Failed to save the image")
-                + (saveError.isEmpty()
-                       ? QString()
-                       : QStringLiteral(": ") + saveError);
             result.errors = 1;
             result.errorMessages.append(error);
             std::cerr << error.toStdString() << std::endl;

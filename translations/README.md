@@ -13,8 +13,9 @@ carregam dicionários JSON embutidos nos binários:
 Chave não encontrada (ou dicionário em falta) cai para EN — nunca aparece
 uma chave crua na interface. EN não precisa de dicionário.
 
-Os ficheiros `.ts` nesta pasta são **gerados** a partir dos `TR()` do código
-(para quem quiser o Qt Linguist) com **fonte em EN**:
+Os ficheiros `.ts` nesta pasta (`pt_BR`, `en`, `es`, `fr`, `de`, `it`) são
+**gerados** a partir dos `TR()` do código e dos dicionários JSON (para quem
+quiser o Qt Linguist) com **fonte em EN**; o runtime usa sempre os JSON:
 
 ```bash
 # Extrair as strings TR() do código para .ts

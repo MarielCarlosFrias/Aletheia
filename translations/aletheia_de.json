@@ -9,6 +9,7 @@
   "0% for exact pixel art; increase for noisy backgrounds": "0 % für exaktes Pixel Art; bei verrauschten Hintergründen erhöhen",
   "0°": "0°",
   "100% Local and Private — your images are processed on your computer and never uploaded. Ideal for personal photos, documents and sprites.": "100 % lokal und privat — Ihre Bilder werden auf Ihrem Computer verarbeitet und niemals hochgeladen. Ideal für persönliche Fotos, Dokumente und Sprites.",
+  "100% local": "100 % lokal",
   "180°": "180°",
   "1:1": "1:1",
   "270°": "270°",
@@ -169,6 +170,7 @@
   "Extension adjusted to the chosen format: ": "Erweiterung an das gewählte Format angepasst: ",
   "Extra (with plugin)": "Extra (mit Plugin)",
   "Failed to encode PNG for clipboard.": "PNG für die Zwischenablage konnte nicht kodiert werden.",
+  "Failed to prepare image for clipboard.": "Bild konnte nicht für die Zwischenablage vorbereitet werden.",
   "Failed to load the image": "Bild konnte nicht geladen werden",
   "Failed to remove the background:\n": "Hintergrund konnte nicht entfernt werden:\n",
   "Failed to save the image": "Bild konnte nicht gespeichert werden",
@@ -556,5 +558,13 @@
   "Sand theme": "Sand-Design",
   "High contrast theme": "Kontrastreiches Design",
   "Appearance, language and AI runtime": "Darstellung, Sprache und KI-Laufzeit",
-  "Rendering and pixel grid options": "Rendering- und Pixelraster-Optionen"
+  "Rendering and pixel grid options": "Rendering- und Pixelraster-Optionen",
+  "Output path or directory (default: _rembg_output for folders; next to the input for a single file).": "Ausgabepfad oder -ordner (Standard: _rembg_output für Ordner; bei einer einzelnen Datei neben der Eingabe).",
+  "Maximum input image size in megapixels (0 = no limit).": "Maximale Größe des Eingabebilds in Megapixeln (0 = unbegrenzt).",
+  "use an integer >= 0 (0 = no limit).": "verwende eine ganze Zahl >= 0 (0 = unbegrenzt).",
+  "Cancelled by user": "Vom Benutzer abgebrochen",
+  "Image exceeds the size limit (%1 MP > %2 MP).": "Das Bild überschreitet das Größenlimit (%1 MP > %2 MP).",
+  "Error: not enough free disk space (%1 needed, %2 available).": "Fehler: Nicht genügend freier Speicherplatz (%1 benötigt, %2 verfügbar).",
+  "Resuming download… ": "Download wird fortgesetzt… ",
+  "path": "Pfad"
 }

@@ -18,6 +18,10 @@ struct ProcessingOptions {
     int jpegQuality = 90;    // 0-100
     int webpQuality = 90;    // 0-100
     int maxConcurrentImages = 1;
+    // Limite de dimensao da imagem de entrada em megapixels (0 = sem
+    // limite). Verificado antes de descodificar, para evitar esgotar a
+    // memoria com ficheiros enormes no CLI/lote.
+    int maxImageMegapixels = 0;
 
     enum BackgroundStyle {
         BgTransparent,

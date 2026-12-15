@@ -9,6 +9,7 @@
   "0% for exact pixel art; increase for noisy backgrounds": "0% per pixel art preciso; aumentare per sfondi rumorosi",
   "0°": "0°",
   "100% Local and Private — your images are processed on your computer and never uploaded. Ideal for personal photos, documents and sprites.": "100% locale e privato — le tue immagini sono elaborate sul tuo computer e non vengono mai caricate. Ideale per foto personali, documenti e sprite.",
+  "100% local": "100% locale",
   "180°": "180°",
   "1:1": "1:1",
   "270°": "270°",
@@ -169,6 +170,7 @@
   "Extension adjusted to the chosen format: ": "Estensione regolata al formato scelto: ",
   "Extra (with plugin)": "Extra (con plugin)",
   "Failed to encode PNG for clipboard.": "Impossibile codificare il PNG per gli appunti.",
+  "Failed to prepare image for clipboard.": "Impossibile preparare l'immagine per gli appunti.",
   "Failed to load the image": "Impossibile caricare l'immagine",
   "Failed to remove the background:\n": "Impossibile rimuovere lo sfondo:\n",
   "Failed to save the image": "Impossibile salvare l'immagine",
@@ -556,5 +558,13 @@
   "Sand theme": "Tema sabbia",
   "High contrast theme": "Tema ad alto contrasto",
   "Appearance, language and AI runtime": "Aspetto, lingua e runtime IA",
-  "Rendering and pixel grid options": "Opzioni di rendering e griglia di pixel"
+  "Rendering and pixel grid options": "Opzioni di rendering e griglia di pixel",
+  "Output path or directory (default: _rembg_output for folders; next to the input for a single file).": "Percorso o cartella di output (predefinito: _rembg_output per le cartelle; accanto all'input per un singolo file).",
+  "Maximum input image size in megapixels (0 = no limit).": "Dimensione massima dell'immagine di input in megapixel (0 = senza limite).",
+  "use an integer >= 0 (0 = no limit).": "usa un intero >= 0 (0 = senza limite).",
+  "Cancelled by user": "Annullato dall'utente",
+  "Image exceeds the size limit (%1 MP > %2 MP).": "L'immagine supera il limite di dimensione (%1 MP > %2 MP).",
+  "Error: not enough free disk space (%1 needed, %2 available).": "Errore: spazio libero su disco insufficiente (%1 necessari, %2 disponibili).",
+  "Resuming download… ": "Ripresa del download… ",
+  "path": "percorso"
 }

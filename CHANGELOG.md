@@ -6,6 +6,8 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
 ### Adicionado
 
 - **Redesign global de UX/UI**: cabeçalho mais silencioso, canvas com
@@ -31,6 +33,15 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
   nunca comprimidos abaixo do mínimo, rótulos nunca esmagados).
 - **Traduções completas**: temas adicionais, preferências, tooltips e
   resumos do lote agora traduzidos em PT/ES/FR/DE/IT (0 chaves em falta).
+- **Limite de imagem configurável**: `ProcessingOptions::maxImageMegapixels`
+  (0 = sem limite) verificado pelo cabeçalho antes de descodificar; CLI e
+  lote usam 100 MP por omissão via `--max-megapixels N`.
+- **Download de modelos**: verificação de espaço livre antes de começar,
+  retoma de downloads interrompidos (`.part` + HTTP Range, com fallback se o
+  servidor responder 200) e validação SHA256 sobre o ficheiro completo.
+- **`EditorLogic`**: lógica pura do Editor extraída para o core e coberta por
+  testes (fundo de saída, geometria, merge de edições de pincel, plano de
+  save, aviso de >50 MP, formatação de estado e nomes temporários).
 
 ### Alterado
 
@@ -47,23 +58,46 @@ Todas as alterações relevantes são documentadas aqui. O formato segue
 - **Modelos**: catálogo com colunas Modelo/Caso de uso/Tamanho/Estado,
   "★ Recomendado" no U²-Netp, ações Download/Cancelar/Atualizar/Apagar com
   hierarquia clara; validação SHA256 inalterada.
-- **Ajuda**: índice "Nesta página" com ligações locais, colunas únicas
-  abaixo de 720 px, posição de scroll preservada.
+- **Ajuda**: cabeçalho de identidade com selo "100% local", índice
+  "Nesta página" com ligações locais, secções com barra de acento e
+  cartões separados (sem regras de 1 px), atalhos em chips alinhados e
+  colunas únicas abaixo de 920 px; posição de scroll preservada e
+  contraste dos textos sobre painéis tingidos reforçado.
 - **Primeiro arranque**: sem preferência guardada, o Editor seleciona o
   primeiro modelo instalado em vez do caminho personalizado vazio (a
   primeira remoção por IA deixava de falhar com "modelo indisponível").
 - **Imagens da documentação** (`docs/images/`) substituídas pelas capturas
   verificadas da nova interface; READMEs ajustados (Preferências, temas,
   provedor).
+- **Pipeline único de lote/imagem**: `BatchProcessor::processImageFile()` é
+  usado pelo CLI e pela aba Lote da GUI (mesmas verificações de tamanho,
+  EXIF, efeitos e escrita atómica).
+- **CLI**: ajuda de `-o/--output` esclarece o destino por omissão de um único
+  ficheiro; nova opção `--max-megapixels`.
+- **Traduções**: `scripts/extract_tr.py` gera agora os seis `.ts`
+  (PT-BR/EN/ES/FR/DE/IT) e o `--check` do CI valida todos.
 
 ### Corrigido
 
-- **Cancelamento**: a flag `cancelRequested_` não era reposta no caminho
-  pós-`Run()`, pelo que o pedido de cancelamento seguinte falhava com um erro
-  fantasma de "Inferência cancelada"; agora usa `exchange` em todos os pontos.
+- **Copiar para a área de transferência**: Ctrl+C/Ctrl+Shift+C com foco num
+  campo de texto (incl. spinboxes e log) era descartado em silêncio e não
+  copiava nem o texto nem a imagem; agora os atalhos usam contexto de
+  aplicação e copiam o texto selecionado ou a imagem processada, os botões
+  Copiar/Copiar PNG transparente mantêm-se diretos e um resultado nulo de
+  pós-processamento é reportado em vez de registado como sucesso falso.
+  Ctrl+V dentro de campos de texto volta a colar texto via delegação ao
+  campo focado.
+- **Cancelamento**: substituído o flag partilhado por uma geração de
+  cancelamento capturada no início de cada inferência; elimina o erro
+  fantasma de "Inferência cancelada" após `Run()`/exceção e a corrida entre
+  workers do lote. Ctrl+C no CLI interrompe também a inferência em curso
+  (lote e ficheiro único). Cancelar durante o carregamento do modelo na GUI
+  já não envenena o modelo em cache; `ModelCache` usa epoch para ignorar
+  carregamentos obsoletos após `resetModel()`.
 - **Download de modelos**: falha de escrita no disco (disco cheio / permissões)
   é detetada durante o download e reportada como erro de escrita, em vez de
-  "SHA256 inválido".
+  "SHA256 inválido"; falhas de rede/cancelamento preservam o `.part` para
+  retomar.
 - **Batch GUI**: pré-verificação do modelo antes de iniciar o lote; modo
   Cor/Chroma Key continua sem precisar de modelo.
 - **CLI**: `-o` a apontar para um ficheiro existente é reportado como erro

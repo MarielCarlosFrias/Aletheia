@@ -91,6 +91,13 @@ private:
     // true quando uma escrita do .part falhou (disco cheio/sem permissao):
     // o erro e reportado como erro de escrita, nao como hash invalido.
     bool writeFailed_ = false;
+    // Retoma de um .part existente: resuming_ indica que foi enviado
+    // Range; responseChecked_ valida a resposta (206 mantem, 200
+    // recomeca do zero); activeOffset_ e o offset ja gravado no disco.
+    bool resuming_ = false;
+    bool responseChecked_ = false;
+    qint64 resumeOffset_ = 0;
+    qint64 activeOffset_ = 0;
     QFile outFile_;
     QString pendingFileName_;   // nome final do modelo em descarga
     QString pendingSha256Hex_;  // hash esperado (vazio = sem verificacao)

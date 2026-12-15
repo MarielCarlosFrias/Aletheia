@@ -163,6 +163,46 @@ int main(int argc, char* argv[])
     }
     std::printf("OK: caso5: ficheiros de saida presentes\n");
 
+    // ---- Caso 6: limite configuravel de megapixels ----
+    // A verificacao usa apenas o cabecalho da imagem (QImageReader),
+    // sem a descodificar, e e aplicada antes do pipeline.
+    const QString bigDir = tmp.path() + "/big";
+    QDir().mkpath(bigDir);
+    {
+        // 1200x1000 = 1.2 MP; criar em memoria e gravar e rapido.
+        QImage big(1200, 1000, QImage::Format_RGB32);
+        big.fill(Qt::white);
+        CHECK(big.save(bigDir + "/d_grande.png", "PNG"),
+              "caso6: imagem > 1 MP criada");
+        QImage small(80, 60, QImage::Format_RGB32);
+        small.fill(Qt::white);
+        CHECK(small.save(bigDir + "/e_pequena.png", "PNG"),
+              "caso6: imagem pequena criada");
+    }
+    ProcessingOptions limitOptions;
+    limitOptions.useColorRemoval = true;
+    limitOptions.maxImageMegapixels = 1;
+    {
+        QString error;
+        const bool ok = BatchProcessor::processImageFile(
+            bigDir + "/d_grande.png", bigDir + "/d_out.png",
+            limitOptions, nullptr, &error);
+        CHECK(!ok, "caso6: imagem acima do limite e rejeitada");
+        CHECK(error.contains("limite") || error.contains("limit"),
+              "caso6: mensagem explica o limite excedido");
+        CHECK(!QFile::exists(bigDir + "/d_out.png"),
+              "caso6: nada foi escrito para a imagem rejeitada");
+    }
+    {
+        QString error;
+        const bool ok = BatchProcessor::processImageFile(
+            bigDir + "/e_pequena.png", bigDir + "/e_out.png",
+            limitOptions, nullptr, &error);
+        CHECK(ok, "caso6: imagem dentro do limite e processada");
+        CHECK(QFile::exists(bigDir + "/e_out.png"),
+              "caso6: saida da imagem pequena existe");
+    }
+
     if (failures == 0)
         std::printf("Todos os testes do BatchProcessor passaram.\n");
     return failures == 0 ? 0 : 1;

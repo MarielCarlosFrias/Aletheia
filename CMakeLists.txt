@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(aletheia VERSION 1.4.5)
+project(aletheia VERSION 1.5.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -190,6 +190,8 @@ add_library(aletheia_core STATIC
     src/core/batchplan.h
     src/core/batchprocessor.cpp
     src/core/batchprocessor.h
+    src/core/editorlogic.cpp
+    src/core/editorlogic.h
     src/core/i18n.cpp
     src/core/i18n.h
     src/core/imagepostprocessor.cpp
@@ -354,14 +356,14 @@ add_executable(test_i18n
     tests/test_i18n.cpp)
 target_link_libraries(test_i18n PRIVATE aletheia_core)
 aletheia_set_onnx_rpath(test_i18n)
-# O teste valida os dicionarios ES/FR (DE/IT ainda nao existem): precisa do recurso embutido.
+# O teste valida os dicionarios PT/ES/FR/DE/IT: precisa do recurso embutido.
 aletheia_add_translation_resources(test_i18n)
 add_test(NAME i18n_test COMMAND test_i18n)
 add_test(NAME i18n_test_es COMMAND test_i18n es)
 add_test(NAME i18n_test_fr COMMAND test_i18n fr)
 add_test(NAME i18n_test_de COMMAND test_i18n de)
 add_test(NAME i18n_test_it COMMAND test_i18n it)
-# 77 = "dicionario ainda nao existe" (DE/IT em preparacao): SKIP em vez de falha.
+# 77 = "dicionario em falta": mantem-se como SKIP por compatibilidade.
 set_tests_properties(i18n_test i18n_test_es i18n_test_fr i18n_test_de i18n_test_it
     PROPERTIES SKIP_RETURN_CODE 77)
 
@@ -418,6 +420,12 @@ add_executable(test_imageformats
 target_link_libraries(test_imageformats PRIVATE aletheia_core)
 aletheia_set_onnx_rpath(test_imageformats)
 add_test(NAME imageformats_test COMMAND test_imageformats)
+
+add_executable(test_editorlogic
+    tests/test_editorlogic.cpp)
+target_link_libraries(test_editorlogic PRIVATE aletheia_core)
+aletheia_set_onnx_rpath(test_editorlogic)
+add_test(NAME editorlogic_test COMMAND test_editorlogic)
 
 # Contraste, persistencia dos temas e recursos vetoriais partilhados.
 add_executable(test_theme
@@ -501,6 +509,17 @@ add_test(NAME inference_test
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/u2netp.onnx")
     set_tests_properties(inference_test PROPERTIES DISABLED TRUE)
     message(STATUS "Teste de inferencia desativado: u2netp.onnx nao encontrado")
+endif()
+
+add_executable(test_cancellation
+    tests/test_cancellation.cpp)
+target_link_libraries(test_cancellation PRIVATE aletheia_core)
+aletheia_set_onnx_rpath(test_cancellation)
+add_test(NAME cancellation_test
+    COMMAND test_cancellation "${CMAKE_SOURCE_DIR}/u2netp.onnx")
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/u2netp.onnx")
+    set_tests_properties(cancellation_test PROPERTIES DISABLED TRUE)
+    message(STATUS "Teste de cancelamento desativado: u2netp.onnx nao encontrado")
 endif()
 
 # Matriz visual da UI (screenshots dos estados em todos os temas/tamanhos).
@@ -671,9 +690,10 @@ else()
     set(CPACK_STRIP_FILES ON)
 endif()
 
-# Traducoes: os .ts em translations/ sao gerados por scripts/extract_tr.py
-# a partir dos pares TR("pt","en") no codigo. Com ALETHEIA_BUILD_TRANSLATIONS=ON
-# o CMake compila os .qm com lrelease e instala-os junto ao executavel.
+# Traducoes: os .ts em translations/ sao artefactos gerados por
+# scripts/extract_tr.py a partir dos TR("...") EN e dos dicionarios JSON
+# (a fonte de verdade em runtime). Com ALETHEIA_BUILD_TRANSLATIONS=ON
+# o CMake compila todos os .qm com lrelease e instala-os junto ao executavel.
 if(ALETHEIA_BUILD_TRANSLATIONS)
     find_package(Qt6 QUIET COMPONENTS LinguistTools)
     if(Qt6LinguistTools_FOUND)
@@ -681,7 +701,10 @@ if(ALETHEIA_BUILD_TRANSLATIONS)
             TS_FILES
                 translations/aletheia_pt_BR.ts
                 translations/aletheia_en.ts
+                translations/aletheia_es.ts
                 translations/aletheia_fr.ts
+                translations/aletheia_de.ts
+                translations/aletheia_it.ts
             QM_FILES_OUTPUT_VARIABLE QM_FILES)
         install(FILES ${QM_FILES} DESTINATION share/aletheia/translations OPTIONAL)
     else()
@@ -706,8 +729,9 @@ if(CMAKE_CXX_FLAGS MATCHES "sanitize=address" AND EXISTS "${CMAKE_SOURCE_DIR}/as
     # (senao o plugin xcb aborta com "could not connect to display").
     set_property(TEST postprocessing_test batchplan_test modelpath_test
         modelvalidator_test savepath_test imageformats_test
-        gui_test_pt gui_test_en batchprocessor_test inference_test
-        visual_regression_test
+        editorlogic_test gui_test_pt gui_test_en batch_tab_test models_test
+        theme_test ui_visuals_test batchprocessor_test
+        inference_test cancellation_test visual_regression_test
         APPEND PROPERTY ENVIRONMENT "${ALETHEIA_ASAN_ENV}")
 endif()
 

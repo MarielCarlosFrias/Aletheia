@@ -28,6 +28,7 @@ void InferenceWorker::resetModel()
     QMutexLocker lock(&cache_->mutex);
     cache_->remover.reset();
     cache_->loadedPath.clear();
+    ++cache_->epoch;
 }
 
 void InferenceWorker::cancel()
@@ -54,10 +55,12 @@ std::shared_ptr<BackgroundRemover> InferenceWorker::obtainRemover(
 {
     if (errorMessage) errorMessage->clear();
     if (!cache) return nullptr;
+    quint64 startEpoch = 0;
     {
         QMutexLocker lock(&cache->mutex);
         if (cache->remover && cache->loadedPath == modelPath)
             return cache->remover;
+        startEpoch = cache->epoch;
     }
 
     // Carrega fora do lock: a GUI pode pedir resetModel() enquanto o
@@ -77,6 +80,11 @@ std::shared_ptr<BackgroundRemover> InferenceWorker::obtainRemover(
 
     {
         QMutexLocker lock(&cache->mutex);
+        // Se o modelo foi trocado/apagado durante a carga, este
+        // resultado ficou obsoleto: devolve-o para o job atual, mas
+        // nao o instala na cache.
+        if (cache->epoch != startEpoch)
+            return loaded;
         if (cache->remover && cache->loadedPath == modelPath)
             return cache->remover;
         cache->remover = loaded;
@@ -96,6 +104,10 @@ void InferenceWorker::start(const QImage& image,
     const QString errGeneric = TR("Failure: ");
     const QString errUnknown = TR("Unknown error during inference.");
     const QString errCancelled = TR("Inference cancelled by user.");
+
+    // Um novo pedido enquanto o anterior ainda esta a terminar nao pode
+    // criar dois jobs em paralelo sobre a mesma cache.
+    if (watcher_.isRunning()) return;
 
     // Limpa um eventual pedido de cancelamento anterior.
     cache_->cancelRequested.store(false);
@@ -117,9 +129,11 @@ void InferenceWorker::start(const QImage& image,
                              generation };
                 }
                 // Se o utilizador cancelou durante o carregamento do
-                // modelo, aborta antes de iniciar a inferencia.
+                // modelo, aborta antes de iniciar a inferencia. Nao
+                // chamar requestCancel() aqui: envenenaria o modelo
+                // recem-carregado (que fica em cache) para a proxima
+                // inferencia.
                 if (cache->cancelRequested.exchange(false)) {
-                    remover->requestCancel();
                     return { QImage(), errCancelled, generation };
                 }
                 // A inferencia devolve a mascara alfa CRUA (sem efeitos).
@@ -127,8 +141,13 @@ void InferenceWorker::start(const QImage& image,
                 // guarda a base para o live preview reaplicar os efeitos
                 // quando as opcoes mudam. A geometria (crop/rotacao/
                 // resize) so e aplicada no export.
-                return { remover->removeBackground(img),
-                         QString(), generation };
+                QImage result = remover->removeBackground(img);
+                // Cancelamento pedido depois de Run() terminar mas antes
+                // de o resultado ser entregue: descarta-o.
+                if (cache->cancelRequested.exchange(false)) {
+                    return { QImage(), errCancelled, generation };
+                }
+                return { result, QString(), generation };
             } catch (const Ort::Exception& e) {
                 return { QImage(),
                          errOnnx + QString::fromUtf8(e.what()),

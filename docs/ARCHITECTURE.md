@@ -42,15 +42,24 @@ base guardada, sem re-executar a inferência.
 ## Threads
 
 - **GUI**: toda a UI na thread principal; inferência, flood-fill, save,
-  auto-crop e lote correm em `QtConcurrent` com `QFutureWatcher`
-- **CLI lote**: pool fixo de threads (`-j N`, limitado a `2×hardware_concurrency`)
+  auto-crop e lote correm em `QtConcurrent` com `QFutureWatcher`; o lote
+  usa o mesmo `BatchProcessor::processImageFile()` do CLI
+- **CLI lote**: pool fixo de threads (`-j N`, limitado ao número de CPUs).
+  `BatchProcessor` monitoriza a flag de cancelamento externa e chama
+  `BackgroundRemover::requestCancel()`, interrompendo também a inferência
+  em curso (imagem única incluída); saída 130 no Ctrl+C
 - **Modelo**: cache partilhada (`BackgroundRemover::get()`) protegida por mutex;
-  o cancelamento usa um vetor de `RunOptions` ativos
+  cada inferência captura uma geração de cancelamento e só é cancelada se
+  `requestCancel()` for chamado durante o seu `Run()` (sem estado fantasma
+  entre chamadas/workers); `ModelCache` na GUI tem epoch próprio para não
+  reinstalar um modelo carregado antes de `resetModel()`
 
 ## i18n
 
 - EN é a língua de origem: `TR("texto em inglês")` nos call sites
 - PT-BR, ES, FR, DE, IT: dicionário JSON embutido (`translations/aletheia_<lang>.json`, chave = string EN)
+- `scripts/extract_tr.py` gera os seis `.ts` (PT-BR/EN/ES/FR/DE/IT) a partir
+  do código e dos JSON; `--check` no CI garante que estão em dia
 - Seleção: `ALETHEIA_LANG` env → QSettings → locale do sistema
 
 ## Módulos do core (testados unitariamente)
@@ -66,9 +75,12 @@ Lógica que vive em `aletheia_core` e tem testes próprios:
 | `presets.h` | Tabela declarativa de predefinições de efeitos |
 | `modelvalidator.*` | Verificação de integridade (tamanho + SHA256) dos modelos |
 | `modelpathresolver.*` | Resolução de caminhos dos modelos nativos |
-| `imagepostprocessor.*` | Pós-processamento (efeitos, geometria, chroma key, I/O) |
-| `backgroundremover.*` | Sessão ONNX: inferência e construção da máscara |
-| `i18n.*` | Idiomas EN (origem)/PT-BR/ES/FR (JSON embutido); DE/IT planeados |
+| `imagepostprocessor.*` | Pós-processamento (efeitos, geometria, chroma key, I/O) + leitura do cabeçalho para limite de MP |
+| `batchprocessor.*` | Pipeline de imagem única/lote partilhado CLI+GUI, cancelamento e limite de megapixels |
+| `editorlogic.*` | Lógica testável do Editor: fundo de saída, geometria, merge de pincel, plano de save, estado/avisos |
+| `backgroundremover.*` | Sessão ONNX: inferência, máscara e cancelamento por geração |
+| `modelmanager.*` | Catálogo de modelos, download com retoma/checagem de espaço, validação SHA256 |
+| `i18n.*` | Idiomas EN (origem)/PT-BR/ES/FR/DE/IT (JSON embutido) |
 
 A GUI (`aletheia_gui`) compõe estes módulos; a regra é: **lógica
 testável vive no core**, a GUI fica com wiring e apresentação.

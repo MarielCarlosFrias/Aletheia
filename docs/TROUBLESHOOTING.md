@@ -45,7 +45,10 @@ ALETHEIA_PROVIDER=cuda ./build-release/aletheia_cli --help  # vê no log o provi
 Providers: `auto` (CUDA → DML → CoreML → CPU), `cpu`, `cuda`, `dml`, `coreml`.
 
 ### Imagem muito grande (>50 MP)
-O programa avisa. Para imagens grandes, redimensione primeiro ou use o CLI com `-j 1`.
+A GUI avisa acima de 50 MP. O CLI e o lote rejeitam por omissão imagens
+acima de 100 MP antes de as descodificar (evita esgotar a RAM); ajuste com
+`--max-megapixels N` (`0` desativa o limite). Para imagens grandes,
+redimensione primeiro ou use o CLI com `-j 1`.
 
 ### Erro "Modelo corrompido"
 Na aba Modelos, apague e volte a descarregar — o SHA256 é verificado automaticamente.
@@ -56,7 +59,7 @@ Na aba Modelos, apague e volte a descarregar — o SHA256 é verificado automati
 |---|---|---|
 | `ALETHEIA_LANG` | `pt`, `en`, `es`, `fr`, `de`, `it` | Idioma da interface |
 | `ALETHEIA_PROVIDER` | `auto`, `cpu`, `cuda`, `dml`, `coreml` | Execution provider ONNX |
-| `ALETHEIA_THEME` | `dark`, `light`, `system` | Tema da GUI |
+| `ALETHEIA_THEME` | `light`, `dark`, `system`, `midnight`, `ocean`, `sand`, `contrast` | Tema da GUI |
 | `ALETHEIA_NO_UPDATE_CHECK` | (qualquer) | Desativa verificação de updates |
 | `ALETHEIA_ONNX_DIR` | caminho | Diretório do ONNX Runtime (build) |
 | `BG_REMOVER_LANG` / `BG_REMOVER_THEME` | (legacy) | Aliases antigos, ainda funcionam |

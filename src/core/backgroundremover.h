@@ -23,10 +23,10 @@ public:
 
     QImage removeBackground(const QImage& input);
 
-    // Solicita cancelamento da inferência em curso.
+    // Solicita cancelamento das inferências em curso. As inferências
+    // iniciadas depois deste pedido não são afetadas: cada chamada a
+    // removeBackground() captura a geração de cancelamento no início.
     void requestCancel();
-
-    bool isCancelled() const { return cancelRequested_.load(); }
 
     // Resolucao de entrada que o modelo espera (320 na U2-Net/Silueta,
     // 1024 na ISNet). Detetada automaticamente no construtor.
@@ -65,7 +65,11 @@ private:
     qint64 modelSize_ = 0;
     QDateTime modelModified_;
 
-    mutable std::atomic<bool> cancelRequested_{false};
+    // Geração de cancelamento: requestCancel() incrementa-a e termina
+    // os runs ativos. Cada removeBackground() captura o valor no início
+    // e compara-o no fim; assim um pedido antigo nunca envenena a
+    // inferência seguinte (nem é consumido por outro worker).
+    mutable std::atomic<quint64> cancelGeneration_{0};
     mutable std::mutex runMutex_;
     // Conjunto de RunOptions ativos: cada inferencia em curso regista o
     // seu shared_ptr aqui; requestCancel() itera e chama SetTerminate()

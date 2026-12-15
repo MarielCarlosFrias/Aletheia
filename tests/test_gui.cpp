@@ -6,6 +6,10 @@
 // ele, o caso de inferencia valida a recuperacao da UI depois do erro.
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
+#include <QMimeData>
+#include <QShortcut>
+#include <QTextCursor>
 #include <QComboBox>
 #include <QDir>
 #include <QDialog>
@@ -36,6 +40,7 @@
 #include <QTimer>
 #include <QWidget>
 #include <cstdio>
+#include <functional>
 
 #include "mainwindow.h"
 #include "maskeditcanvas.h"
@@ -812,7 +817,7 @@ int main(int argc, char* argv[])
         }
     }
 
-    // ---- 14b. Ajuda navegavel (ancoras locais) e responsiva (<720px) ----
+    // ---- 14b. Ajuda navegavel (ancoras locais) e responsiva (<920px) ----
     {
         auto* help = window.findChild<QTextBrowser*>("helpView");
         CHECK(help != nullptr, "aba Ajuda tem helpView");
@@ -852,13 +857,13 @@ int main(int argc, char* argv[])
         spin();
         const QString wideHtml = standalone.toHtml();
         CHECK(wideHtml.contains("width=\"33%\""),
-              "layout largo (>720px) mostra recursos em varias colunas");
+              "layout largo (>920px) mostra recursos em varias colunas");
         standalone.resize(600, 600);
         spin();
         const QString narrowHtml = standalone.toHtml();
         CHECK(!narrowHtml.contains("width=\"33%\"")
                   && !narrowHtml.contains("width=\"50%\""),
-              "layout estreito (<720px) passa a uma coluna");
+              "layout estreito (<920px) passa a uma coluna");
         const char* shortcuts[] = {"Ctrl+O", "Ctrl+D", "Ctrl+S", "Ctrl+C",
                                    "Ctrl+Z", "Ctrl+M", "F1", "Ctrl+Q"};
         for (const char* sc : shortcuts)
@@ -867,8 +872,87 @@ int main(int argc, char* argv[])
         standalone.resize(1000, 600);
         spin();
         CHECK(standalone.toHtml().contains("width=\"33%\""),
-              "voltar acima de 720px repoe o layout em colunas");
+              "voltar acima de 920px repoe o layout em colunas");
         standalone.close();
+    }
+
+    // ---- 14c. Copiar para a area de transferencia (botoes e Ctrl+C) ----
+    {
+        auto* copyBtn = window.findChild<QPushButton*>("copyButton");
+        auto* copyTransBtn =
+            window.findChild<QPushButton*>("copyTransparentButton");
+        auto* log14 = window.findChild<QPlainTextEdit*>("logEdit");
+        QClipboard* clipboard = QApplication::clipboard();
+        CHECK(copyBtn && copyTransBtn && log14 && copyBtn->isEnabled(),
+              "caso14c: botoes Copiar ativos com resultado");
+        if (copyBtn && copyTransBtn && log14 && copyBtn->isEnabled()) {
+            const auto actAndWait = [&](const std::function<void()>& act) {
+                bool done = false;
+                QEventLoop loop;
+                const QMetaObject::Connection conn = QObject::connect(
+                    &window, &MainWindow::jobFinished, &loop,
+                    [&done, &loop]() { done = true; loop.quit(); });
+                act();
+                QTimer::singleShot(30000, &loop, &QEventLoop::quit);
+                loop.exec();
+                QObject::disconnect(conn);
+                spin();
+                return done;
+            };
+            // Botao Copiar: a imagem processada vai para o clipboard.
+            clipboard->clear();
+            spin();
+            CHECK(actAndWait([&]() { copyBtn->click(); })
+                      && !clipboard->image().isNull(),
+                  "caso14c: botao Copiar coloca a imagem no clipboard");
+            // Botao Copiar PNG transparente: mime image/png presente.
+            clipboard->clear();
+            spin();
+            const bool transDone =
+                actAndWait([&]() { copyTransBtn->click(); });
+            const QMimeData* mime = clipboard->mimeData();
+            CHECK(transDone && mime
+                      && mime->hasFormat(QStringLiteral("image/png")),
+                  "caso14c: Copiar PNG transparente expoe image/png");
+            // O atalho Ctrl+C: procura o QShortcut registado e dispara-o
+            // (o keyClick do harness nao passa pelo gestor de atalhos).
+            QShortcut* scCopy14 = nullptr;
+            for (QShortcut* sc : window.findChildren<QShortcut*>()) {
+                if (sc->key() == QKeySequence::Copy) {
+                    scCopy14 = sc;
+                    break;
+                }
+            }
+            CHECK(scCopy14 != nullptr, "caso14c: atalho Ctrl+C registado");
+            // Ctrl+C com selecao num campo: copia o texto selecionado.
+            clipboard->clear();
+            spin();
+            log14->setPlainText(QStringLiteral("caminho/selecionado"));
+            window.activateWindow();
+            spin();
+            log14->setFocus();
+            log14->selectAll();
+            spin();
+            if (scCopy14) emit scCopy14->activated();
+            spin();
+            CHECK(clipboard->text()
+                      == QStringLiteral("caminho/selecionado"),
+                  "caso14c: Ctrl+C com selecao copia o texto do campo");
+            // Ctrl+C sem selecao: copia a imagem (mesmo com foco no campo).
+            clipboard->clear();
+            spin();
+            {
+                QTextCursor cursor = log14->textCursor();
+                cursor.clearSelection();
+                cursor.movePosition(QTextCursor::End);
+                log14->setTextCursor(cursor);
+            }
+            spin();
+            CHECK(actAndWait([&]() {
+                          if (scCopy14) emit scCopy14->activated();
+                      }) && !clipboard->image().isNull(),
+                  "caso14c: Ctrl+C sem selecao copia a imagem");
+        }
     }
 
     // ---- 15. Trocar de tema em runtime (incl. Sistema) sem fantasmas ----

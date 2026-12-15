@@ -1,5 +1,6 @@
 #include "batchtabcontroller.h"
 #include "backgroundremover.h"
+#include "batchprocessor.h"
 #include "imagepostprocessor.h"
 #include "inferenceworker.h"
 #include "modelpathresolver.h"
@@ -379,6 +380,11 @@ void BatchTabController::processBatch()
 
     batchOptions_ = config_.optionsProvider ? config_.optionsProvider()
                                             : ProcessingOptions();
+    // Limite por omissao do lote GUI (o mesmo do CLI) contra ficheiros
+    // gigantes que esgotariam a RAM; um optionsProvider pode definir
+    // outro valor > 0.
+    if (batchOptions_.maxImageMegapixels <= 0)
+        batchOptions_.maxImageMegapixels = 100;
     // Pre-verificacao do modelo (fora do modo Cor/Chroma Key): falhar
     // uma unica vez com uma mensagem clara em vez de N erros (um por
     // imagem) no meio do lote.
@@ -449,54 +455,33 @@ void BatchTabController::processBatchStep()
 
     // Mensagens de erro traduzidas na GUI antes da thread (I18n usa
     // QSettings, que nao deve ser lido fora da thread principal).
-    const QString errLoad = TR("Failed to load the image");
-    const QString errSave = TR("Failed to save the image");
     const QString errModel = TR("model unavailable");
     const QString errOnnx = TR("ONNX error: ");
     const QString errUnknown = TR("Unknown error processing the image");
 
-    // Cada imagem corre na thread de trabalho; a GUI so recebe o
-    // resultado via watcher e agenda o passo seguinte.
+    // Cada imagem corre na thread de trabalho com o MESMO pipeline do
+    // CLI (BatchProcessor::processImageFile): load com EXIF, remocao por
+    // IA/cor, efeitos/geometria e save atomico num unico sitio.
     watcher_.setFuture(QtConcurrent::run(
         [cache = config_.modelCache, options = batchOptions_,
          in = entry.inputPath, out = entry.outputPath,
-         errLoad, errSave, errModel, errOnnx, errUnknown]() -> QString {
+         errModel, errOnnx, errUnknown]() -> QString {
             try {
-                // setAutoTransform respeita a orientacao EXIF, como no
-                // CLI; sem isto fotos de telemovel saiam rodadas no lote.
-                const QImage img = ImagePostProcessor::loadImageExif(in);
-                if (img.isNull())
-                    return errLoad;
-                QImage processed;
-                if (options.useColorRemoval) {
-                    // C5: Lote em modo Cor / Chroma Key (Pixel Art):
-                    // mesmo pipeline da imagem única + CLI; não usa ONNX.
-                    const QImage removed = ImagePostProcessor::removeByColor(
-                        img, options.chromaKeyColor,
-                        options.chromaKeyTolerance,
-                        options.chromaKeyContiguous,
-                        options.chromaKeyPreservePixelArt,
-                        options.chromaDespill, options.chromaFeather);
-                    processed = ImagePostProcessor::apply(removed, options, img);
-                } else {
+                std::shared_ptr<BackgroundRemover> remover;
+                if (!options.useColorRemoval) {
                     QString modelError;
-                    const std::shared_ptr<BackgroundRemover> r =
-                        InferenceWorker::obtainRemover(
-                            cache, options.modelPath, &modelError);
-                    if (!r) {
+                    remover = InferenceWorker::obtainRemover(
+                        cache, options.modelPath, &modelError);
+                    if (!remover) {
                         return modelError.isEmpty()
                             ? errModel
                             : errModel + QStringLiteral(": ") + modelError;
                     }
-                    processed = ImagePostProcessor::apply(
-                        r->removeBackground(img), options, img);
                 }
-                QString saveError;
-                if (!ImagePostProcessor::saveImage(
-                        processed, out, options, in, &saveError)) {
-                    return saveError.isEmpty()
-                        ? errSave : errSave + QStringLiteral(": ") + saveError;
-                }
+                QString error;
+                if (!BatchProcessor::processImageFile(
+                        in, out, options, remover, &error))
+                    return error;
                 return QString();
             } catch (const Ort::Exception& e) {
                 return errOnnx + QString::fromUtf8(e.what());

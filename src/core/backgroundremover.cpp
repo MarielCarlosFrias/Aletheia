@@ -197,11 +197,15 @@ std::shared_ptr<BackgroundRemover> BackgroundRemover::get(const QString& modelPa
     return sp;
 }
 
+namespace {
+constexpr char kCancelledMessage[] = "Inferência cancelada pelo usuário";
+}
+
 void BackgroundRemover::requestCancel() {
-    cancelRequested_.store(true);
-    // Cancela TODAS as inferencias em curso desta sessao: no lote CLI
-    // varias threads podem estar a correr removeBackground() em
-    // simultaneo sobre a mesma instancia partilhada.
+    // Nova geracao: invalida TODAS as inferencias em curso nesta sessao
+    // (no lote CLI varias threads podem partilhar a sessao), sem afetar
+    // chamadas futuras. A flag nunca e consumida por outra inferencia.
+    cancelGeneration_.fetch_add(1, std::memory_order_acq_rel);
     std::vector<std::shared_ptr<Ort::RunOptions>> opts;
     {
         std::lock_guard<std::mutex> lock(runMutex_);
@@ -250,16 +254,14 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
     if (input.isNull()) {
         throw std::invalid_argument("A imagem de entrada e invalida");
     }
-    if (cancelRequested_.exchange(false)) {
-        throw std::runtime_error("Inferência cancelada pelo usuário");
-    }
+
+    // Captura a geracao atual: pedidos de cancelamento anteriores (de
+    // outra inferencia ou de outra thread) nao afectam esta chamada.
+    const quint64 runGeneration =
+        cancelGeneration_.load(std::memory_order_acquire);
 
     const int size = input_size_;
     std::vector<float> blob = buildInputBlob(input);
-
-    if (cancelRequested_.exchange(false)) {
-        throw std::runtime_error("Inferência cancelada pelo usuário");
-    }
 
     std::vector<int64_t> input_shape = {1, 3, size, size};
     Ort::MemoryInfo mem_info = Ort::MemoryInfo::CreateCpu(
@@ -279,6 +281,17 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
         std::lock_guard<std::mutex> lock(runMutex_);
         activeRunOptions_.push_back(runOptions);
     }
+    // O pedido pode ter chegado entre a captura da geracao e o registo:
+    // nesse caso requestCancel() ja nao viu este RunOptions e somos nos
+    // a termina-lo.
+    if (cancelGeneration_.load(std::memory_order_acquire) != runGeneration) {
+        {
+            std::lock_guard<std::mutex> lock(runMutex_);
+            auto& v = activeRunOptions_;
+            v.erase(std::remove(v.begin(), v.end(), runOptions), v.end());
+        }
+        throw std::runtime_error(kCancelledMessage);
+    }
 
     std::vector<Ort::Value> outputs;
     try {
@@ -287,10 +300,12 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
             &in_name, &input_tensor, 1,
             &out_name, 1);
     } catch (...) {
-        std::lock_guard<std::mutex> lock(runMutex_);
-        // Remove este runOptions do vetor (procura por ponteiro).
-        auto& v = activeRunOptions_;
-        v.erase(std::remove(v.begin(), v.end(), runOptions), v.end());
+        {
+            std::lock_guard<std::mutex> lock(runMutex_);
+            // Remove este runOptions do vetor (procura por ponteiro).
+            auto& v = activeRunOptions_;
+            v.erase(std::remove(v.begin(), v.end(), runOptions), v.end());
+        }
         throw;
     }
     {
@@ -299,8 +314,8 @@ QImage BackgroundRemover::removeBackground(const QImage& input) {
         v.erase(std::remove(v.begin(), v.end(), runOptions), v.end());
     }
 
-    if (cancelRequested_.exchange(false)) {
-        throw std::runtime_error("Inferência cancelada pelo usuário");
+    if (cancelGeneration_.load(std::memory_order_acquire) != runGeneration) {
+        throw std::runtime_error(kCancelledMessage);
     }
 
     if (outputs.empty() || !outputs[0].IsTensor()) {

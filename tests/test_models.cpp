@@ -133,7 +133,7 @@ int main(int argc, char* argv[])
     // Ficheiro incompleto (menor que o esperado) -> Incomplete.
     {
         QFile f(modelsDir + "/u2netp.onnx");
-        f.open(QIODevice::WriteOnly);
+        CHECK(f.open(QIODevice::WriteOnly), "ficheiro parcial criado");
         f.write(QByteArray(1000, 'x'));
         f.close();
     }
@@ -145,7 +145,7 @@ int main(int argc, char* argv[])
     // Ficheiro com tamanho errado (maior) -> Corrupt, sem esperar hash.
     {
         QFile f(modelsDir + "/silueta.onnx");
-        f.open(QIODevice::WriteOnly);
+        CHECK(f.open(QIODevice::WriteOnly), "ficheiro corrompido criado");
         f.resize(44173029 + 1); // maior que o esperado: corrupto por tamanho
         f.close();
     }
@@ -158,7 +158,8 @@ int main(int argc, char* argv[])
     // do hash terminar e NUNCA "Verified" (o hash de zeros nao corresponde).
     {
         QFile f(modelsDir + "/u2netp.onnx");
-        f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        CHECK(f.open(QIODevice::WriteOnly | QIODevice::Truncate),
+              "ficheiro esparso criado");
         f.resize(4574861);
         f.close();
     }

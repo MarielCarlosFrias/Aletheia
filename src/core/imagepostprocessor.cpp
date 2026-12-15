@@ -522,6 +522,16 @@ QImage ImagePostProcessor::loadImageExif(const QString& path)
     return reader.read();
 }
 
+qint64 ImagePostProcessor::imagePixelCount(const QString& path)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize size = reader.size();
+    if (!size.isValid() || size.width() <= 0 || size.height() <= 0)
+        return 0;
+    return static_cast<qint64>(size.width()) * size.height();
+}
+
 QStringList ImagePostProcessor::pluginDependentExtensions()
 {
     // Formatos que o Qt base nao le sem plugins de image formats.

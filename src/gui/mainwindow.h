@@ -78,6 +78,7 @@ private slots:
     void onRemoveFinished(const InferenceResult& result);
     void saveResult();
     void copyResult();
+    void copyResultFromShortcut();
     void copyTransparentResult();
     void loadModel();
     void modelIndexChanged(int index);

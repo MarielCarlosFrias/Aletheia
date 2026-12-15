@@ -82,6 +82,10 @@ public:
     static QImage loadImage(const QString& path);
     // Função centralizada para carregamento com correção EXIF.
     static QImage loadImageExif(const QString& path);
+    // Numero total de pixels (largura*altura) lido apenas do cabecalho
+    // do ficheiro, sem o descodificar. Devolve 0 se nao for possivel
+    // determinar (o erro real aparecera no loadImageExif).
+    static qint64 imagePixelCount(const QString& path);
 
     // Verifica se o formato do ficheiro e suportado pelo Qt instalado.
     // Devolve true se suportado; se false, hint() recebe uma mensagem

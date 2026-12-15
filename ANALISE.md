@@ -1,36 +1,38 @@
 # Analise do projeto Aletheia (bg-remover)
 
-> **Estado em 2026-12-13 (v1.4.5+)**: auditoria completa refeitos os seguintes
-> pontos: correção do cancelamento fantasma em `backgroundremover.cpp`
-> (flag nunca reposto no caminho pós-`Run()`), download de modelos deteta
-> falha de escrita no disco (mensagem correta em vez de "SHA256 inválido"),
-> EXIF APP1 inserido após o segmento JFIF APP0 e falha de EXIF logada e
-> reportada na GUI, fundo personalizado ilegível avisa em vez de sair em
-> silêncio, CI (`extract_tr.py --check` verde), `.deb` com `libqt6concurrent6`
-> em `Depends` + `/etc/ld.so.conf.d/aletheia.conf` (ldconfig deixa de ser
-> no-op), CHANGELOG com secção 1.4.4 reconstituída, README/manpage/docs
-> sincronizados, e os dicionários DE/IT adicionados. Build com zero warnings.
+> **Estado em 2026-12-15 (v1.4.5+)**: suíte com 25 testes CTest no Linux
+> (incluindo `editorlogic_test`, `cancellation_test` e o limite de
+> megapixels no lote), build sem warnings. Nesta revisão:
+> - cancelamento redesenhado com geração por inferência em
+>   `backgroundremover.cpp` (elimina o cancelamento fantasma após `Run()`
+>   e a corrida entre workers); Ctrl+C no CLI interrompe também a inferência
+>   em curso; cancelling durante o carregamento do modelo na GUI já não
+>   envenena o modelo em cache; `resetModel()` usa epoch na `ModelCache`;
+> - limite configurável de imagem (`ProcessingOptions::maxImageMegapixels`,
+>   `--max-megapixels N`, padrão 100 no CLI/lote; 0 = sem limite), verificado
+>   pelo cabeçalho antes de descodificar;
+> - download de modelos com verificação de espaço livre, retoma de `.part`
+>   via HTTP Range (206/200) e deteção de falha de escrita;
+> - lógica de negócio do Editor extraída para `core/editorlogic.*` e testada
+>   (fundo de saída, geometria, pincel, plano de save, aviso >50 MP, estado);
+> - traduções: os seis `.ts` (PT-BR/EN/ES/FR/DE/IT) são gerados por
+>   `scripts/extract_tr.py`; dicionários JSON completos e `--check` cobre
+>   todos os idiomas; docs sincronizados.
 >
 > **Nota**: documento histórico da auditoria feita na v1.2.3 (2026-11-10).
-> O projeto já vai na v1.4.3 — para o histórico atual de versões ver
-> [CHANGELOG.md](CHANGELOG.md).
+> Para o histórico atual de versões ver [CHANGELOG.md](CHANGELOG.md).
 >
 > **Estado em 2026-12-02 (v1.4.3+)**: os números de linhas citados abaixo
-> estão desatualizados. O que mudou desde a auditoria: suíte de testes em
-> 16/16 no Linux; `scripts/extract_tr.py` emite caminhos relativos e é
-> determinístico (antes gravava caminhos absolutos da máquina); as releases
-> passaram a poder assinar o `SHA256SUMS` via GPG opcional
-> (ver `.github/workflows/release.yml`). O refactor do `MainWindow` extraiu a
-> lógica testável de `mainwindow.cpp` para o core: `core/exportformat.h`
-> (formato ⇄ índice do combo, alfa/JPEG, fallback de fundo branco),
-> `core/recentfiles.{h,cpp}` (ficheiros recentes com persistência),
-> `core/presets.h` (tabela declarativa de predefinições) —
-> `core/emptystatecard` vive em `gui/`. O construtor do `MainWindow` foi
-> decomposto em métodos (`configureWidgets`, `createHeaderBar`,
-> `createWorkspace`, `createInspectorSplitter`, `createTabs`,
-> `connectSignals`, `createMenus`). Ficou por extrair a lógica de negócio de
-> open/save/lote, que está acoplada ao estado da janela e exige testes de
-> caracterização dedicados.
+> estão desatualizados (o `mainwindow.cpp` tem atualmente ~2650 linhas).
+> O refactor do `MainWindow` extraiu a lógica testável de `mainwindow.cpp`
+> para o core: `core/exportformat.h`, `core/recentfiles.{h,cpp}`,
+> `core/presets.h`, `core/editorlogic.{h,cpp}`; `core/emptystatecard` vive
+> em `gui/`. O construtor do `MainWindow` foi decomposto em métodos
+> (`configureWidgets`, `createHeaderBar`, `createWorkspace`,
+> `createInspectorSplitter`, `createTabs`, `connectSignals`,
+> `createMenus`). Os fluxos de negócio de open/save/copy/lote continuam
+> acoplados ao estado da janela (extraiu-se a parte pura para
+> `EditorLogic`).
 
 Versao 1.2.3. Aplicacao desktop (Qt6) + CLI para remocao de fundo de imagens localmente, usando ONNX Runtime com modelos U2-Net/ISNet.
 
@@ -47,17 +49,19 @@ Versao 1.2.3. Aplicacao desktop (Qt6) + CLI para remocao de fundo de imagens loc
 - `src/core/modelpathresolver.h/.cpp` — Resolve caminhos de modelos instalados (diretorio canonico + diretorios legados).
 - `src/core/modelvalidator.h/.cpp` — Valida modelo instalado (tamanho + SHA256) sem carregar no ONNX.
 - `src/core/savepath.h` — Garante extensao de saida coerente com o formato.
-- `src/core/i18n.h` — I18n leve PT-BR/EN sem ferramentas externas (variavel de ambiente, QSettings, localidade do sistema). O idioma e detetado uma vez (cache estatico).
+- `src/core/i18n.h` — I18n leve (PT-BR/EN/ES/FR/DE/IT) com dicionarios JSON embutidos (variavel de ambiente, QSettings, localidade do sistema). O idioma e detetado uma vez (cache estatico).
 - `src/gui/mainwindow.h/.cpp` — Janela principal: abas, drag&drop, painel de opcoes, atualizacao, mascara manual, temas. O resto foi extraido: `previewinspector` (preview e zoom), `inferenceworker` (inferencia em thread + cache do modelo) e `batchtabcontroller` (aba do lote). O modelo e carregado na thread de trabalho.
 - `src/gui/maskeditcanvas.h/.cpp` — Edicao manual da mascara (pincel restaurar/apagar, desfazer/refazer com limite de bytes, comparacao antes/depois).
 - `src/gui/apptheme.h/.cpp` — Tema escuro/claro (Fusion + QSS), persistido em QSettings.
 - `src/gui/helpwidget.h/.cpp`, `src/gui/collapsiblesection.h/.cpp` — Widgets de ajuda e secoes colapsaveis.
-- `tests/` — 11 alvos de teste: post-processing, plano do lote, caminhos/sha de modelos, formatos de imagem, GUI (PT/EN), lote (CLI), inferencia e regressao visual.
+- `tests/` — 20 ficheiros de teste (25 entradas CTest): post-processing, plano do lote,
+  caminhos/sha de modelos, formatos de imagem, i18n (PT/ES/FR/DE/IT), EditorLogic,
+  GUI (PT/EN), lote (CLI), cancelamento, inferencia, tema/UX e regressao visual.
 - `assets/` — Icone (SVG/PNG/ICNS), `.desktop`, AppStream, fixtures de regressao visual.
 
 ## Fluxo geral
 
-GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes -> `removeBackground` arranca a thread de trabalho, que carrega o modelo ONNX e devolve o resultado composto (RGBA) -> preview -> opcional edicao manual em `MaskEditCanvas` -> salva/copia. Lote: `MainWindow::processBatch` constroi o plano com `BatchPlan::build` e processa imagem a imagem. CLI: argumentos -> `BatchProcessor::processDirectory` -> uma sessao ONNX por lote -> saidas com a extensao do formato pedido.
+GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes -> `removeBackground` arranca a thread de trabalho, que carrega o modelo ONNX e devolve o resultado composto (RGBA) -> preview -> opcional edicao manual em `MaskEditCanvas` -> salva/copia via `EditorLogic::renderForExport`. Lote: `BatchTabController` constroi o plano com `BatchPlan::build` e processa imagem a imagem com `BatchProcessor::processImageFile` (mesmo pipeline do CLI). CLI: argumentos -> `BatchProcessor::processDirectory`/`processFile` -> uma sessao ONNX por lote -> saidas com a extensao do formato pedido.
 
 ## Resolvido nesta serie (1.2.3)
 
@@ -84,11 +88,11 @@ GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes ->
 ## Pontos fracos
 
 1. ~~`src/core/backgroundremover.cpp` — suporte apenas a provider CPU~~ **Resolvido**: CUDA/DirectML/CoreML com fallback CPU (env `ALETHEIA_PROVIDER`).
-2. ~~`src/gui/mainwindow.cpp` grande~~ **Melhorado**: de 2060 para ~1915 linhas. Extraidos: `PreviewInspector`, `InferenceWorker`, `BatchTabController`, `UpdateChecker` e `OptionsPanel` (inspector com 3 seccoes). Restam os metodos de negocio (open/save/copy/lote) que estao acoplados ao estado da janela.
+2. ~~`src/gui/mainwindow.cpp` grande~~ **Parcialmente resolvido**: ~2650 linhas com a nova UI/UX. Extraidos: `PreviewInspector`, `InferenceWorker`, `BatchTabController`, `UpdateChecker`, `OptionsPanel` e, para o core, `EditorLogic` (fundo/geometria/pincel/plano de save/avisos). Restam os fluxos open/save/copy/lote ligados ao estado dos widgets.
 3. ~~`src/core/i18n.h` — traducao manual sem .ts/.qm~~ **Melhorado**: 280 pares TR() extraidos para `translations/*.ts` via `scripts/extract_tr.py`; CMake compila .qm com `ALETHEIA_BUILD_TRANSLATIONS=ON` (requer qt6-linguist-tools). As fontes TR() usam EN como lingua de origem (ver translations/README.md).
 4. ~~`CMakeLists.txt` — build falha sem rede~~ **Resolvido**: ordem de procura `vendor/onnxruntime/` → `ALETHEIA_ONNX_DIR` → cache/padrao → download automatico.
 5. ~~`src/core/backgroundremover.cpp` — deteccao logit/probabilidade por amostragem linear~~ **Melhorado**: amostragem espaçada (strided) por toda a máscara em vez dos primeiros N pixels.
-6. ~~Cancelamento durante carregamento do modelo~~ **Resolvido**: flag `cancelRequested` no `ModelCache`.
+6. ~~Cancelamento durante carregamento do modelo~~ **Resolvido**: flag `cancelRequested` no `ModelCache`; ao cancelar já não se chama `requestCancel()` no modelo recém-carregado (não envenena a próxima inferência); `resetModel()` usa epoch para não instalar um modelo obsoleto.
 7. `src/core/modelmanager.cpp` — modelos de terceiros (aceite pelo utilizador: a aba de download chega).
 8. `.github/workflows/release.yml` — `SHA256SUMS` nao assinados.
 9. ~~Pós-processamento na thread da UI~~ **Resolvido**: save/copy/drag-out/auto-crop assincronos (`saveWatcher_`, `postProcessWatcher_`, `autoCropWatcher_`); `detectCornerColor` robusta.
@@ -97,7 +101,7 @@ GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes ->
 12. ~~ASAN/LSAN nos testes~~ **Resolvido**: leaks internos da `libonnxruntime.so` suprimidos via `asan.supp` + `LSAN_OPTIONS` no CTest; 11/11 passam em build ASAN. Nosso código está limpo (testes sem ONNX não têm leaks).
 13. ~~Preferências não persistidas~~ **Resolvido**: `restoreSettings`/`saveSettings` agora guardam método de remoção (IA/Cor), preset, sticker, sombra, modo/tamanho do pincel, tolerância/contíguo/pixel-art da cor e cor alvo.
 14. ~~Splitters não persistiam tamanho~~ **Resolvido**: `previewSplitter` e `contentSplitter` com `saveState`/`restoreState` via QSettings.
-15. ~~CLI sem tratamento de Ctrl+C~~ **Resolvido**: handler SIGINT/SIGTERM com flag atómica; `BatchProcessor::setCancelFlag()` para entre imagens; exit code 130; imagens já processadas ficam guardadas.
+15. ~~CLI sem tratamento de Ctrl+C~~ **Resolvido**: handler SIGINT/SIGTERM com flag atómica; `BatchProcessor::setCancelFlag()` interrompe também a inferência em curso (imagem única e lote) via `BackgroundRemover::requestCancel()`; exit code 130; imagens já processadas ficam guardadas.
 16. ~~Atalhos documentados mas não implementados~~ **Resolvido**: `Ctrl+D` (remover fundo), `F1` (aba Ajuda), `Ctrl+C` (copiar) adicionados ao código.
 17. ~~Aba Ajuda incompleta~~ **Resolvido**: tabela de atalhos completa (7 linhas), FAQ com 5 perguntas, secção de formatos suportados, 4 exemplos CLI, rodapé com link Releases.
 18. ~~Sem menu Ficheiro / ficheiros recentes~~ **Resolvido**: menu Ficheiro (Abrir, Abrir recente max 10, Sair); título da janela mostra o ficheiro atual; aviso para imagens >50 MP; nome da imagem mostra tamanho do ficheiro.
@@ -108,7 +112,7 @@ GUI: utilizador carrega imagem (abre/arrasta/cola) -> escolhe modelo e opcoes ->
 ## Ideias de melhoria
 
 1. ~~CUDA/DirectML~~ **Feito**.
-2. ~~Extrair inspector de opcoes~~ **Feito** (`OptionsPanel`); `UpdateChecker` tambem extraido. MainWindow: 2060 → ~1915 linhas.
+2. ~~Extrair inspector de opcoes~~ **Feito** (`OptionsPanel`); `UpdateChecker` e `EditorLogic` tambem extraidos. MainWindow: atualmente ~2650 linhas (com a nova UI/UX); a logica pura de exportacao/save/estado vive no core e e testada.
 3. ~~i18n .ts/.qm~~ **Infraestrutura feita** (`translations/` + `scripts/extract_tr.py` + CMake `ALETHEIA_BUILD_TRANSLATIONS`); a migracao para EN-key foi feita: TR("...") com uma unica string EN, dicionarios JSON embutidos para PT/ES.
 4. ~~ONNX offline~~ **Feito** (`vendor/onnxruntime/` + `ALETHEIA_ONNX_DIR`).
 5. ~~`aletheia_core` partilhada~~ **Feito**.

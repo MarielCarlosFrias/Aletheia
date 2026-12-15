@@ -30,6 +30,9 @@ struct ModelCache {
     // carregamento do modelo (antes de existir uma instancia do
     // BackgroundRemover a que chamar requestCancel()).
     std::atomic<bool> cancelRequested{false};
+    // Incrementado em resetModel(): um carregamento iniciado antes do
+    // reset nao pode voltar a instalar o modelo antigo na cache.
+    quint64 epoch = 0;
 };
 
 // Executa a inferencia numa thread de trabalho.

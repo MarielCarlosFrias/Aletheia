@@ -4,7 +4,10 @@
 #include <QString>
 #include <QStringList>
 #include <atomic>
+#include <memory>
 #include "processingoptions.h"
+
+class BackgroundRemover;
 
 class BatchProcessor {
 public:
@@ -33,8 +36,23 @@ public:
     Result processFile(const QString& inputPath,
                        const QString& outputPath);
 
+    // Pipeline de uma unica imagem, partilhado pelo CLI e pela aba Lote
+    // da GUI: limite de dimensao, load com EXIF, remocao (IA ou cor),
+    // efeitos/geometria e escrita atomica.
+    // remover pode ser nullptr no modo Cor/Chroma Key. Devolve true em
+    // sucesso; em falha preenche errorMessage com uma mensagem pronta a
+    // mostrar (traduzida).
+    static bool processImageFile(
+        const QString& inputPath,
+        const QString& outputPath,
+        const ProcessingOptions& options,
+        const std::shared_ptr<BackgroundRemover>& remover,
+        QString* errorMessage = nullptr,
+        const std::atomic<bool>* cancelFlag = nullptr);
+
     // Aponta para uma flag externa de cancelamento (ex.: handler de
-    // SIGINT no CLI). O lote para no proximo indice livre.
+    // SIGINT no CLI). O lote para no proximo indice livre e a inferencia
+    // em curso e terminada via BackgroundRemover::requestCancel().
     void setCancelFlag(std::atomic<bool>* flag) { cancelFlag_ = flag; }
 
 private:

@@ -11,6 +11,7 @@
 #include "uiicons.h"
 #include "emptystatecard.h"
 #include "exportformat.h"
+#include "editorlogic.h"
 #include "recentfiles.h"
 #include "presets.h"
 #include "helpwidget.h"
@@ -86,68 +87,29 @@
 #include "savepath.h"
 
 namespace {
-// Ctrl+C / Ctrl+V não devem roubar o atalho padrão dos campos de texto.
-bool textFieldFocused()
+// Campo de texto com foco (inclui o editor interno dos spinboxes),
+// ou nullptr. Ctrl+C/Ctrl+V nestes campos devem copiar/colar texto.
+QWidget* focusedTextField()
 {
     QWidget* w = QApplication::focusWidget();
-    return w && (qobject_cast<QLineEdit*>(w)
-                 || qobject_cast<QPlainTextEdit*>(w));
-}
-// C1: aplica o "Fundo ao salvar" sobre um resultado já renderizado
-// (efeitos de máscara já presentes; apenas o fundo por baixo + geometria
-// continuam). Sem isto o fundo escolhido só aparecia no canvas, não no output.
-QImage applyOutputBackground(const QImage& rendered,
-                             const ProcessingOptions& opts,
-                             const QImage& originalImage,
-                             QString* warning = nullptr)
-{
-    if (opts.backgroundStyle == ProcessingOptions::BgBlurredOriginal
-            && !originalImage.isNull()) {
-        return ImagePostProcessor::compositeBlurredBackground(
-            rendered, originalImage, opts.blurRadius);
-    }
-    if (opts.backgroundStyle == ProcessingOptions::BgCustomImage
-            && !opts.backgroundImagePath.isEmpty()) {
-        QImage bgImg = ImagePostProcessor::loadImage(opts.backgroundImagePath);
-        if (!bgImg.isNull())
-            return ImagePostProcessor::compositeBackgroundImage(rendered, bgImg);
-        const QString msg = QStringLiteral(
-            "background image could not be loaded: %1 - output keeps a transparent background")
-            .arg(opts.backgroundImagePath);
-        qWarning().noquote() << "[MainWindow]" << msg;
-        if (warning) *warning = msg;
-    } else if (opts.backgroundStyle == ProcessingOptions::BgSolidColor) {
-        return ImagePostProcessor::compositeBackground(rendered, opts.backgroundColor);
-    }
-    return rendered;
+    if (w && (qobject_cast<QLineEdit*>(w)
+              || qobject_cast<QPlainTextEdit*>(w)))
+        return w;
+    return nullptr;
 }
 
-// Re-aplica edições de pincel (pixéis onde oldEdited != oldBase) sobre
-// um render novo, para não perder correções manuais ao mudar efeitos.
-QImage mergePincelEdits(const QImage& newRendered,
-                        const QImage& oldBase,
-                        const QImage& oldEdited)
+// Texto selecionado no campo focado (vazio se nao houver campo/selecao).
+QString focusedTextSelection()
 {
-    if (oldBase.isNull() || oldEdited.isNull() || newRendered.isNull())
-        return newRendered;
-    if (oldBase.size() != oldEdited.size()
-            || oldBase.size() != newRendered.size())
-        return newRendered;
-    QImage merged = newRendered.convertToFormat(QImage::Format_RGBA8888);
-    const QImage base = oldBase.convertToFormat(QImage::Format_RGBA8888);
-    const QImage edited =
-        oldEdited.convertToFormat(QImage::Format_RGBA8888);
-    const int w = merged.width();
-    const int h = merged.height();
-    for (int y = 0; y < h; ++y) {
-        QRgb* out = reinterpret_cast<QRgb*>(merged.scanLine(y));
-        const QRgb* b = reinterpret_cast<const QRgb*>(base.constScanLine(y));
-        const QRgb* e = reinterpret_cast<const QRgb*>(
-            edited.constScanLine(y));
-        for (int x = 0; x < w; ++x)
-            if (e[x] != b[x]) out[x] = e[x];
+    QWidget* field = focusedTextField();
+    if (auto* le = qobject_cast<QLineEdit*>(field))
+        return le->selectedText();
+    if (auto* te = qobject_cast<QPlainTextEdit*>(field)) {
+        // QTextCursor usa U+2029 como separador de paragrafo.
+        return te->textCursor().selectedText()
+            .replace(QChar(0x2029), QLatin1Char('\n'));
     }
-    return merged;
+    return QString();
 }
 
 } // namespace
@@ -565,9 +527,9 @@ void MainWindow::openPath(const QString& path) {
     }
     // Aviso para imagens muito grandes: o processamento usa memoria
     // proporcional a w*h (máscara, flood-fill, undo stack).
-    const qint64 megapixels =
-        static_cast<qint64>(img.width()) * img.height() / 1000000;
-    if (megapixels > 50) {
+    if (EditorLogic::shouldWarnLargeImage(img.width(), img.height())) {
+        const qint64 megapixels =
+            EditorLogic::imageMegapixels(img.width(), img.height());
         QMessageBox::warning(this, TR("Large image"),
             TR("This image is %1 MP. Processing may be slow and use a lot of RAM. Consider resizing it first.")
                 .arg(megapixels));
@@ -584,20 +546,10 @@ void MainWindow::openPath(const QString& path) {
     preview_->setOriginal(img);
     currentImagePath_ = path;
     // Nome + tamanho do ficheiro na barra de ferramentas.
-    {
-        const qint64 sizeBytes = QFileInfo(path).size();
-        QString sizeStr;
-        if (sizeBytes >= 1024 * 1024)
-            sizeStr = QStringLiteral("%1 MB").arg(sizeBytes / 1048576.0, 0, 'f', 1);
-        else if (sizeBytes >= 1024)
-            sizeStr = QStringLiteral("%1 KB").arg(sizeBytes / 1024.0, 0, 'f', 1);
-        else
-            sizeStr = QStringLiteral("%1 B").arg(sizeBytes);
-        // ElideLabel guarda o nome completo e mostra-o no tooltip
-        // quando truncado (nomes longos em janelas estreitas).
-        imageNameLabel_->setText(
-            QStringLiteral("%1  (%2)").arg(QFileInfo(path).fileName(), sizeStr));
-    }
+    // ElideLabel guarda o nome completo e mostra-o no tooltip
+    // quando truncado (nomes longos em janelas estreitas).
+    imageNameLabel_->setText(EditorLogic::imageStatusText(
+        QFileInfo(path).fileName(), QFileInfo(path).size()));
     updateWindowTitle();
     addToRecentFiles(path);
     // O canvas do resultado e limpo por completo: sem isto, Salvar e
@@ -813,8 +765,12 @@ void MainWindow::saveResult() {
         return;
     }
 
-    const QString extension =
-        ExportFormat::extensionForIndex(saveFormatCombo_->currentIndex());
+    // Decide formato/extensao/filtro/fallback de alfa no core testavel.
+    EditorLogic::SavePlan plan = EditorLogic::planSave(
+        currentProcessingOptions(),
+        saveFormatCombo_->currentIndex(),
+        currentBackgroundColor().isValid());
+    const QString extension = plan.extension;
     QSettings settings("aletheia", "aletheia");
     QString startDir = settings.value("output/lastSaveDir").toString();
     if (startDir.isEmpty() || !QDir(startDir).exists()) {
@@ -823,8 +779,7 @@ void MainWindow::saveResult() {
             : QFileInfo(currentImagePath_).absolutePath();
     }
     QString path = QFileDialog::getSaveFileName(
-        this, TR("Save image"), startDir,
-        ExportFormat::filterForIndex(saveFormatCombo_->currentIndex()));
+        this, TR("Save image"), startDir, plan.filter);
     if (path.isEmpty()) return;
     const QString typedPath = path;
     const QString typedSuffix = QFileInfo(path).suffix();
@@ -837,23 +792,17 @@ void MainWindow::saveResult() {
             "[INFO] " + TR("Extension adjusted to the chosen format: ") + path);
     }
 
-    if (!QImageWriter::supportedImageFormats().contains(
-            extension.toLatin1())) {
+    if (!plan.formatSupported) {
         QMessageBox::warning(this, TR("Warning"),
             TR("Format %1 is not supported by this Qt installation (on Linux install the 'qt6-image-formats-plugins' package). Use PNG instead.")
                 .arg(extension.toUpper()));
         return;
     }
 
-    ProcessingOptions saveOptions = currentProcessingOptions();
-    saveOptions.outputFormat = extension;
+    ProcessingOptions saveOptions = plan.options;
     // Formatos sem canal alfa precisam de fundo solido, senao o Qt
     // compoe sobre preto e o resultado surpreende.
-    const bool alphaFreeOutput = !ExportFormat::isAlphaCapableIndex(
-        saveFormatCombo_->currentIndex());
-    const bool fellBackToWhite = ExportFormat::applyAlphaSafeBackground(
-        saveOptions, currentBackgroundColor().isValid());
-    if (fellBackToWhite && alphaFreeOutput) {
+    if (plan.alphaFallbackApplied && plan.alphaFreeOutput) {
         logEdit_->appendPlainText("[INFO] " + TR("Alpha-less format: white background applied on save."));
     }
 
@@ -880,9 +829,8 @@ void MainWindow::saveResult() {
             // aplicamos apenas o fundo escolhido + geometria (crop/rotacao/
             // resize) para nao duplicar efeitos.
             QString bgWarning;
-            const QImage processed =
-                ImagePostProcessor::applyGeometry(
-                    applyOutputBackground(img, opts, orig, &bgWarning), opts);
+            const QImage processed = EditorLogic::renderForExport(
+                img, opts, orig, &bgWarning);
             QString error;
             const bool success = ImagePostProcessor::saveImage(
                 processed, outPath, opts, source, &error);
@@ -923,9 +871,23 @@ void MainWindow::onSaveProcessingFinished()
 }
 
 
+void MainWindow::copyResultFromShortcut()
+{
+    if (isBusy_) return;
+    // Com texto selecionado num campo, Ctrl+C copia o texto; sem
+    // selecao (ou fora de campos), copia a imagem processada. Antes,
+    // o guarda de campo focado descartava o atalho em silencio.
+    const QString sel = focusedTextSelection();
+    if (!sel.isEmpty()) {
+        QApplication::clipboard()->setText(sel);
+        return;
+    }
+    copyResult();
+}
+
 void MainWindow::copyResult()
 {
-    if (isBusy_ || textFieldFocused()) return;
+    if (isBusy_) return;
     if (preview_->resultImage().isNull()) {
         QMessageBox::warning(this, TR("Warning"),
             TR("Remove the background first."));
@@ -943,8 +905,7 @@ void MainWindow::copyResult()
          orig = preview_->originalImage()]() {
             // Resultado do preview ja tem efeitos de mascara; aplica o
             // fundo escolhido + geometria (crop/rotacao/resize).
-            return ImagePostProcessor::applyGeometry(
-                applyOutputBackground(img, opts, orig), opts);
+            return EditorLogic::renderForExport(img, opts, orig);
         }));
 }
 
@@ -959,10 +920,26 @@ void MainWindow::onPostProcessFinished()
     pendingAction_ = PendingAction::None;
 
     if (action == PendingAction::CopyToClipboard) {
-        QApplication::clipboard()->setImage(result);
-        logEdit_->appendPlainText(
-            "[OK] " + TR("Result copied to the clipboard."));
+        if (result.isNull()) {
+            QMessageBox::warning(this, TR("Warning"),
+                TR("Failed to prepare image for clipboard."));
+            logEdit_->appendPlainText(
+                "[ERROR] " + TR("Failed to prepare image for clipboard."));
+        } else {
+            QApplication::clipboard()->setImage(result);
+            logEdit_->appendPlainText(
+                "[OK] " + TR("Result copied to the clipboard."));
+        }
     } else if (action == PendingAction::CopyTransparent) {
+        if (result.isNull()) {
+            QMessageBox::warning(this, TR("Warning"),
+                TR("Failed to prepare image for clipboard."));
+            logEdit_->appendPlainText(
+                "[ERROR] " + TR("Failed to prepare image for clipboard."));
+            emit jobFinished();
+            maybeCloseAfterJobs();
+            return;
+        }
         const QImage image = result.convertToFormat(QImage::Format_RGBA8888);
         QByteArray pngData;
         QBuffer buffer(&pngData);
@@ -981,10 +958,8 @@ void MainWindow::onPostProcessFinished()
         }
     } else if (action == PendingAction::DragOut) {
         const QString tempDir = QDir::tempPath();
-        const QString baseName = currentImagePath_.isEmpty()
-            ? QStringLiteral("bg_removed")
-            : QFileInfo(currentImagePath_).completeBaseName()
-                  + QStringLiteral("_rembg");
+        const QString baseName =
+            EditorLogic::dragTempBaseName(currentImagePath_);
         // Nome unico para nao colidir com arrastos anteriores nem entre
         // instancias; limpa arrastos com mais de 24h para nao acumular.
         const QDir tempDirObj(tempDir);
@@ -1448,7 +1423,16 @@ void MainWindow::updateCanvasOutputBackground()
 
 void MainWindow::pasteImageFromClipboard()
 {
-    if (isBusy_ || textFieldFocused()) return;
+    if (isBusy_) return;
+    // Ctrl+V num campo de texto cola texto (nao uma imagem); delegar
+    // para o campo em vez de descartar o atalho em silencio.
+    if (QWidget* field = focusedTextField()) {
+        if (auto* le = qobject_cast<QLineEdit*>(field))
+            le->paste();
+        else if (auto* te = qobject_cast<QPlainTextEdit*>(field))
+            te->paste();
+        return;
+    }
     const QClipboard* clipboard = QApplication::clipboard();
     const QImage img = clipboard->image();
     if (!img.isNull()) {
@@ -1591,8 +1575,7 @@ void MainWindow::startDragOut()
     postProcessWatcher_.setFuture(QtConcurrent::run(
         [img = preview_->resultImage(), opts = dragOptions,
          orig = preview_->originalImage()]() {
-            return ImagePostProcessor::applyGeometry(
-                applyOutputBackground(img, opts, orig), opts);
+            return EditorLogic::renderForExport(img, opts, orig);
         }));
 }
 
@@ -1793,7 +1776,7 @@ void MainWindow::onEffectsReapplied()
     // So aplica se a imagem ainda e a mesma (generation unchanged).
     if (effectsGeneration_ == imageGeneration_) {
         QImage rendered = effectsWatcher_.result();
-        QImage merged = mergePincelEdits(
+        QImage merged = EditorLogic::mergeBrushEdits(
             rendered, renderedOldBaseSnapshot_, renderedOldEditedSnapshot_);
         preview_->setResult(merged);
         updateExportActions();
@@ -2601,11 +2584,16 @@ void MainWindow::connectSignals()
     connect(scOpen, &QShortcut::activated, this, &MainWindow::openImage);
     auto* scSave = new QShortcut(QKeySequence::Save, this);
     connect(scSave, &QShortcut::activated, this, &MainWindow::saveResult);
-    auto* scCopy = new QShortcut(QKeySequence("Ctrl+Shift+C"), this);
-    connect(scCopy, &QShortcut::activated, this, &MainWindow::copyResult);
+    // ApplicationShortcut: dispara mesmo com foco num QLineEdit (cujo
+    // Ctrl+C nativo consumiria a tecla antes do atalho de janela);
+    // o slot decide entre copiar o texto selecionado ou a imagem.
+    auto* scCopy = new QShortcut(QKeySequence("Ctrl+Shift+C"), this,
+                                 nullptr, nullptr, Qt::ApplicationShortcut);
+    connect(scCopy, &QShortcut::activated, this, &MainWindow::copyResultFromShortcut);
     // Ctrl+C tambem copia o resultado (documentado no README).
-    auto* scCopyPlain = new QShortcut(QKeySequence::Copy, this);
-    connect(scCopyPlain, &QShortcut::activated, this, &MainWindow::copyResult);
+    auto* scCopyPlain = new QShortcut(QKeySequence::Copy, this,
+                                      nullptr, nullptr, Qt::ApplicationShortcut);
+    connect(scCopyPlain, &QShortcut::activated, this, &MainWindow::copyResultFromShortcut);
     // Ctrl+D executa a remocao de fundo (atalho documentado no README).
     auto* scRemove = new QShortcut(QKeySequence("Ctrl+D"), this);
     connect(scRemove, &QShortcut::activated, this, &MainWindow::removeBackground);
