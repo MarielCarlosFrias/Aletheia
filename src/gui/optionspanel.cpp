@@ -21,32 +21,18 @@
 namespace {
 // Inspector responsivo: nenhum controlo pode forçar largura mínima,
 // senao a area de rolagem ganha scroll horizontal e os campos do lado
-// direito ficam recortados. Campos encolhem (Ignored) e as linhas
-// longas embrulham; o utilizador pode alargar pelo divisor ate 520px.
-// Ignored tambem nos checkboxes: com Expanding, um texto longo (ex.:
-// PT "Modo Pixel Art (bordas nitidas)") inflava o minimumSizeHint da
-// seccao e empurrava o conteudo para fora da viewport (no Windows o
-// QScrollArea mantem o conteudo no hint, cortando o lado direito da
-// janela). Com Ignored o texto fica recortado no pior caso, nunca a
-// janela.
+// direito ficam recortados. NENHUM widget do inspector contribui com o
+// seu minimumSizeHint para a largura do painel — o que decide a largura
+// é o viewport (260–520px). No pior caso um texto fica recortado, nunca
+// a janela. Os hints continuam a existir para fins de tamanho sugerido,
+// mas nenhum participa no calculo minimo horizontal.
 void makeShrinkable(QWidget* root)
 {
     root->setMinimumWidth(0);
     const QList<QWidget*> all = root->findChildren<QWidget*>();
     for (QWidget* w : all) {
         w->setMinimumWidth(0);
-        if (qobject_cast<QSpinBox*>(w) || qobject_cast<QDoubleSpinBox*>(w)
-            || qobject_cast<QComboBox*>(w) || qobject_cast<QLineEdit*>(w)
-            || qobject_cast<QPushButton*>(w)) {
-            // Ignored (e nao Expanding): so assim o layout ignora o
-            // sizeHint do texto — em PT, "Arrastar resultado" ou nomes
-            // de combo longos forcavam ~420px e recortavam o painel.
-            w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        } else if (qobject_cast<QCheckBox*>(w)) {
-            // Ignored como os restantes controlos: Expanding propaga o
-            // minimumSizeHint (largura do texto) para o painel inteiro.
-            w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        }
+        w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     }
 }
 
