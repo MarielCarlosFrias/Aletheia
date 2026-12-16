@@ -21,8 +21,14 @@
 namespace {
 // Inspector responsivo: nenhum controlo pode forçar largura mínima,
 // senao a area de rolagem ganha scroll horizontal e os campos do lado
-// direito ficam recortados. Campos encolhem (Expanding) e embrulham
-// para a linha seguinte (WrapLongRows) em vez de transbordar.
+// direito ficam recortados. Campos encolhem (Ignored) e as linhas
+// longas embrulham; o utilizador pode alargar pelo divisor ate 520px.
+// Ignored tambem nos checkboxes: com Expanding, um texto longo (ex.:
+// PT "Modo Pixel Art (bordas nitidas)") inflava o minimumSizeHint da
+// seccao e empurrava o conteudo para fora da viewport (no Windows o
+// QScrollArea mantem o conteudo no hint, cortando o lado direito da
+// janela). Com Ignored o texto fica recortado no pior caso, nunca a
+// janela.
 void makeShrinkable(QWidget* root)
 {
     root->setMinimumWidth(0);
@@ -37,7 +43,9 @@ void makeShrinkable(QWidget* root)
             // de combo longos forcavam ~420px e recortavam o painel.
             w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         } else if (qobject_cast<QCheckBox*>(w)) {
-            w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+            // Ignored como os restantes controlos: Expanding propaga o
+            // minimumSizeHint (largura do texto) para o painel inteiro.
+            w->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         }
     }
 }
