@@ -157,6 +157,21 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
     }
 }
 
+// No modo demo o jobFinished tambem dispara quando a inferencia falha (o
+// MainWindow emite o sinal antes do dialogo de erro, para nao bloquear
+// capturas offscreen). Sem um marcador positivo no log, uma remocao ou um
+// lote totalmente falhançao passariam apenas o CHECK(done).
+static void checkDemoLogSuccess(const MainWindow& window, const char* tag)
+{
+    QString text;
+    for (const QPlainTextEdit* e : window.findChildren<QPlainTextEdit*>())
+        text += e->toPlainText();
+    CHECK(text.contains(QStringLiteral("[OK]")),
+          QString("demo %1: log com marcador [OK]").arg(QLatin1String(tag)).toUtf8().constData());
+    CHECK(!text.contains(QStringLiteral("[ERROR]")),
+          QString("demo %1: log sem [ERROR]").arg(QLatin1String(tag)).toUtf8().constData());
+}
+
 // Corre uma remocao real (resultado verdadeiro no editor): IA no modo demo
 // (capturas de documentacao, modelo semeado via ALETHEIA_DATA_HOME) e modo
 // cor nas restantes celulas (nao depende de ONNX nem de rede). A procura
@@ -195,6 +210,8 @@ static void runColorRemoval(MainWindow& window)
     guard.stop();
     spin();
     CHECK(done, "remocao termina (resultado real no editor)");
+    if (g_demoMode)
+        checkDemoLogSuccess(window, "editor");
 }
 
 // Corre o lote real em modo cor (nao depende de ONNX nem de rede).
@@ -219,6 +236,8 @@ static void runBatch(MainWindow& window)
     guard.stop();
     spin();
     CHECK(done, "lote termina (resultado real)");
+    if (g_demoMode)
+        checkDemoLogSuccess(window, "lote");
 }
 
 // Uma celula completa da matriz: janela nova, estados puros.
