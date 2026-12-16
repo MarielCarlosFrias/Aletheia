@@ -66,7 +66,14 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
-            echo "::error title=Test failure::$(sed 's/%/%25/g' ctest.log | tr '\n' '%0A' | head -c 6000)"
+            # O inicio do log so repete testes que passaram; as linhas
+            # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
+            # falha (curtas) e o fim do log; mostrar o inicio esconde
+            # sempre a causa.
+            fails=$(grep -a -E 'FALHOU|FALHARAM' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 3000) || fails=""
+            tail_log=$(tail -c 3000 ctest.log | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
+            echo "::error title=Test failures::${fails}"
+            echo "::error title=Test failure (tail)::${tail_log}"
             exit "$status"
           fi
 
@@ -132,7 +139,14 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
-            echo "::error title=Test failure::$(sed 's/%/%25/g' ctest.log | tr '\n' '%0A' | head -c 6000)"
+            # O inicio do log so repete testes que passaram; as linhas
+            # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
+            # falha (curtas) e o fim do log; mostrar o inicio esconde
+            # sempre a causa.
+            fails=$(grep -a -E 'FALHOU|FALHARAM' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 3000) || fails=""
+            tail_log=$(tail -c 3000 ctest.log | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
+            echo "::error title=Test failures::${fails}"
+            echo "::error title=Test failure (tail)::${tail_log}"
             exit "$status"
           fi
 
@@ -249,8 +263,17 @@ jobs:
           ctest --test-dir build -C Release --output-on-failure 2>&1 | Tee-Object -FilePath ctest.log
           $status = $LASTEXITCODE
           if ($status -ne 0) {
-            $c = (Get-Content ctest.log -Raw) -replace '%', '%25' -replace "`r", '%0D' -replace "`n", '%0A'
-            Write-Output "::error title=Test failure::$($c.Substring(0, [Math]::Min(6000, $c.Length)))"
+            # O inicio do log so repete testes que passaram; as linhas
+            # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
+            # falha (curtas) e o fim do log; mostrar o inicio esconde
+            # sempre a causa.
+            $fails = (Select-String -Path ctest.log -Pattern 'FALHOU|FALHARAM' | ForEach-Object { $_.Line }) -join ' | '
+            if ($fails.Length -gt 3000) { $fails = $fails.Substring($fails.Length - 3000) }
+            $tail = Get-Content ctest.log -Raw
+            if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
+            $esc = { param($s) ($s -replace '%','%25' -replace "`r",'%0D' -replace "`n",'%0A') }
+            Write-Output "::error title=Test failures::$(& $esc $fails)"
+            Write-Output "::error title=Test failure (tail)::$(& $esc $tail)"
             exit $status
           }
 
