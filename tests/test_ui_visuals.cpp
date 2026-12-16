@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <memory>
 #include <cstdio>
+#include <string>
 
 #include "apptheme.h"
 #include "mainwindow.h"
@@ -120,16 +121,20 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
                       .arg(name).arg(tag).toUtf8().constData());
             const QPoint tl = b->mapTo(&window, QPoint(0, 0));
             if (!(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1)) {
-                std::printf("DBG %s %s: x=%d w=%d right=%d win=%d\n",
+                std::string chain;
+                for (QWidget* p = b->parentWidget(); p; p = p->parentWidget()) {
+                    char seg[256];
+                    std::snprintf(seg, sizeof seg,
+                        " <- %s '%s' x=%d w=%d minW=%d minHintW=%d hintW=%d",
+                        p->metaObject()->className(),
+                        p->objectName().toUtf8().constData(),
+                        p->x(), p->width(), p->minimumWidth(),
+                        p->minimumSizeHint().width(), p->sizeHint().width());
+                    chain += seg;
+                }
+                std::printf("DBG %s %s: x=%d w=%d right=%d win=%d |%s\n",
                             tag, name, tl.x(), s.width(), tl.x() + s.width(),
-                            window.width());
-                for (QWidget* p = b->parentWidget(); p; p = p->parentWidget())
-                    std::printf("    ^ %s '%s' geo=(%d,%d %dx%d) minW=%d minHintW=%d hintW=%d hpol=%d\n",
-                                p->metaObject()->className(),
-                                p->objectName().toUtf8().constData(),
-                                p->x(), p->y(), p->width(), p->height(),
-                                p->minimumWidth(), p->minimumSizeHint().width(),
-                                p->sizeHint().width(), (int)p->sizePolicy().horizontalPolicy());
+                            window.width(), chain.c_str());
             }
             CHECK(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1,
                   QString::fromLatin1("botao primario '%1' dentro da janela em %2")

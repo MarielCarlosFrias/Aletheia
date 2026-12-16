@@ -70,7 +70,7 @@ jobs:
             # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
             # falha (curtas) e o fim do log; mostrar o inicio esconde
             # sempre a causa.
-            fails=$(grep -a -E 'FALHOU|FALHARAM' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 3000) || fails=""
+            fails=$(grep -a -E 'FALHOU|FALHARAM|DBG' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 6000) || fails=""
             tail_log=$(tail -c 3000 ctest.log | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
             echo "::error title=Test failures::${fails}"
             echo "::error title=Test failure (tail)::${tail_log}"
@@ -143,7 +143,7 @@ jobs:
             # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
             # falha (curtas) e o fim do log; mostrar o inicio esconde
             # sempre a causa.
-            fails=$(grep -a -E 'FALHOU|FALHARAM' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 3000) || fails=""
+            fails=$(grep -a -E 'FALHOU|FALHARAM|DBG' ctest.log | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | head -c 6000) || fails=""
             tail_log=$(tail -c 3000 ctest.log | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
             echo "::error title=Test failures::${fails}"
             echo "::error title=Test failure (tail)::${tail_log}"
@@ -267,8 +267,8 @@ jobs:
             # FALHOU e o resumo final ficam no FIM. Emitir as linhas de
             # falha (curtas) e o fim do log; mostrar o inicio esconde
             # sempre a causa.
-            $fails = (Select-String -Path ctest.log -Pattern 'FALHOU|FALHARAM' | ForEach-Object { $_.Line }) -join ' | '
-            if ($fails.Length -gt 3000) { $fails = $fails.Substring($fails.Length - 3000) }
+            $fails = (Select-String -Path ctest.log -Pattern 'FALHOU|FALHARAM|DBG' | ForEach-Object { $_.Line }) -join "`n"
+            if ($fails.Length -gt 6000) { $fails = $fails.Substring($fails.Length - 6000) }
             $tail = Get-Content ctest.log -Raw
             if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
             $esc = { param($s) ($s -replace '%','%25' -replace "`r",'%0D' -replace "`n",'%0A') }
