@@ -72,8 +72,8 @@ CI is green on Linux, macOS and Windows. Feedback, issues and PRs very welcome! 
 | Checksums | https://github.com/MarielCarlosFrias/Aletheia/releases/download/v1.4.3/SHA256SUMS |
 | Landing page (ativar Pages primeiro — ver abaixo) | https://marielcarlosfrias.github.io/Aletheia/ |
 
-**Assets para anexar:** `docs/images/aletheia-editor.png` (hero), `aletheia-models.png`,
-`aletheia-batch.png`, `aletheia-help.png`; logo: `assets/aletheia.svg` / `assets/aletheia.png`.
+**Assets para anexar:** `docs/images/pt/aletheia-editor.png` (hero), `aletheia-models.png`,
+`aletheia-batch.png`, `aletheia-help.png` (conjunto EN em `docs/images/en/`); logo: `assets/aletheia.svg` / `assets/aletheia.png`.
 
 **Ativar a landing page:** branch `gh-pages` já existe. No GitHub:
 *Settings → Pages → Source: "Deploy from a branch" → branch `gh-pages` → `/ (root)` → Save*.
@@ -209,7 +209,7 @@ Windows / macOS / Linux binaries 👉 https://github.com/MarielCarlosFrias/Aleth
 #OpenSource #Privacy #Qt6 #ONNXRuntime
 ```
 
-(Anexa `docs/images/aletheia-editor.png`.)
+(Anexa `docs/images/pt/aletheia-editor.png`.)
 
 ---
 

@@ -52,7 +52,7 @@ The interface is available in Brazilian Portuguese, English and other bundled di
 ## Evidence on Hand
 
 - Product and workflow documentation: `README.md`, `README.pt.md` and `docs/ARCHITECTURE.md`.
-- Current visual references: `docs/images/aletheia-editor.png`, `docs/images/aletheia-batch.png`, `docs/images/aletheia-models.png` and `docs/images/aletheia-help.png`.
+- Current visual references: `docs/images/en/aletheia-editor.png`, `docs/images/en/aletheia-batch.png`, `docs/images/en/aletheia-models.png`, `docs/images/en/aletheia-help.png` and `docs/images/en/aletheia-preferences.png` (PT set under `docs/images/pt/`).
 - Brand assets: `assets/aletheia.svg`, `assets/aletheia.png` and platform icon variants.
 - Existing Qt implementation: `src/gui/` and `src/core/modelmanager.cpp`.
 - Headless GUI and core tests: `tests/` and the CTest configuration in `CMakeLists.txt`.

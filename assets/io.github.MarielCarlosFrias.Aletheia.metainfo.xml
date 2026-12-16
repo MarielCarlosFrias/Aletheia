@@ -58,7 +58,7 @@
 
   <screenshots>
     <screenshot type="default">
-      <image type="source">https://raw.githubusercontent.com/MarielCarlosFrias/Aletheia/main/docs/images/aletheia-editor.png</image>
+      <image type="source">https://raw.githubusercontent.com/MarielCarlosFrias/Aletheia/main/docs/images/en/aletheia-editor.png</image>
       <caption>Editor with the original image and the transparent result</caption>
       <caption xml:lang="pt-BR">Editor com a imagem original e o resultado transparente</caption>
     </screenshot>
