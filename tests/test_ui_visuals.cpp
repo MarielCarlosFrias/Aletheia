@@ -119,6 +119,18 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
                   QString::fromLatin1("botao primario '%1' com tamanho visivel positivo em %2")
                       .arg(name).arg(tag).toUtf8().constData());
             const QPoint tl = b->mapTo(&window, QPoint(0, 0));
+            if (!(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1)) {
+                std::printf("DBG %s %s: x=%d w=%d right=%d win=%d\n",
+                            tag, name, tl.x(), s.width(), tl.x() + s.width(),
+                            window.width());
+                for (QWidget* p = b->parentWidget(); p; p = p->parentWidget())
+                    std::printf("    ^ %s '%s' geo=(%d,%d %dx%d) minW=%d minHintW=%d hintW=%d hpol=%d\n",
+                                p->metaObject()->className(),
+                                p->objectName().toUtf8().constData(),
+                                p->x(), p->y(), p->width(), p->height(),
+                                p->minimumWidth(), p->minimumSizeHint().width(),
+                                p->sizeHint().width(), (int)p->sizePolicy().horizontalPolicy());
+            }
             CHECK(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1,
                   QString::fromLatin1("botao primario '%1' dentro da janela em %2")
                       .arg(name).arg(tag).toUtf8().constData());
