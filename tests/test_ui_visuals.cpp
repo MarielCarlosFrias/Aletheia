@@ -123,24 +123,44 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
                       .arg(name).arg(tag).toUtf8().constData());
             const QPoint tl = b->mapTo(&window, QPoint(0, 0));
             if (!(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1)) {
+                auto polName = [](const QSizePolicy& p) {
+                    switch (p.horizontalPolicy()) {
+                    case QSizePolicy::Ignored:         return "Ign";
+                    case QSizePolicy::Preferred:       return "Pref";
+                    case QSizePolicy::Expanding:       return "Exp";
+                    case QSizePolicy::Minimum:         return "Min";
+                    case QSizePolicy::MinimumExpanding:return "MinExp";
+                    case QSizePolicy::Fixed:           return "Fix";
+                    case QSizePolicy::Maximum:         return "Max";
+                    default:                           return "?";
+                    }
+                };
                 std::printf("DBG %s %s: x=%d w=%d right=%d win=%d\n",
                             tag, name, tl.x(), s.width(), tl.x() + s.width(),
                             window.width());
+                // Cadeia de ancestrais do botao (quem estica/empurra).
+                for (QWidget* p = b->parentWidget(); p; p = p->parentWidget())
+                    std::printf("DBG   ^ %s '%s' w=%d minHintW=%d minW=%d pol=%s\n",
+                                p->metaObject()->className(),
+                                p->objectName().toUtf8().constData(),
+                                p->width(), p->minimumSizeHint().width(),
+                                p->minimumWidth(), polName(p->sizePolicy()));
                 if (auto* root = window.findChild<QFrame*>("inspector")) {
                     QList<std::pair<int, QString>> rows;
                     for (QWidget* d : root->findChildren<QWidget*>()) {
                         const int mw = d->minimumSizeHint().width();
-                        if (mw > 100)
-                            rows.append({mw, QStringLiteral("%1 '%2' minHintW=%3 minW=%4 hintW=%5")
-                                                .arg(QString::fromUtf8(d->metaObject()->className()),
-                                                     d->objectName(),
-                                                     QString::number(mw), QString::number(d->minimumWidth()),
-                                                     QString::number(d->sizeHint().width()))});
+                        if (mw < 80) continue;
+                        rows.append({mw, QStringLiteral("%1 '%2' minHintW=%3 minW=%4 pol=%5 vis=%6")
+                                            .arg(QString::fromUtf8(d->metaObject()->className()),
+                                                 d->objectName(),
+                                                 QString::number(mw), QString::number(d->minimumWidth()),
+                                                 QString::fromLatin1(polName(d->sizePolicy())),
+                                                 d->isVisible() ? "y" : "n")});
                     }
                     std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
                     int shown = 0;
                     for (const auto& r : rows) {
-                        if (++shown > 8) break;
+                        if (++shown > 10) break;
                         std::printf("DBG   %s\n", r.second.toUtf8().constData());
                     }
                 }

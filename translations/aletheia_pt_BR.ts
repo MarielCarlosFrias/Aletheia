@@ -2611,184 +2611,184 @@ uma máscara e edite-a manualmente</translation>
 <context>
   <name>src/gui/optionspanel.cpp</name>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="75"/>
+    <location filename="src/gui/optionspanel.cpp" line="83"/>
     <source>1 · Remove</source>
     <translation>1 · Remover</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="83"/>
+    <location filename="src/gui/optionspanel.cpp" line="91"/>
     <source>AI (Neural network)</source>
     <translation>IA (Rede neural)</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="86"/>
+    <location filename="src/gui/optionspanel.cpp" line="94"/>
     <source>Color / Chroma Key (Pixel Art)</source>
     <translation>Cor / Chroma Key (Pixel Art)</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="106"/>
+    <location filename="src/gui/optionspanel.cpp" line="114"/>
     <source>Custom model file</source>
     <translation>Ficheiro de modelo personalizado</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="145"/>
+    <location filename="src/gui/optionspanel.cpp" line="153"/>
     <source>Click to choose the color to be removed</source>
     <translation>Clique para escolher a cor a ser removida</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="146"/>
+    <location filename="src/gui/optionspanel.cpp" line="154"/>
     <source>Detects the dominant color in image corners</source>
     <translation>Detecta a cor predominante dos cantos da imagem</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="150"/>
+    <location filename="src/gui/optionspanel.cpp" line="158"/>
     <source>Target color</source>
     <translation>Cor alvo</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="159"/>
+    <location filename="src/gui/optionspanel.cpp" line="167"/>
     <source>0% for exact pixel art; increase for noisy backgrounds</source>
     <translation>0% para pixel art exato; aumente para fundos com ruído ou variações</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="161"/>
+    <location filename="src/gui/optionspanel.cpp" line="169"/>
     <source>Despill</source>
     <translation>Descontaminação</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="163"/>
+    <location filename="src/gui/optionspanel.cpp" line="171"/>
     <source>Feather</source>
     <translation>Suavização</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="167"/>
+    <location filename="src/gui/optionspanel.cpp" line="175"/>
     <source>Unchecked: removes color in entire image (including holes between limbs);
 Checked: removes only background connected to the borders.</source>
     <translation>Desmarcado: remove a cor em toda a imagem (inclusive entre pernas/braços);
 Marcado: remove apenas o fundo contíguo às bordas.</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="171"/>
+    <location filename="src/gui/optionspanel.cpp" line="179"/>
     <source>Keeps edges perfectly sharp without feathering (essential for Pixel Art &amp; Sprites).</source>
     <translation>Mantém as bordas perfeitamente duras sem suavização (essencial para Pixel Art e Sprites).</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="186"/>
+    <location filename="src/gui/optionspanel.cpp" line="194"/>
     <source>2 · Refine</source>
     <translation>2 · Refinar</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="193"/>
+    <location filename="src/gui/optionspanel.cpp" line="201"/>
     <source>Brush</source>
     <translation>Pincel</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="205"/>
+    <location filename="src/gui/optionspanel.cpp" line="213"/>
     <source>After removing the background, use the brush to touch up details, auto-crop or drag the result.</source>
     <translation>Após remover o fundo, use o pincel para corrigir detalhes, faça auto-recorte ou arraste o resultado.</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="239"/>
+    <location filename="src/gui/optionspanel.cpp" line="247"/>
     <source>Intensity</source>
     <translation>Intensidade</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="242"/>
+    <location filename="src/gui/optionspanel.cpp" line="250"/>
     <source>Refinement intensity</source>
     <translation>Intensidade do refinamento</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="254"/>
+    <location filename="src/gui/optionspanel.cpp" line="262"/>
     <source>Alpha below this value becomes fully transparent</source>
     <translation>Alfa abaixo deste valor fica totalmente transparente</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="255"/>
+    <location filename="src/gui/optionspanel.cpp" line="263"/>
     <source>Threshold</source>
     <translation>Limiar</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="258"/>
+    <location filename="src/gui/optionspanel.cpp" line="266"/>
     <source>Noise threshold</source>
     <translation>Limiar de ruído</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="266"/>
+    <location filename="src/gui/optionspanel.cpp" line="274"/>
     <source>Width</source>
     <translation>Espessura</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="269"/>
+    <location filename="src/gui/optionspanel.cpp" line="277"/>
     <source>Outline width</source>
     <translation>Espessura do contorno</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="284"/>
+    <location filename="src/gui/optionspanel.cpp" line="292"/>
     <source>Blur</source>
     <translation>Desfoque</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="287"/>
+    <location filename="src/gui/optionspanel.cpp" line="295"/>
     <source>Shadow blur</source>
     <translation>Desfoque da sombra</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="290"/>
+    <location filename="src/gui/optionspanel.cpp" line="298"/>
     <source>Offset</source>
     <translation>Deslocamento</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="292"/>
+    <location filename="src/gui/optionspanel.cpp" line="300"/>
     <source>×</source>
     <translation>×</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="296"/>
+    <location filename="src/gui/optionspanel.cpp" line="304"/>
     <source>Opacity</source>
     <translation>Opacidade</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="299"/>
+    <location filename="src/gui/optionspanel.cpp" line="307"/>
     <source>Shadow opacity</source>
     <translation>Opacidade da sombra</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="312"/>
+    <location filename="src/gui/optionspanel.cpp" line="320"/>
     <source>3 · Export</source>
     <translation>3 · Exportar</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="324"/>
+    <location filename="src/gui/optionspanel.cpp" line="332"/>
     <source>PNG (transparent)</source>
     <translation>PNG (transparente)</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="325"/>
+    <location filename="src/gui/optionspanel.cpp" line="333"/>
     <source>JPEG</source>
     <translation>JPEG</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="326"/>
+    <location filename="src/gui/optionspanel.cpp" line="334"/>
     <source>WebP</source>
     <translation>WebP</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="329"/>
+    <location filename="src/gui/optionspanel.cpp" line="337"/>
     <source>JPEG/WebP quality</source>
     <translation>Qualidade JPEG/WebP</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="331"/>
+    <location filename="src/gui/optionspanel.cpp" line="339"/>
     <source>PNG compression</source>
     <translation>Compressão PNG</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="340"/>
+    <location filename="src/gui/optionspanel.cpp" line="348"/>
     <source>Final size</source>
     <translation>Tamanho final</translation>
   </message>
   <message>
-    <location filename="src/gui/optionspanel.cpp" line="341"/>
+    <location filename="src/gui/optionspanel.cpp" line="349"/>
     <source>Rotation</source>
     <translation>Rotação</translation>
   </message>
