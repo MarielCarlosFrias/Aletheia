@@ -144,6 +144,7 @@ QWidget* OptionsPanel::buildInspector(const OptionWidgets& w,
     w.btnKeyColorSample->setCursor(Qt::PointingHandCursor);
     w.btnKeyColorSample->setToolTip(TR("Click to choose the color to be removed"));
     w.btnAutoDetectKeyColor->setToolTip(TR("Detects the dominant color in image corners"));
+    w.btnAutoDetectKeyColor->setObjectName("detectKeyColorButton");
     auto* keyColorRow = new QHBoxLayout;
     keyColorRow->addWidget(w.btnKeyColorSample, 1);
     colorForm->addRow(TR("Target color"), keyColorRow);

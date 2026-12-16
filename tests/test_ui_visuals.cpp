@@ -25,7 +25,6 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
-#include <QSpinBox>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -158,37 +157,26 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
     }
 }
 
-// Corre uma remocao por cor real (resultado verdadeiro no editor).
-// Com detectFirst, deteta primeiro a cor de fundo da imagem (usado nas
-// capturas de documentacao, cuja imagem tem fundo claro e nao magenta).
-static void runColorRemoval(MainWindow& window, bool detectFirst = false)
+// Corre uma remocao real (resultado verdadeiro no editor): IA no modo demo
+// (capturas de documentacao, modelo semeado via ALETHEIA_DATA_HOME) e modo
+// cor nas restantes celulas (nao depende de ONNX nem de rede). A procura
+// e por objectName + visibilidade, neutra quanto ao idioma.
+static void runColorRemoval(MainWindow& window)
 {
-    QPushButton* byColor = nullptr;
-    QPushButton* detect = nullptr;
-    for (QPushButton* b : window.findChildren<QPushButton*>()) {
-        if (b->text() == QStringLiteral("Remover cor de fundo"))
-            { byColor = b; continue; }
-        if (b->text() == QStringLiteral("Detetar fundo"))
-            { detect = b; continue; }
+    if (auto* method = window.findChild<QComboBox*>("removalMethod")) {
+        if (!g_demoMode)
+            method->setCurrentIndex(1); // Color / Chroma Key
+        spin();
     }
-    if (!byColor) {
-        std::printf("FALHOU: botao de remocao por cor nao encontrado\n");
+    QPushButton* primary = nullptr;
+    for (QPushButton* b : window.findChildren<QPushButton*>()) {
+        if (b->objectName() == QLatin1String("primaryAction") && b->isVisible())
+            { primary = b; break; }
+    }
+    if (!primary) {
+        std::printf("FALHOU: botao de accao primaria nao encontrado\n");
         ++failures;
         return;
-    }
-    if (detectFirst) {
-        // Tolerancia com folga: a cor detetada sai do preview escalado
-        // (mistura com o fundo do painel) e pode diferir 1-2 níveis da
-        // cor real do fundo da imagem.
-        for (QSpinBox* tol : window.findChildren<QSpinBox*>(QLatin1String(),
-                                                       Qt::FindChildrenRecursively)) {
-            if (tol->objectName() == QLatin1String("colorTolerance"))
-                tol->setValue(2);
-        }
-        if (detect) {
-            detect->click();
-            spin();
-        }
     }
     bool done = false;
     QEventLoop loop;
@@ -199,14 +187,14 @@ static void runColorRemoval(MainWindow& window, bool detectFirst = false)
         if (QWidget* modal = QApplication::activeModalWidget()) modal->close();
     });
     guard.start(50);
-    byColor->click();
+    primary->click();
     if (!done) {
         QTimer::singleShot(60000, &loop, &QEventLoop::quit);
         loop.exec();
     }
     guard.stop();
     spin();
-    CHECK(done, "remocao por cor termina (resultado real no editor)");
+    CHECK(done, "remocao termina (resultado real no editor)");
 }
 
 // Corre o lote real em modo cor (nao depende de ONNX nem de rede).
@@ -230,7 +218,7 @@ static void runBatch(MainWindow& window)
     }
     guard.stop();
     spin();
-    CHECK(done, "lote (modo cor) termina");
+    CHECK(done, "lote termina (resultado real)");
 }
 
 // Uma celula completa da matriz: janela nova, estados puros.
@@ -259,7 +247,7 @@ static void renderCell(const QString& theme, const QSize& size)
 
     window->openPath(g_testImg);
     spin();
-    runColorRemoval(*window, g_demoMode);
+    runColorRemoval(*window);
     checkGeometry(*window, size.width(), size.height(),
                   tag.toUtf8().constData());
     settle();
@@ -297,9 +285,12 @@ static void renderCell(const QString& theme, const QSize& size)
         shot(window.get(), QStringLiteral("batch-running-%1").arg(tag));
         if (progress) progress->setVisible(false);
     }
-    // Modo cor para o lote nao depender de ONNX.
-    if (auto* method = window->findChild<QComboBox*>("removalMethod"))
-        method->setCurrentIndex(1);
+    // Lote em modo cor fora do modo demo (nao depende de ONNX); no modo
+    // demo o lote usa IA, tal como o editor.
+    if (!g_demoMode) {
+        if (auto* method = window->findChild<QComboBox*>("removalMethod"))
+            method->setCurrentIndex(1);
+    }
     runBatch(*window);
     checkGeometry(*window, size.width(), size.height(),
                   tag.toUtf8().constData());
@@ -357,7 +348,10 @@ int main(int argc, char* argv[])
     app.setOrganizationName("aletheia");
     app.setApplicationName("aletheia-ui-visuals");
     qputenv("ALETHEIA_NO_UPDATE_CHECK", "1");
-    qputenv("ALETHEIA_LANG", "pt");
+    // O idioma so e forçado a pt quando a env nao vem do ambiente: as
+    // capturas de documentacao correm o mesmo binario em EN e PT.
+    if (qgetenv("ALETHEIA_LANG").isEmpty())
+        qputenv("ALETHEIA_LANG", "pt");
 
     if (const char* env = std::getenv("ALETHEIA_SCREENSHOT_DIR")) {
         g_shotDir = QString::fromLocal8Bit(env);
@@ -453,7 +447,7 @@ int main(int argc, char* argv[])
         spin();
         window->openPath(g_testImg);
         spin();
-        runColorRemoval(*window, g_demoMode);
+        runColorRemoval(*window);
         settle();
         shot(window.get(), QStringLiteral("editor-result-%1").arg(tag));
         auto* prefs = window->findChild<QDialog*>("preferencesDialog");
