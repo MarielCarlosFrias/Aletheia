@@ -32,6 +32,8 @@
 #include <memory>
 #include <cstdio>
 #include <string>
+#include <algorithm>
+#include <QList>
 
 #include "apptheme.h"
 #include "mainwindow.h"
@@ -121,20 +123,27 @@ static void checkGeometry(MainWindow& window, int w, int h, const char* tag)
                       .arg(name).arg(tag).toUtf8().constData());
             const QPoint tl = b->mapTo(&window, QPoint(0, 0));
             if (!(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1)) {
-                std::string chain;
-                for (QWidget* p = b->parentWidget(); p; p = p->parentWidget()) {
-                    char seg[256];
-                    std::snprintf(seg, sizeof seg,
-                        " <- %s '%s' x=%d w=%d minW=%d minHintW=%d hintW=%d",
-                        p->metaObject()->className(),
-                        p->objectName().toUtf8().constData(),
-                        p->x(), p->width(), p->minimumWidth(),
-                        p->minimumSizeHint().width(), p->sizeHint().width());
-                    chain += seg;
-                }
-                std::printf("DBG %s %s: x=%d w=%d right=%d win=%d |%s\n",
+                std::printf("DBG %s %s: x=%d w=%d right=%d win=%d\n",
                             tag, name, tl.x(), s.width(), tl.x() + s.width(),
-                            window.width(), chain.c_str());
+                            window.width());
+                if (auto* root = window.findChild<QFrame*>("inspector")) {
+                    QList<std::pair<int, QString>> rows;
+                    for (QWidget* d : root->findChildren<QWidget*>()) {
+                        const int mw = d->minimumSizeHint().width();
+                        if (mw > 100)
+                            rows.append({mw, QStringLiteral("%1 '%2' minHintW=%3 minW=%4 hintW=%5")
+                                                .arg(QString::fromUtf8(d->metaObject()->className()),
+                                                     d->objectName(),
+                                                     QString::number(mw), QString::number(d->minimumWidth()),
+                                                     QString::number(d->sizeHint().width()))});
+                    }
+                    std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+                    int shown = 0;
+                    for (const auto& r : rows) {
+                        if (++shown > 8) break;
+                        std::printf("DBG   %s\n", r.second.toUtf8().constData());
+                    }
+                }
             }
             CHECK(tl.x() >= 0 && tl.x() + s.width() <= window.width() + 1,
                   QString::fromLatin1("botao primario '%1' dentro da janela em %2")
