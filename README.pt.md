@@ -20,7 +20,9 @@ O Aletheia é um aplicativo desktop nativo em C++17 e Qt 6 que executa redes neu
 
 Sem envio de fotos para a nuvem, sem assinaturas ou APIs pagas, sem necessidade de cadastro.
 
-![Editor do Aletheia: original à esquerda, resultado com fundo removido à direita](docs/images/aletheia-editor.png)
+![Editor do Aletheia: original à esquerda, resultado com fundo removido à direita](docs/images/pt/aletheia-editor.png)
+
+> Foto de demonstração das capturas: "Orange tabby cat sitting on fallen leaves", por Hisashi (Japão), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Orange_tabby_cat_sitting_on_fallen_leaves-Hisashi-01.jpg), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) — modificada (fundo removido) nestas capturas.
 
 ---
 
@@ -29,7 +31,7 @@ Sem envio de fotos para a nuvem, sem assinaturas ou APIs pagas, sem necessidade 
 - 🔒 **100% Privado e Local**: Nenhuma foto ou dado sai do seu computador.
 - 🚀 **Otimizado para CPU**: Execução veloz em processadores modernos sem exigir GPU dedicada ou cara.
 - 🎨 **Modo Chroma Key & Pixel Art**: Remoção cirúrgica por cor com tolerância ajustável e modo contíguo, ideal para sprites 2D e ilustrações sem borrar pixels.
-- 🤖 **Catálogo Integrado de Modelos**: Download com 1 clique de modelos de ponta (**U²-Netp**, **U²-Net**, **BRIA RMBG 1.4/2.0**, **BiRefNet**, **Silueta**, **ISNet**) com verificação automática de integridade SHA256.
+- 🤖 **Catálogo Integrado de Modelos**: Download com 1 clique de modelos de ponta (**U²-Netp**, **U²-Net**, **U²-Net Human Seg**, **BRIA RMBG 1.4/2.0**, **BiRefNet**, **Silueta**, **ISNet**) com verificação automática de integridade SHA256.
 - ✂️ **Efeitos de Finalização**:
   - **Recorte Automático (Auto-Crop)**: Remove margens transparentes vazias automaticamente.
   - **Efeito Adesivo (Sticker)**: Adiciona borda sólida ao redor do recorte com espessura e cor configuráveis.
@@ -91,27 +93,32 @@ Ideal para gráficos 2D, sprites de jogos, telas verdes ou ilustrações com fun
 ## 🖼️ Visão Geral da Aplicação
 
 ### Editor Interativo
-- **Divisor Antes/Depois**: Arraste a linha divisória sobre a tela para comparar a foto original e o recorte.
-- **Zoom & Pan**: De 50% a 400% centrado na posição do cursor do mouse (`Ctrl + Roda do mouse`).
+- **Comparar & Inspector**: `Comparar` alterna a visualização original × resultado na tela; o botão `Inspector` mostra ou oculta o painel de etapas da tarefa.
+- **Zoom & Pan**: De 50% a 3200% centrado na posição do cursor do mouse (`Ctrl + Roda do mouse`), com botões `−`/`+`, `Ajustar` e `1:1` na barra de ferramentas.
 - **Fundo de Pré-visualização**: Alterne entre xadrez de transparência, branco, escuro ou cor personalizada.
 - **Arraste Direto para Fora**: Arraste a imagem recortada diretamente da tela para o Discord, navegador ou explorador de arquivos.
 
 ### Aba Modelos
 Baixe, verifique ou apague modelos com um clique. Os arquivos são armazenados localmente (`~/.local/share/aletheia/models` no Linux, `%APPDATA%/aletheia/models` no Windows) e ficam imediatamente disponíveis tanto na interface gráfica quanto no CLI (com suporte retrocompatível aos caminhos antigos).
 
-![Aba Modelos](docs/images/aletheia-models.png)
+![Aba Modelos](docs/images/pt/aletheia-models.png)
 
 ### Processamento em Lote
 Indique a pasta de entrada e a pasta de saída para processar centenas de imagens em fila.
 - Operação assíncrona em segundo plano com barra de progresso e botão **Cancelar**.
 - Nomenclatura sem colisões: arquivos existentes nunca são sobrescritos (sufixos automáticos `_rembg_1.png`).
 
-![Aba de Processamento em Lote](docs/images/aletheia-batch.png)
+![Aba de Processamento em Lote](docs/images/pt/aletheia-batch.png)
 
 ### Ajuda e Atalhos Integrados
 Pressione `F1` ou abra a aba **Ajuda** para acessar o manual rápido, explicação de ferramentas e tabela de atalhos.
 
-![Aba Ajuda](docs/images/aletheia-help.png)
+![Aba Ajuda](docs/images/pt/aletheia-help.png)
+
+### Preferências
+Um único diálogo reúne a aparência (7 temas), o idioma e o provedor de execução de IA. As alterações aplicam de imediato ou após reiniciar, e ficam guardadas para as sessões futuras.
+
+![Diálogo de Preferências com o tema meia-noite](docs/images/pt/aletheia-preferences.png)
 
 ---
 
@@ -281,15 +288,29 @@ aletheia/
 │   │   ├── modelmanager.cpp/.h      # Catálogo e download de modelos
 │   │   ├── modelvalidator.cpp/.h    # Verificação de integridade/SHA256
 │   │   ├── modelpathresolver.cpp/.h # Resolução de caminhos nos vários SOs
+│   │   ├── editorlogic.cpp/.h       # Lógica do editor sem widgets (export, fundos, save)
+│   │   ├── recentfiles.cpp/.h       # Lista de ficheiros recentes persistida
 │   │   ├── savepath.h               # Extensão coerente com formato de saída
 │   │   ├── processingoptions.h      # Opções unificadas de processamento
+│   │   ├── presets.h                # Predefinições do painel de opções
+│   │   ├── exportformat.h           # Mapeamento formato ↔ combo da GUI
 │   │   └── i18n.h                   # Deteção e mensagens multilíngue
 │   ├── gui/                         # Interface gráfica (Qt6 Widgets)
 │   │   ├── main.cpp                 # Ponto de entrada da GUI
 │   │   ├── mainwindow.cpp/.h        # Janela principal, abas e controlos
+│   │   ├── optionspanel.cpp/.h      # Widgets do inspector por etapa da tarefa
+│   │   ├── previewinspector.cpp/.h  # Pré-visualização do resultado e zoom
+│   │   ├── batchtabcontroller.cpp/.h# Pasta, plano e progresso da aba Lote
+│   │   ├── inferenceworker.cpp/.h   # Worker de inferência ONNX em segundo plano
 │   │   ├── maskeditcanvas.cpp/.h    # Tela de retoque manual com pincel
+│   │   ├── preferencesdialog.cpp/.h # Diálogo de aparência, idioma e runtime
 │   │   ├── helpwidget.cpp/.h        # Aba Ajuda integrada
-│   │   └── apptheme.cpp/.h          # Temas escuro/claro e estilos
+│   │   ├── uiicons.cpp/.h           # Conjunto de ícones vetoriais por paleta
+│   │   ├── collapsiblesection.cpp/.h# Secções colapsáveis do inspector
+│   │   ├── emptystatecard.cpp/.h    # Cartão de estado vazio (arrastar/soltar)
+│   │   ├── elidelabel.cpp/.h        # Rótulo que elide conforme a largura
+│   │   ├── updatechecker.cpp/.h     # Verificação silenciosa de atualizações
+│   │   └── apptheme.cpp/.h          # Motor de paleta com 7 temas (Sistema, Claro, Escuro, Meia-noite, Oceano, Areia, Alto Contraste)
 │   └── cli/                         # Linha de comandos (CLI)
 │       └── main_cli.cpp             # Ponto de entrada do executável CLI
 ├── tests/                           # Testes unitários automatizados (CTest)
@@ -301,6 +322,8 @@ aletheia/
 │   ├── test_savepath.cpp            # Teste de caminhos de salvamento
 │   ├── test_imageformats.cpp        # Teste de formatos de imagem
 │   ├── test_inference.cpp           # Teste de inferência do modelo leve
+│   ├── test_theme.cpp               # Testes de paleta e estilos dos temas
+│   ├── test_ui_visuals.cpp          # Capturas de docs offscreen e checks de UI
 │   └── test_gui.cpp                 # Teste de fumo da interface offscreen
 ├── assets/                          # Ficheiros de integração com o sistema
 │   ├── aletheia.svg                 # Ícone vetorial da aplicação

@@ -20,7 +20,9 @@ Powered by modern deep learning models (U²-Net, BRIA RMBG, BiRefNet) and color-
 
 No cloud uploads, no API subscriptions, no telemetry. Your photos and data never leave your device.
 
-![Aletheia Editor: original image on the left, background removed with preview controls on the right](docs/images/aletheia-editor.png)
+![Aletheia Editor: original image on the left, background removed with preview controls on the right](docs/images/en/aletheia-editor.png)
+
+> Screenshot demo photo: "Orange tabby cat sitting on fallen leaves" by Hisashi (Japan), [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Orange_tabby_cat_sitting_on_fallen_leaves-Hisashi-01.jpg), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) — modified (background removed) for these captures.
 
 ---
 
@@ -29,7 +31,7 @@ No cloud uploads, no API subscriptions, no telemetry. Your photos and data never
 - 🔒 **100% Private & Local**: All inference and image processing occur strictly on your local machine.
 - 🚀 **CPU-Optimized**: High-performance ONNX Runtime inference without requiring a dedicated or expensive GPU.
 - 🎨 **Chroma Key & Pixel Art Mode**: Dedicated color removal tool for 2D sprites, pixel art, green screen, or solid backgrounds with configurable tolerance and contiguous flood-fill.
-- 🤖 **One-Click Model Catalog**: Built-in downloader for state-of-the-art models (**U²-Netp**, **U²-Net**, **BRIA RMBG 1.4**, **BRIA RMBG 2.0**, **BiRefNet**, **Silueta**, **ISNet**) with automatic SHA256 integrity verification.
+- 🤖 **One-Click Model Catalog**: Built-in downloader for state-of-the-art models (**U²-Netp**, **U²-Net**, **U²-Net Human Seg**, **BRIA RMBG 1.4**, **BRIA RMBG 2.0**, **BiRefNet**, **Silueta**, **ISNet**) with automatic SHA256 integrity verification.
 - ✂️ **Export & Finishing Tools**:
   - **Auto-Crop**: Trim excess transparent margins around your subject automatically.
   - **Sticker Effect**: Add customizable solid outline borders (width and color).
@@ -91,27 +93,32 @@ For pixel art graphics, game sprites, green screens, or illustrations on solid b
 ## 🖼️ Application Overview
 
 ### Interactive Editor
-- **Split Slider**: Drag across the canvas to compare original vs cutout side-by-side.
-- **Zoom & Pan**: Zoom from 50% to 400% centered on your mouse cursor (`Ctrl + Wheel`).
+- **Compare & Inspector**: `Compare` toggles original-vs-result viewing on the canvas; the `Inspector` button shows or hides the step-by-step task panel.
+- **Zoom & Pan**: Zoom from 50% to 3200% centered on your mouse cursor (`Ctrl + Wheel`), with `−`/`+`, `Fit` and `1:1` buttons in the toolbar.
 - **Background Choice**: Inspect cutouts over checkerboard transparency, solid white, dark, or custom colored backgrounds.
 - **Direct Drag-Out**: Drag the finished cutout straight from the preview canvas into your file manager, Discord, browser, or photo editor.
 
 ### Model Manager Tab
 Download, verify, or remove additional models with a single click. Downloaded models are stored locally (`~/.local/share/aletheia/models` on Linux, `%APPDATA%/aletheia/models` on Windows) and instantly available across both GUI and CLI (with automatic fallback to legacy directories).
 
-![Model Manager Tab](docs/images/aletheia-models.png)
+![Model Manager Tab](docs/images/en/aletheia-models.png)
 
 ### Batch Processing
 Select an input folder, an output destination, and process hundreds of images in sequence.
 - Non-blocking background worker with progress bar, log, and **Cancel** button.
 - Collision-free naming: existing output files are never overwritten (automatic numbered variations like `_rembg_1.png`).
 
-![Batch Processing Tab](docs/images/aletheia-batch.png)
+![Batch Processing Tab](docs/images/en/aletheia-batch.png)
 
 ### Integrated Help & Shortcuts
 Press `F1` or open the **Help** tab for a quickstart guide, tool explanations, and complete shortcut references.
 
-![Help Tab](docs/images/aletheia-help.png)
+![Help Tab](docs/images/en/aletheia-help.png)
+
+### Preferences
+A single dialog gathers appearance (7 themes), language and the AI execution provider. Changes apply immediately or after restarting, and are saved for future sessions.
+
+![Preferences dialog showing the Midnight theme](docs/images/en/aletheia-preferences.png)
 
 ---
 
@@ -290,15 +297,29 @@ aletheia/
 │   │   ├── modelmanager.cpp/.h      # Model catalog & download management
 │   │   ├── modelvalidator.cpp/.h    # Checksum & file integrity validation
 │   │   ├── modelpathresolver.cpp/.h # Cross-platform model path resolution
+│   │   ├── editorlogic.cpp/.h       # Widget-free editor logic (export, backgrounds, save plan)
+│   │   ├── recentfiles.cpp/.h       # Recent-files list persisted in settings
 │   │   ├── savepath.h               # Output formatting & collision avoidance
 │   │   ├── processingoptions.h      # Unified processing options struct
+│   │   ├── presets.h                # Named option-panel presets
+│   │   ├── exportformat.h           # Export format <-> combo mapping
 │   │   └── i18n.h                   # Lightweight multilingual translation
 │   ├── gui/                         # Qt 6 Widgets GUI
 │   │   ├── main.cpp                 # GUI entry point
 │   │   ├── mainwindow.cpp/.h        # Main application window & tabs
+│   │   ├── optionspanel.cpp/.h      # Inspector widgets grouped per task step
+│   │   ├── previewinspector.cpp/.h  # Result preview & zoom controls
+│   │   ├── batchtabcontroller.cpp/.h# Batch tab folders, plan & progress
+│   │   ├── inferenceworker.cpp/.h   # Background ONNX inference worker
 │   │   ├── maskeditcanvas.cpp/.h    # Interactive mask brush canvas
+│   │   ├── preferencesdialog.cpp/.h # Appearance, language & runtime dialog
 │   │   ├── helpwidget.cpp/.h        # Embedded help & documentation tab
-│   │   └── apptheme.cpp/.h          # Dark/Light theme palette engine
+│   │   ├── uiicons.cpp/.h           # Palette-aware vector icon set
+│   │   ├── collapsiblesection.cpp/.h# Collapsible inspector sections
+│   │   ├── emptystatecard.cpp/.h    # Drag-and-drop empty-state card
+│   │   ├── elidelabel.cpp/.h        # Width-aware eliding label
+│   │   ├── updatechecker.cpp/.h     # Silent GitHub Releases update check
+│   │   └── apptheme.cpp/.h          # 7-theme palette engine (System, Light, Dark, Midnight, Ocean, Sand, High Contrast)
 │   └── cli/                         # Command Line Interface
 │       └── main_cli.cpp             # CLI entry point
 ├── tests/                           # Automated CTest test suite
@@ -310,6 +331,8 @@ aletheia/
 │   ├── test_savepath.cpp            # Output extension test
 │   ├── test_imageformats.cpp        # Image format & WebP test
 │   ├── test_inference.cpp           # ONNX inference smoke test
+│   ├── test_theme.cpp               # Theme palette & stylesheet tests
+│   ├── test_ui_visuals.cpp          # Offscreen documentation captures & UI checks
 │   └── test_gui.cpp                 # Headless offscreen GUI smoke tests
 ├── assets/                          # OS integration assets
 │   ├── aletheia.svg                 # Application vector icon
